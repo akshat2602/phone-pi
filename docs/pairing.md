@@ -48,7 +48,7 @@ The app stores the PC certificate and address outside Android backup storage. Th
 - Start a session in a trusted test project. Send an ordinary prompt. Switch control between the app and a local client during the reply.
 - Try old input after takeover. Check that the other device cannot change the session.
 - Rotate and lock the phone. Change from Wi-Fi to mobile data. Verify that the reply continues and the app does not submit the prompt again.
-- Interrupt the connection after approval. Select **Retry** to check access with the same key.
+- Interrupt the connection after approval. Select **Reconnect** to check access with the same key.
 - If the PC denies access, revoke the pair on Linux. Select **Forget PC** and request a new invitation.
 - Type `revoke` on the PC during a live connection. Verify that the app loses access and cannot reconnect with its old key.
 - Select **Forget PC** on the phone. This clears the local pair. It does not revoke access on Linux.
