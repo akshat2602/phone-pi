@@ -62,6 +62,8 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
     val session = state.current.takeIf { state.paired }
     val dark = isSystemInDarkTheme()
     val colors = remember(dark) { if (dark) darkColorScheme() else lightColorScheme() }
+    var rename by remember(session?.id, session?.piId, state.epoch) { mutableStateOf(false) }
+    val canRename = session?.live == true && state.connected && state.control && state.ready && !state.dialogOpen
     var showForget by remember { mutableStateOf(false) }
     BackHandler(enabled = session != null) { dispatch(Action.Back) }
 
@@ -86,6 +88,9 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                     }
                 },
                 actions = {
+                    if (canRename) {
+                        TextButton(onClick = { rename = true }) { Text("Rename") }
+                    }
                     if (state.paired && session == null) {
                         TextButton(onClick = { showForget = true }) { Text("Forget PC") }
                     }
@@ -119,6 +124,33 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                     }
                 }
             }
+        }
+        if (rename && canRename && session != null) {
+            var name by remember { mutableStateOf(session.name) }
+            val invalid = name.codePointCount(0, name.length) > 120 || name.any { it.isISOControl() }
+            AlertDialog(
+                onDismissRequest = { rename = false },
+                title = { Text("Rename session") },
+                text = {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("Session name") },
+                        singleLine = true,
+                        isError = invalid,
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = name.isNotBlank() && !invalid,
+                        onClick = {
+                            rename = false
+                            dispatch(Action.Rename(name.trim()))
+                        },
+                    ) { Text("Save") }
+                },
+                dismissButton = { TextButton(onClick = { rename = false }) { Text("Cancel") } },
+            )
         }
         if (state.paired && showForget) {
             AlertDialog(

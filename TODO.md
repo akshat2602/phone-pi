@@ -6,7 +6,9 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 **Current:** M4, base `d608d20`. R1–R6, R10 and R11 cover session workflows. Exclude extension parity, release checks and physical tests.
 M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
 
-**Next:** Check history and branch actions. Add native rename and fork controls.
+**Next:** Add a native fork action for a selected point in the active branch.
+
+- R3, R4, R6: `TestPhoneRename` passed with race detection. Pi kept its identity after rename. Linux rejected a multiline name and a stale lease. The emulator test verified the control and blank name checks.
 
 - R2, R3: `TestBusyInput` passed with race detection and real Pi for Steer and Queue. Pi received each next prompt, and Linux rejected both actions while idle. The emulator test verified that both controls wait for acknowledgment and retain the draft on error.
 

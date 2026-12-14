@@ -187,6 +187,7 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
                 }
             }
             is Action.Send -> send(Op.prompt, text = action.text)
+            is Action.Rename -> send(Op.rename, text = action.name)
             is Action.Steer -> send(Op.steer, text = action.text)
             is Action.Queue -> send(Op.queue, text = action.text)
             Action.Abort -> send(Op.abort)

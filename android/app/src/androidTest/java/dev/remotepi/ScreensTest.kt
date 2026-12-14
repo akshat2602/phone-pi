@@ -45,6 +45,20 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Take), actions) }
     }
 
+    @Test fun renameNeedsControlAndAName() {
+        val actions = mutableListOf<Action>()
+        val ui = mutableStateOf(UiState(paired = true, connected = true, current = session, ready = true))
+        compose.setContent { Screens(ui.value) { actions.add(it) } }
+        compose.onNodeWithText("Rename").assertDoesNotExist()
+        compose.runOnIdle { ui.value = ui.value.copy(control = true, epoch = 2) }
+        compose.onNodeWithText("Rename").performClick()
+        compose.onNodeWithText("Session name").performTextReplacement(" ")
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.onNodeWithText("Session name").performTextReplacement(" Mobile ")
+        compose.onNodeWithText("Save").performClick()
+        compose.runOnIdle { assertEquals(listOf(Action.Rename("Mobile")), actions) }
+    }
+
     @Test fun busyInputWaitsForAcknowledgment() {
         val actions = mutableListOf<Action>()
         val ui = mutableStateOf(UiState(

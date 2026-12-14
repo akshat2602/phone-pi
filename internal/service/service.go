@@ -287,7 +287,7 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			}
 			// A terminal selector can move independently. Do not infer the selected answer.
 			return errors.New("answer this question on the PC")
-		case wire.Prompt, wire.Steer, wire.Queue, wire.Abort:
+		case wire.Prompt, wire.Steer, wire.Queue, wire.Abort, wire.Rename:
 			if !s.ready {
 				return errors.New("Pi is not ready")
 			}

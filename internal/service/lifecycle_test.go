@@ -13,6 +13,27 @@ import (
 	"remote-pi/internal/wire"
 )
 
+func TestPhoneRename(t *testing.T) {
+	h, project, _ := fixtureHub(t)
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	ready := phone.wait("snapshot")
+	request := wire.Request{Op: wire.Rename, Session: ready.Session.ID, Epoch: ready.Epoch, Text: "Demo\n/new"}
+	phone.send(request)
+	phone.wait("error")
+	request.Text = "Mobile"
+	phone.send(request)
+	named := phone.wait("name")
+	if named.Session.Name != request.Text || named.Session.PiID != ready.Session.PiID {
+		t.Fatal("wrong name or session")
+	}
+	phone.send(wire.Request{Op: wire.Release, Session: request.Session, Epoch: request.Epoch})
+	phone.wait("control")
+	phone.send(request)
+	phone.wait("error")
+}
+
 func TestLaptopSessionChanges(t *testing.T) {
 	h, project, resume := fixtureHub(t)
 	pc, phone := connect(t, h, true), connect(t, h, false)

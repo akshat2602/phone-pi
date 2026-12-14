@@ -4,6 +4,8 @@ package wire
 import (
 	"errors"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 const Version = 1
@@ -20,6 +22,7 @@ const (
 	Release Op = "release"
 	Keys    Op = "keys"
 	Resize  Op = "resize"
+	Rename  Op = "rename"
 	Prompt  Op = "prompt"
 	Steer   Op = "steer"
 	Queue   Op = "queue"
@@ -66,6 +69,10 @@ func (r Request) Validate(local bool) error {
 		}
 	case Resize:
 		if local && r.Cols > 0 && r.Cols <= 1000 && r.Rows > 0 && r.Rows <= 1000 {
+			return nil
+		}
+	case Rename:
+		if strings.TrimSpace(r.Text) != "" && utf8.RuneCountInString(r.Text) <= 120 && strings.IndexFunc(r.Text, unicode.IsControl) < 0 {
 			return nil
 		}
 	case Prompt, Steer, Queue:
