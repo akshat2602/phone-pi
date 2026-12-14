@@ -1,0 +1,119 @@
+// Package wire defines the versioned JSON messages for local and paired clients.
+package wire
+
+import (
+	"errors"
+	"strings"
+)
+
+const Version = 1
+const MaxRequest = 8 << 20
+
+type Op string
+
+const (
+	List    Op = "list"
+	Start   Op = "start"
+	Resume  Op = "resume"
+	Watch   Op = "watch"
+	Take    Op = "take"
+	Release Op = "release"
+	Keys    Op = "keys"
+	Resize  Op = "resize"
+	Prompt  Op = "prompt"
+	Steer   Op = "steer"
+	Queue   Op = "queue"
+	Abort   Op = "abort"
+	Answer  Op = "answer"
+	Stop    Op = "stop"
+)
+
+// ID increases on each connection. Epoch belongs to the currently watched session.
+type Request struct {
+	Version int    `json:"version"`
+	ID      uint64 `json:"id"`
+	Op      Op     `json:"op"`
+	Session string `json:"session,omitempty"`
+	CWD     string `json:"cwd,omitempty"`
+	Epoch   uint64 `json:"epoch,omitempty"`
+	Data    []byte `json:"data,omitempty"`
+	Cols    uint16 `json:"cols,omitempty"`
+	Rows    uint16 `json:"rows,omitempty"`
+	Text    string `json:"text,omitempty"`
+	Dialog  string `json:"dialog,omitempty"`
+}
+
+func (r Request) Validate(local bool) error {
+	if r.Version != Version || r.ID == 0 {
+		return errors.New("invalid protocol version or request ID")
+	}
+	switch r.Op {
+	case List:
+		return nil
+	case Start:
+		if r.CWD != "" {
+			return nil
+		}
+	case Watch, Resume:
+		if r.Session != "" {
+			return nil
+		}
+	case Take, Release, Abort, Stop:
+		return nil
+	case Keys:
+		if local && len(r.Data) > 0 && len(r.Data) <= 65536 {
+			return nil
+		}
+	case Resize:
+		if local && r.Cols > 0 && r.Cols <= 1000 && r.Rows > 0 && r.Rows <= 1000 {
+			return nil
+		}
+	case Prompt, Steer, Queue:
+		if strings.TrimSpace(r.Text) != "" {
+			return nil
+		}
+	case Answer:
+		if r.Dialog != "" && (r.Text == "yes" || r.Text == "no") {
+			return nil
+		}
+	}
+	return errors.New("invalid or unavailable action")
+}
+
+type Session struct {
+	ID      string `json:"id"`
+	PiID    string `json:"piId,omitempty"`
+	Parent  string `json:"parent,omitempty"`
+	CWD     string `json:"cwd"`
+	Name    string `json:"name"`
+	Live    bool   `json:"live"`
+	Busy    bool   `json:"busy"`
+	Owner   string `json:"owner,omitempty"`
+	Updated int64  `json:"updated"`
+}
+
+type Message struct {
+	Role string `json:"role"`
+	Text string `json:"text"`
+}
+
+type Dialog struct {
+	ID    string `json:"id"`
+	Kind  string `json:"kind"`
+	Title string `json:"title"`
+}
+
+// The stream starts with a snapshot. A dropped connection needs a new snapshot.
+type Frame struct {
+	Type     string    `json:"type"`
+	ID       uint64    `json:"id,omitempty"`
+	Error    string    `json:"error,omitempty"`
+	Sessions []Session `json:"sessions,omitempty"`
+	Session  *Session  `json:"session,omitempty"`
+	Epoch    uint64    `json:"epoch,omitempty"`
+	Control  bool      `json:"control"`
+	Data     []byte    `json:"data,omitempty"`
+	Messages []Message `json:"messages,omitempty"`
+	Delta    string    `json:"delta,omitempty"`
+	Dialog   *Dialog   `json:"dialog,omitempty"`
+}
