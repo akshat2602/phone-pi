@@ -5,7 +5,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M3, base `5ba0a0f`. M2 passed. See the [review](PLAN.md#m2-review-pass-for-the-linux-service).
 
-**Next:** Run Compose tests on the emulator. Check backup exclusions and test a physical handoff with the [pairing test guide](docs/pairing.md). Do not start M4 yet.
+**Next:** Get approval for a temporary local ADB tunnel to test Android Keystore pairing. Test a physical handoff with the [pairing test guide](docs/pairing.md). Do not start M4 yet.
 
 **Approved:** The owner approved local JDK 17, Gradle 8.11.1, and Android SDK 35 installation and accepted the Android SDK license. The owner also approved the local Android Emulator and Android 15 x86_64 image.
 
@@ -13,6 +13,8 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 - `dba5c14`: Bind before identity creation and sync the directory after key changes. Pair, CLI, and paired stream race tests passed. No power loss test.
 - `b837258` and `f178bdf`: Keep the key after a lost approval response. Block Send during dialogs and keep drafts until acknowledgment. Android checks remain open.
+- `89e5721`: The debug APK disables backup and contains nine legacy exclusions and 18 cloud and transfer exclusions. Lint: zero errors, six version warnings, one missing icon. Actual backup behavior still needs a device check.
+- Android 15 x86_64 with KVM: The first prompt test found no Compose screen. After wake, unlock, and HOME launch, both tests passed three consecutive runs. These tests use synthetic UI state, not a live PC.
 - At `e58afed`, Gradle built both debug APKs. All four protocol tests passed. Lint reported zero errors and eight warnings, including Android 12 backup rules.
 - `089363b`: A synthetic TLS client paired with a real Pi process on loopback. Output continued through takeover. Revocation closed the stream.
 - `4ff775a` and `fce5ca5`: PC approval, replacement, and opt-in mutual TLS on `tailscale0`. No real network access change.
