@@ -112,6 +112,7 @@ type Frame struct {
 	Session  *Session  `json:"session,omitempty"`
 	Epoch    uint64    `json:"epoch,omitempty"`
 	Control  bool      `json:"control"`
+	Ready    bool      `json:"ready"`
 	Data     []byte    `json:"data,omitempty"`
 	Messages []Message `json:"messages,omitempty"`
 	Delta    string    `json:"delta,omitempty"`

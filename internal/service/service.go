@@ -159,7 +159,7 @@ func (s *session) grant(next *peer) {
 
 func (s *session) frame(p *peer, kind string) wire.Frame {
 	info := s.info
-	return wire.Frame{Type: kind, Session: &info, Epoch: s.epoch, Control: s.owner == p}
+	return wire.Frame{Type: kind, Session: &info, Epoch: s.epoch, Control: s.owner == p, Ready: s.ready && !s.switching}
 }
 
 func (s *session) snapshot(p *peer, id uint64) {

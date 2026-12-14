@@ -35,12 +35,15 @@ func TestResumeBranch(t *testing.T) {
 	resume := wire.Request{Op: wire.Resume, Session: list[0].ID}
 	phone.send(resume)
 	live := phone.wait("snapshot")
+	if live.Ready {
+		t.Fatal("resume started before Pi was ready")
+	}
 	pc.send(resume)
 	if pc.wait("error").Error != "session already open" {
 		t.Fatal("duplicate resume")
 	}
 	restored := phone.wait("snapshot")
-	if restored.Session.ID != live.Session.ID || restored.Session.CWD != project || restored.Session.PiID != id {
+	if !restored.Ready || restored.Session.ID != live.Session.ID || restored.Session.CWD != project || restored.Session.PiID != id {
 		t.Fatalf("wrong session: %+v", restored.Session)
 	}
 	if len(restored.Messages) != 2 || restored.Messages[0].Text != "base" || restored.Messages[1].Text != "active" {
