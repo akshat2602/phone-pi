@@ -1,0 +1,123 @@
+//go:build integration
+
+package service
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"remote-pi/internal/wire"
+)
+
+func fixtureHub(t *testing.T) (*Hub, string, chan struct{}) {
+	t.Helper()
+	home, project := t.TempDir(), t.TempDir()
+	resume := make(chan struct{}, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, `data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"one"}}]}`+"\n\n")
+		w.(http.Flusher).Flush()
+		select {
+		case <-resume:
+		case <-r.Context().Done():
+			return
+		case <-t.Context().Done():
+			return
+		}
+		fmt.Fprint(w, `data: {"choices":[{"index":0,"delta":{"content":"two"},"finish_reason":"stop"}]}`+"\n\ndata: [DONE]\n\n")
+	}))
+	t.Cleanup(server.Close)
+	models := fmt.Sprintf(`{"providers":{"fixture":{"apiKey":"fixture","api":"openai-completions","baseUrl":%q,"models":[{"id":"fake"}]}}}`, server.URL+"/v1")
+	if err := os.WriteFile(filepath.Join(home, "models.json"), []byte(models), 0600); err != nil {
+		t.Fatal(err)
+	}
+	h, err := New(t.TempDir(), nil, []string{filepath.Join(home, "sessions")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.command = func(args ...string) *exec.Cmd {
+		fixed := []string{"--offline", "--no-extensions", "--no-context-files", "--no-mcp", "--agent-dir", home, "--provider", "fixture", "--model", "fake"}
+		cmd := exec.Command("pi", append(fixed, args...)...)
+		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "TERM=xterm-256color", "HOME=" + home, "LANG=C.UTF-8"}
+		return cmd
+	}
+	t.Cleanup(h.Close)
+	return h, project, resume
+}
+
+func TestServiceHandoff(t *testing.T) {
+	h, project, resume := fixtureHub(t)
+	pc, phone := connect(t, h, true), connect(t, h, false)
+	pc.send(wire.Request{Op: wire.Start, CWD: project})
+	initial := pc.wait("snapshot")
+	if !initial.Control {
+		t.Fatal("creator lacks control")
+	}
+	ready := pc.wait("control")
+	id := ready.Session.ID
+	if ready.Session.PiID == "" {
+		t.Fatal("Pi did not register")
+	}
+	phone.send(wire.Request{Op: wire.Watch, Session: id})
+	phone.wait("snapshot")
+	pc.send(wire.Request{Op: wire.Keys, Session: id, Epoch: ready.Epoch, Data: []byte("hello\r")})
+	if phone.wait("delta").Delta != "one" {
+		t.Fatal("missing first delta")
+	}
+	phone.send(wire.Request{Op: wire.Take, Session: id, Epoch: ready.Epoch})
+	current := phone.wait("control")
+	if !current.Control || pc.wait("control").Control {
+		t.Fatal("wrong owner")
+	}
+	pc.send(wire.Request{Op: wire.Keys, Session: id, Epoch: ready.Epoch, Data: []byte("\x1b")})
+	pc.wait("error")
+	phone.conn.Close()
+	released := pc.wait("control")
+	phone = connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Watch, Session: id})
+	snapshot := phone.wait("snapshot")
+	if snapshot.Control || snapshot.Delta != "one" || snapshot.Session.PiID != ready.Session.PiID {
+		t.Fatal("lost partial response")
+	}
+	resume <- struct{}{}
+	if phone.wait("delta").Delta != "two" {
+		t.Fatal("missing second delta")
+	}
+	phone.wait("idle")
+	phone.send(wire.Request{Op: wire.Take, Session: id, Epoch: released.Epoch})
+	owner := phone.wait("control")
+	phone.send(wire.Request{Op: wire.Prompt, Session: id, Epoch: owner.Epoch, Text: "/remote-child separate"})
+	phone.wait("ack")
+	var child string
+	for limit := time.Now().Add(5 * time.Second); time.Now().Before(limit); {
+		phone.send(wire.Request{Op: wire.List})
+		for _, info := range phone.wait("sessions").Sessions {
+			if info.Parent == id && info.Live && info.Busy {
+				child = info.ID
+			}
+		}
+		if child != "" {
+			break
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	if child == "" {
+		t.Fatal("no live child")
+	}
+	phone.send(wire.Request{Op: wire.Watch, Session: child})
+	snap := phone.wait("snapshot")
+	phone.send(wire.Request{Op: wire.Take, Session: child, Epoch: snap.Epoch})
+	control := phone.wait("control")
+	phone.send(wire.Request{Op: wire.Abort, Session: child, Epoch: control.Epoch})
+	phone.wait("idle")
+	phone.send(wire.Request{Op: wire.Prompt, Session: child, Epoch: control.Epoch, Text: "next"})
+	phone.wait("delta")
+	resume <- struct{}{}
+	phone.wait("idle")
+}

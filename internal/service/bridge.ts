@@ -1,0 +1,114 @@
+import { Socket } from "node:net";
+import { createInterface } from "node:readline";
+import { randomUUID } from "node:crypto";
+import { Type } from "@earendil-works/pi-ai";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+
+type Action = { op: "prompt" | "steer" | "queue" | "abort"; text: string }
+  | { op: "result"; ticket: string; error?: string; text: string };
+
+type Message = { role: string; content?: string | { type: string; text?: string; name?: string }[]; errorMessage?: string };
+
+function display(message: Message) {
+  const content = message.content;
+  const text = typeof content === "string" ? content : content?.map(part => {
+    if (part.type === "text") return part.text;
+    if (part.type === "toolCall") return part.name;
+    if (part.type === "image") return "[Image]";
+  }).filter(Boolean).join("\n");
+  return { role: message.role, text: text || message.errorMessage || "" };
+}
+
+// Pi reloads the extension on session changes. Keep one reader for the inherited socket.
+const host = process as NodeJS.Process & { remotePi?: { socket: Socket; receive: (action: Action) => void; close: () => void } };
+function connection() {
+  if (host.remotePi) return host.remotePi;
+  const socket = new Socket({ fd: 3, readable: true, writable: true });
+  const link = host.remotePi = { socket, receive: (_: Action) => {}, close: () => {} };
+  createInterface({ input: socket, crlfDelay: Infinity }).on("line", line => link.receive(JSON.parse(line)));
+  socket.on("error", () => socket.destroy());
+  socket.on("close", () => link.close());
+  return link;
+}
+
+export default function remote(pi: ExtensionAPI) {
+  const link = connection();
+  const pending = new Map<string, (response: Extract<Action, { op: "result" }>) => void>();
+  const emit = (type: string, fields: object = {}) => link.socket.write(JSON.stringify({ type, ...fields }) + "\n");
+
+  function request(type: "spawn" | "claim", text: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const ticket = randomUUID();
+      const timer = setTimeout(() => {
+        pending.delete(ticket);
+        reject(new Error("No reply from Remote Pi"));
+      }, 5000);
+      pending.set(ticket, reply => {
+        clearTimeout(timer);
+        pending.delete(ticket);
+        if (reply.error) reject(new Error(reply.error));
+        else resolve(reply.text);
+      });
+      emit(type, { ticket, text });
+    });
+  }
+
+  function snapshot(ctx: ExtensionContext) {
+    const sessions = ctx.sessionManager;
+    const messages = sessions.getBranch().flatMap(entry => entry.type === "message" ? [display(entry.message)] : []);
+    emit("ready", { piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
+      name: sessions.getSessionName(), messages: messages.filter(m => m.text), busy: !ctx.isIdle() });
+  }
+
+  pi.on("session_start", (_, ctx) => {
+    link.close = () => ctx.shutdown();
+    link.receive = action => {
+      try {
+        switch (action.op) {
+          case "result": pending.get(action.ticket)?.(action); break;
+          case "abort": ctx.abort(); break;
+          case "prompt": pi.sendUserMessage(action.text, { expandPromptTemplates: true }); break;
+          case "steer": pi.sendUserMessage(action.text, { deliverAs: "steer" }); break;
+          case "queue": pi.sendUserMessage(action.text, { deliverAs: "followUp" }); break;
+        }
+      } catch (err) { emit("error", { text: String(err) }); }
+    };
+    snapshot(ctx);
+  });
+  pi.on("session_before_switch", async (event, ctx) => {
+    if (!event.targetSessionFile) return;
+    try { await request("claim", event.targetSessionFile); }
+    catch (err) {
+      ctx.ui.notify(String(err), "error");
+      return { cancel: true };
+    }
+  });
+  pi.on("session_tree", (_, ctx) => snapshot(ctx));
+  pi.on("session_info_changed", event => { emit("name", { name: event.name }); });
+  pi.on("agent_start", () => { emit("busy"); });
+  pi.on("agent_settled", () => { emit("idle"); });
+  pi.on("message_update", ({ assistantMessageEvent: event }) => {
+    if (event.type === "text_delta") emit("delta", { text: event.delta });
+  });
+  pi.on("message_end", ({ message }) => { emit("message", { message: display(message) }); });
+  pi.on("ui_prompt_start", event => {
+    emit("dialog", { dialog: { id: randomUUID(), kind: event.kind, title: event.title ?? "" } });
+  });
+  pi.on("ui_prompt_end", () => { emit("dismiss"); });
+  pi.registerCommand("remote-child", {
+    description: "Start an independent Pi session in this project",
+    handler: async (task, ctx) => {
+      const id = await request("spawn", task);
+      ctx.ui.notify(`Started session ${id}`, "info");
+    },
+  });
+  pi.registerTool({
+    name: "start_pi_session", label: "Start Pi session",
+    description: "Start an independent interactive Pi session in this project when the user asks for a separate task.",
+    parameters: Type.Object({ task: Type.String() }),
+    async execute(_id, { task }) {
+      const id = await request("spawn", task);
+      return { content: [{ type: "text", text: `Started session ${id}` }], details: { id } };
+    },
+  });
+}

@@ -1,0 +1,194 @@
+package service
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"remote-pi/internal/history"
+	"remote-pi/internal/wire"
+)
+
+type event struct {
+	Type, PiID, Path, CWD, Name, Text, Ticket string
+	Busy                                      bool
+	Messages                                  []wire.Message
+	Message                                   wire.Message
+	Dialog                                    *wire.Dialog
+}
+
+type action struct {
+	Op     string `json:"op"`
+	Ticket string `json:"ticket,omitempty"`
+	Text   string `json:"text"`
+	Error  string `json:"error,omitempty"`
+}
+
+func (s *session) write(a action) error {
+	data, err := json.Marshal(a)
+	if err != nil {
+		return err
+	}
+	return s.proc.WriteBridge(append(data, '\n'))
+}
+
+func (h *Hub) run(s *session) {
+	defer h.children.Done()
+	var readers sync.WaitGroup
+	readers.Add(2)
+	go func() {
+		defer readers.Done()
+		buf := make([]byte, 32<<10)
+		for {
+			n, err := s.proc.Terminal.Read(buf)
+			if n > 0 {
+				h.mu.Lock()
+				s.screen = append(s.screen, buf[:n]...)
+				if len(s.screen) > 256<<10 {
+					s.screen = s.screen[len(s.screen)-(256<<10):]
+				}
+				frame := wire.Frame{Type: "terminal", Data: bytes.Clone(buf[:n])}
+				for p := range s.viewers {
+					if p.local {
+						p.send(frame)
+					}
+				}
+				h.mu.Unlock()
+			}
+			if err != nil {
+				return
+			}
+		}
+	}()
+	go func() {
+		defer readers.Done()
+		lines := bufio.NewScanner(s.proc.Bridge)
+		lines.Buffer(nil, 32<<20)
+		for lines.Scan() {
+			var e event
+			if json.Unmarshal(lines.Bytes(), &e) != nil {
+				break
+			}
+			h.mu.Lock()
+			if !h.closed {
+				h.event(s, e)
+			}
+			h.mu.Unlock()
+		}
+		if err := lines.Err(); err != nil && !errors.Is(err, io.EOF) {
+			s.proc.Stop()
+		}
+	}()
+	err := s.proc.Wait()
+	readers.Wait()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	delete(h.live, s.info.ID)
+	s.info.Live = false
+	s.grant(nil)
+	for p := range s.viewers {
+		f := s.frame(p, "exit")
+		if err != nil {
+			f.Error = err.Error()
+		}
+		p.send(f)
+		p.watching = nil
+	}
+}
+
+func (h *Hub) event(s *session, e event) {
+	f := wire.Frame{Type: e.Type}
+	switch e.Type {
+	case "ready":
+		if e.PiID == "" || h.conflict(s, e.Path, e.PiID) {
+			s.proc.Stop()
+			return
+		}
+		if s.ready && s.info.PiID != e.PiID {
+			s.grant(s.owner)
+		}
+		s.info.PiID, s.info.CWD, s.info.Name, s.info.Busy = e.PiID, e.CWD, e.Name, e.Busy
+		s.ready, s.path, s.claim = true, e.Path, ""
+		s.messages = e.Messages
+		s.delta.Reset()
+		s.dialog = nil
+		for p := range s.viewers {
+			if p.local {
+				p.send(s.frame(p, "control"))
+			} else {
+				s.snapshot(p, 0)
+			}
+		}
+		if s.task != "" {
+			if err := s.write(action{Op: "prompt", Text: s.task}); err != nil {
+				s.proc.Stop()
+			}
+			s.task = ""
+		}
+		return
+	case "claim", "spawn":
+		result := action{Op: "result", Ticket: e.Ticket}
+		if e.Type == "claim" {
+			path, err := filepath.EvalSymlinks(e.Text)
+			if err != nil || !filepath.IsAbs(path) || h.conflict(s, path, "") {
+				result.Error = "session unavailable or already open"
+			} else {
+				s.claim = path
+			}
+		} else if strings.TrimSpace(e.Text) == "" {
+			result.Error = "give the child a task"
+		} else {
+			child, err := h.launch(history.Saved{CWD: s.info.CWD}, s.info.ID, e.Text)
+			if err != nil {
+				result.Error = err.Error()
+			} else {
+				result.Text = child.info.ID
+			}
+		}
+		if s.write(result) != nil {
+			s.proc.Stop()
+		}
+		return
+	case "name":
+		s.info.Name = e.Name
+	case "busy":
+		s.info.Busy = true
+	case "idle":
+		s.info.Busy = false
+	case "delta":
+		s.delta.WriteString(e.Text)
+		f.Delta = e.Text
+	case "message":
+		if e.Message.Role == "assistant" {
+			s.delta.Reset()
+		}
+		if e.Message.Text != "" {
+			s.messages = append(s.messages, e.Message)
+			f.Messages = []wire.Message{e.Message}
+		}
+	case "dialog":
+		s.dialog = e.Dialog
+		f.Dialog = e.Dialog
+	case "dismiss":
+		s.dialog = nil
+	case "error":
+		f.Error = e.Text
+	default:
+		return
+	}
+	s.info.Updated = time.Now().UnixMilli()
+	for p := range s.viewers {
+		if p.local && e.Type != "error" {
+			continue
+		}
+		frame := s.frame(p, f.Type)
+		frame.Messages, frame.Delta, frame.Dialog, frame.Error = f.Messages, f.Delta, f.Dialog, f.Error
+		p.send(frame)
+	}
+}

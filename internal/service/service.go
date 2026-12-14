@@ -1,0 +1,333 @@
+// Package service owns the Pi processes. Clients never open Pi session files.
+package service
+
+import (
+	"bufio"
+	"bytes"
+	"crypto/rand"
+	"crypto/sha256"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"remote-pi/internal/control"
+	"remote-pi/internal/history"
+	"remote-pi/internal/terminal"
+	"remote-pi/internal/wire"
+)
+
+//go:embed bridge.ts
+var extension []byte
+
+type Hub struct {
+	mu       sync.Mutex
+	live     map[string]*session
+	roots    []string
+	bridge   string
+	lock     *os.File
+	command  func(...string) *exec.Cmd
+	closed   bool
+	children sync.WaitGroup
+}
+
+type session struct {
+	info              wire.Session
+	proc              *terminal.Process
+	path, claim, task string
+	ready             bool
+	gate              control.Gate
+	epoch             uint64
+	owner             *peer
+	viewers           map[*peer]bool
+	screen            []byte
+	messages          []wire.Message
+	delta             strings.Builder
+	dialog            *wire.Dialog
+}
+
+type peer struct {
+	local    bool
+	watching *session
+	lease    *control.Lease
+	out      chan wire.Frame
+	conn     net.Conn
+}
+
+func New(dir string, lock *os.File, roots []string) (*Hub, error) {
+	path := filepath.Join(dir, "bridge.ts")
+	if err := os.WriteFile(path, extension, 0600); err != nil {
+		return nil, err
+	}
+	return &Hub{live: make(map[string]*session), roots: roots, bridge: path, lock: lock, command: func(args ...string) *exec.Cmd { return exec.Command("pi", args...) }}, nil
+}
+
+func (h *Hub) Close() {
+	h.mu.Lock()
+	h.closed = true
+	for _, s := range h.live {
+		s.proc.Stop()
+	}
+	h.mu.Unlock()
+	h.children.Wait()
+}
+
+// Never block the Pi reader on a slow client. Reconnect to get a fresh snapshot.
+func (p *peer) send(frame wire.Frame) {
+	select {
+	case p.out <- frame:
+	default:
+		p.conn.Close()
+	}
+}
+
+func (h *Hub) Serve(conn net.Conn, local bool) {
+	p := &peer{conn: conn, local: local, out: make(chan wire.Frame, 128)}
+	defer func() {
+		conn.Close()
+		h.mu.Lock()
+		p.detach()
+		close(p.out)
+		h.mu.Unlock()
+	}()
+	go func() {
+		enc := json.NewEncoder(conn)
+		for frame := range p.out {
+			conn.SetWriteDeadline(time.Now().Add(15 * time.Second))
+			if err := enc.Encode(frame); err != nil {
+				conn.Close()
+				return
+			}
+		}
+	}()
+	lines := bufio.NewScanner(conn)
+	lines.Buffer(nil, wire.MaxRequest)
+	var last uint64
+	for lines.Scan() {
+		var r wire.Request
+		if json.Unmarshal(lines.Bytes(), &r) != nil || r.ID <= last {
+			return
+		}
+		last = r.ID
+		err := r.Validate(local)
+		if err == nil {
+			err = h.handle(p, r)
+		}
+		if err != nil {
+			p.send(wire.Frame{Type: "error", ID: r.ID, Error: err.Error()})
+		}
+	}
+}
+
+func (p *peer) detach() {
+	if s := p.watching; s != nil {
+		delete(s.viewers, p)
+		if s.owner == p {
+			s.grant(nil)
+		}
+		p.watching = nil
+	}
+}
+
+func (s *session) grant(next *peer) {
+	if s.owner != nil {
+		s.owner.lease.Release()
+		s.owner.lease = nil
+	}
+	s.owner = next
+	s.epoch++
+	s.info.Owner = ""
+	if next != nil {
+		next.lease = s.gate.Take()
+		s.info.Owner = "phone"
+		if next.local {
+			s.info.Owner = "pc"
+		}
+	}
+	for p := range s.viewers {
+		p.send(s.frame(p, "control"))
+	}
+}
+
+func (s *session) frame(p *peer, kind string) wire.Frame {
+	info := s.info
+	return wire.Frame{Type: kind, Session: &info, Epoch: s.epoch, Control: s.owner == p}
+}
+
+func (s *session) snapshot(p *peer, id uint64) {
+	f := s.frame(p, "snapshot")
+	f.ID = id
+	if p.local {
+		f.Data = bytes.Clone(s.screen)
+	}
+	f.Messages = slices.Clone(s.messages)
+	f.Delta = s.delta.String()
+	f.Dialog = s.dialog
+	p.send(f)
+}
+
+func savedID(path string) string { return fmt.Sprintf("saved-%x", sha256.Sum256([]byte(path))) }
+
+func (h *Hub) handle(p *peer, r wire.Request) error {
+	var saved []history.Saved
+	if r.Op == wire.List || r.Op == wire.Resume {
+		var err error
+		saved, err = history.List(h.roots...)
+		if err != nil {
+			return err
+		}
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.closed {
+		return net.ErrClosed
+	}
+	switch r.Op {
+	case wire.List:
+		list := make([]wire.Session, 0, len(h.live)+len(saved))
+		for _, s := range h.live {
+			list = append(list, s.info)
+		}
+		for _, item := range saved {
+			if h.conflict(nil, item.Path, item.ID) {
+				continue
+			}
+			list = append(list, wire.Session{ID: savedID(item.Path), PiID: item.ID, CWD: item.CWD, Name: item.Name, Updated: item.Updated})
+		}
+		slices.SortFunc(list, func(a, b wire.Session) int { return strings.Compare(a.ID, b.ID) })
+		slices.SortStableFunc(list, func(a, b wire.Session) int {
+			if a.Live != b.Live {
+				if a.Live {
+					return -1
+				}
+				return 1
+			}
+			if a.Updated > b.Updated {
+				return -1
+			}
+			if a.Updated < b.Updated {
+				return 1
+			}
+			return 0
+		})
+		p.send(wire.Frame{Type: "sessions", ID: r.ID, Sessions: list})
+		return nil
+	case wire.Start, wire.Resume, wire.Watch:
+		s := h.live[r.Session]
+		if r.Op != wire.Watch {
+			item := history.Saved{CWD: r.CWD}
+			if r.Op == wire.Resume {
+				i := slices.IndexFunc(saved, func(v history.Saved) bool { return savedID(v.Path) == r.Session })
+				if i < 0 {
+					return errors.New("saved session not found")
+				}
+				item = saved[i]
+			}
+			var err error
+			s, err = h.launch(item, "", "")
+			if err != nil {
+				return err
+			}
+		}
+		if s == nil {
+			return errors.New("live session not found")
+		}
+		p.detach()
+		if r.Op != wire.Watch {
+			s.grant(p)
+		}
+		p.watching = s
+		s.viewers[p] = true
+		s.snapshot(p, r.ID)
+		return nil
+	}
+	s := p.watching
+	if s == nil || r.Session != s.info.ID || r.Epoch != s.epoch {
+		return control.ErrReadOnly
+	}
+	if r.Op == wire.Take {
+		s.grant(p)
+		return nil
+	}
+	if s.owner != p {
+		return control.ErrReadOnly
+	}
+	if r.Op == wire.Release {
+		s.grant(nil)
+		return nil
+	}
+	err := p.lease.Dispatch(func() error {
+		switch r.Op {
+		case wire.Keys:
+			return s.proc.WriteInput(r.Data)
+		case wire.Resize:
+			return s.proc.Resize(r.Cols, r.Rows)
+		case wire.Stop:
+			return s.proc.Stop()
+		case wire.Answer:
+			if s.dialog == nil || r.Dialog != s.dialog.ID || s.dialog.Kind != "confirm" {
+				return errors.New("question not available")
+			}
+			// A terminal selector can move independently. Do not infer the selected answer.
+			return errors.New("answer this question on the PC")
+		case wire.Prompt, wire.Steer, wire.Queue, wire.Abort:
+			if !s.ready {
+				return errors.New("Pi is not ready")
+			}
+			if s.dialog != nil && r.Op != wire.Abort {
+				return errors.New("answer the open question first")
+			}
+			return s.write(action{Op: string(r.Op), Text: r.Text})
+		}
+		return errors.New("invalid action")
+	})
+	if err == nil && r.Op != wire.Keys && r.Op != wire.Resize {
+		p.send(wire.Frame{Type: "ack", ID: r.ID})
+	}
+	return err
+}
+
+func (h *Hub) conflict(self *session, path, id string) bool {
+	for _, s := range h.live {
+		if s != self && (path != "" && (path == s.path || path == s.claim) || id != "" && s.info.PiID == id) {
+			return true
+		}
+	}
+	return false
+}
+
+func (h *Hub) launch(item history.Saved, parent, task string) (*session, error) {
+	if !filepath.IsAbs(item.CWD) {
+		return nil, errors.New("project path must be absolute")
+	}
+	info, err := os.Stat(item.CWD)
+	if err != nil || !info.IsDir() {
+		return nil, errors.New("project directory unavailable")
+	}
+	if h.conflict(nil, item.Path, item.ID) {
+		return nil, errors.New("session already open")
+	}
+	args := []string{"--extension", h.bridge}
+	if item.Path != "" {
+		args = append(args, "--session", item.Path)
+	}
+	cmd := h.command(args...)
+	cmd.Dir = item.CWD
+	proc, err := terminal.Start(cmd, h.lock)
+	if err != nil {
+		return nil, err
+	}
+	s := &session{proc: proc, path: item.Path, task: task, viewers: make(map[*peer]bool), info: wire.Session{ID: rand.Text(), PiID: item.ID, Parent: parent, CWD: item.CWD, Name: item.Name, Updated: time.Now().UnixMilli(), Live: true}}
+	h.live[s.info.ID] = s
+	h.children.Add(1)
+	go h.run(s)
+	return s, nil
+}
