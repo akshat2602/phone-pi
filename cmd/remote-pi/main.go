@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"net"
 	"os"
@@ -40,13 +41,18 @@ func run(args []string) error {
 	}
 	path := filepath.Join(dir, "control.sock")
 	if len(args) > 0 && args[0] == "serve" {
-		roots, err := sessionRoots(args[1:])
+		flags := flag.NewFlagSet("serve", flag.ContinueOnError)
+		phone := flags.String("phone", "", "Tailscale IPv4 address and port for phone access")
+		if err := flags.Parse(args[1:]); err != nil {
+			return err
+		}
+		roots, err := sessionRoots(flags.Args())
 		if err != nil {
 			return err
 		}
 		ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer cancel()
-		return serve(ctx, dir, path, roots)
+		return serve(ctx, dir, path, roots, *phone)
 	}
 	r, err := request(args)
 	if err != nil {
@@ -76,7 +82,7 @@ func request(args []string) (wire.Request, error) {
 	case len(args) == 2 && args[0] == "resume":
 		r.Op, r.Session = wire.Resume, args[1]
 	default:
-		return r, errors.New("usage: remote-pi [serve [session-dir ...] | new | list | attach ID | resume ID]")
+		return r, errors.New("usage: remote-pi [serve [--phone IP:port] [session-dir ...] | new | list | attach ID | resume ID]")
 	}
 	return r, nil
 }
@@ -101,7 +107,7 @@ func sessionRoots(extra []string) ([]string, error) {
 	return roots, nil
 }
 
-func serve(ctx context.Context, dir, path string, roots []string) error {
+func serve(ctx context.Context, dir, path string, roots []string, phone string) error {
 	lock, err := os.OpenFile(filepath.Join(dir, "lock"), os.O_RDWR|os.O_CREATE, 0600)
 	if err != nil {
 		return err
@@ -123,6 +129,13 @@ func serve(ctx context.Context, dir, path string, roots []string) error {
 		return err
 	}
 	defer h.Close()
+	if phone != "" {
+		closePhone, err := startPhone(ctx, phone, h)
+		if err != nil {
+			return err
+		}
+		defer closePhone()
+	}
 	stop := context.AfterFunc(ctx, func() { listener.Close() })
 	defer stop()
 	for {

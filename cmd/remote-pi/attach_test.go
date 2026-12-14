@@ -36,7 +36,7 @@ func TestLaptopAttach(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	path := filepath.Join(runtime, "control.sock")
 	done := make(chan error, 1)
-	go func() { done <- serve(ctx, runtime, path, nil) }()
+	go func() { done <- serve(ctx, runtime, path, nil, "") }()
 	defer func() {
 		cancel()
 		if err := <-done; err != nil {

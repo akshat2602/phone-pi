@@ -21,9 +21,9 @@ func TestServiceRestart(t *testing.T) {
 	for range 2 {
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 		done := make(chan error, 1)
-		go func() { done <- serve(ctx, dir, path, roots) }()
+		go func() { done <- serve(ctx, dir, path, roots, "") }()
 		c := dial(t, ctx, path)
-		if err := serve(ctx, dir, path, roots); !errors.Is(err, syscall.EWOULDBLOCK) {
+		if err := serve(ctx, dir, path, roots, ""); !errors.Is(err, syscall.EWOULDBLOCK) {
 			cancel()
 			t.Fatalf("second service: %v", err)
 		}
