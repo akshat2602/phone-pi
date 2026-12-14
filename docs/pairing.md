@@ -1,6 +1,6 @@
 # Private pairing test
 
-**M3 is not complete.** These are test steps, not release instructions. Use a disposable Linux project and synthetic messages.
+**Physical phone verification remains open.** These are test steps, not release instructions. Use a disposable Linux project and synthetic messages.
 Do not pair an untrusted phone. A paired device can control Pi with the permissions of the Linux account.
 
 ## Prerequisites

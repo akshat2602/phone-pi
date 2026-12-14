@@ -136,3 +136,32 @@ Only managed launches enforce exclusive control. Restart does not continue an in
 The M1 terminal decision remains in force. Native answers to arbitrary extension questions remain an M5 check.
 
 **Next:** Start M3 with private pairing and a native client. Get permission before installing tools or changing network access.
+
+## M3 review: pass for emulator handoff
+
+**Scope:** `5ba0a0f..475d4fa`. The Kotlin app adds a native session list, chat and control transfer (R1–R3, R11).
+Go and Android add mutual TLS, pairing, revocation and recovery (R8–R10).
+
+**Evidence:** Linux, Go 1.27.3, Pi 1.10.0, Android 15 x86_64 emulator, JDK 17 and Gradle 8.11.1.
+See the [tracker](TODO.md) for versions, test counts and fixes.
+
+- Go race tests (`go test -race -tags integration ./...`) covered replay, expiry, access before approval, second devices and revocation.
+- The debug build, protocol tests and two Compose tests passed. Lint had warnings but no errors.
+- Disposable tests (`TestAndroidM3`, `TestAndroidRecovery`) used a loopback address check instead of the Tailscale address check.
+  A local ADB tunnel carried mutual TLS to the Go service with a real Pi process and synthetic provider.
+  The tests used the app model, not automated taps for the entire workflow.
+- Android sent a prompt, transferred control both ways and recovered one complete reply.
+  Rotation, screen lock, a lost stream and a fresh process did not duplicate the prompt.
+  After a forced stop, the test reopened the session from the list.
+- The PC denied the revoked key. Android deleted it and paired a different key.
+  The emulator rejected local backup (`bmgr backupnow dev.remotepi`).
+  App storage and log scans found no test prompt or invitation token.
+
+**Coverage:** R1–R6 and R8–R11 are partial. R7 has no product test.
+The emulator does not prove a physical handoff, a second handset, vendor backups or private Tailscale routes.
+
+**Drift:** Go now needs 1.26 for `github.com/coder/websocket`.
+Android adds Compose, Material 3, lifecycle support, serialization and OkHttp. No unrelated product changes.
+
+**Decision:** M3 passes under the owner decision in `475d4fa`. Start M4.
+Keep physical phone and separate network checks open for the final proof of concept in M6.

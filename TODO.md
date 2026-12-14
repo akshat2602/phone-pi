@@ -3,9 +3,9 @@
 Read [the goal](GOAL.md), [requirements](README.md), [plan](PLAN.md), and [design](docs/design.md) after each context reset.
 Check Git status and recent commits before you continue. Keep one milestone active. Update this file with evidence and the next action.
 
-**Current:** M3, base `5ba0a0f`. M2 passed. See the [review](PLAN.md#m2-review-pass-for-the-linux-service).
+**Current:** M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
 
-**Next:** Test replacement, screen lock, rotation, connection loss, process restart and backup protection on the emulator. Complete the M3 review before M4.
+**Next:** Start M4 with session discovery and search. Record the M4 baseline before product changes.
 
 The owner moved physical phone tests to the final proof of concept. Do not block implementation on phone access. Emulator results do not prove physical device or Tailscale behavior.
 
@@ -15,6 +15,7 @@ The owner approved reasonable work for the full release, including a temporary l
 
 JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks. Only `android-sdk-license` appears in the SDK license directory. Get separate approval before physical device or network changes or publication.
 
+- `TestAndroidRecovery` passed with a new process and a replacement Keystore key. The local backup service rejected the package. The test restored emulator settings and removed the ADB tunnel and both apps.
 - At `7b56506`, `:app:assembleDebug` built the Tailscale APK for the phone. The first `apksigner` command could not find Java. With JDK 17 on `PATH`, `apksigner verify --verbose` confirmed one signer and a valid v2 signature.
   SHA-256: `88045b2b857ba67f965b8a1db4856067ca9c6036968f7116cad6440569160df9`.
 - R8–R10: **Forget PC** now uses the old OkHttp client worker for TLS cleanup. The focused `ConnectionTest` passed. The Android 15 loopback test passed with the fix.
@@ -63,10 +64,10 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 ## M3: Secure Android handoff (R1–R3, R8–R11)
 
 - [x] Check available Android tools and get approval for the local build tools and SDK license.
-- [ ] Build a native Kotlin, Compose, and Material 3 app with a session list and live chat.
-- [ ] Add Tailscale transport, one-to-one pairing, PC approval, protected keys, revocation, and replacement.
-- [ ] Test rejected access, replay, live handoff, interrupted streams, app recreation, and private data handling.
-- [ ] Verify the Android emulator and Linux handoff. Record the review.
+- [x] Build a native Kotlin, Compose, and Material 3 app with a session list and live chat.
+- [x] Add Tailscale transport, one-to-one pairing, PC approval, protected keys, revocation, and replacement.
+- [x] Test rejected access, replay, live handoff, interrupted streams, app recreation, and private data handling.
+- [x] Verify the Android emulator and Linux handoff. Record the review.
 
 ## M4: Session workflows (R1–R6, R10, R11)
 
