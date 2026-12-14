@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Type } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-type Action = { op: "prompt" | "steer" | "queue" | "abort"; text: string }
+type Action = { op: "prompt" | "steer" | "queue" | "abort"; piId: string; text: string }
   | { op: "result"; ticket: string; error?: string; text: string };
 
 type Message = { role: string; content?: string | { type: string; text?: string; name?: string }[]; errorMessage?: string };
@@ -36,7 +36,7 @@ export default function remote(pi: ExtensionAPI) {
   const pending = new Map<string, (response: Extract<Action, { op: "result" }>) => void>();
   const emit = (type: string, fields: object = {}) => link.socket.write(JSON.stringify({ type, ...fields }) + "\n");
 
-  function request(type: "spawn" | "claim", text: string): Promise<string> {
+  function request(type: "spawn" | "claim" | "switch", text: string): Promise<string> {
     return new Promise((resolve, reject) => {
       const ticket = randomUUID();
       const timer = setTimeout(() => {
@@ -60,10 +60,20 @@ export default function remote(pi: ExtensionAPI) {
       name: sessions.getSessionName(), messages: messages.filter(m => m.text), busy: !ctx.isIdle() });
   }
 
+  let switching = false;
+  pi.on("session_shutdown", async event => {
+    switching = true;
+    if (event.reason !== "quit") await request("switch", "");
+  });
   pi.on("session_start", (_, ctx) => {
+    switching = false;
     link.close = () => ctx.shutdown();
     link.receive = action => {
       try {
+        if (action.op !== "result" && (switching || action.piId !== ctx.sessionManager.getSessionId())) {
+          emit("error", { text: "Pi session changed" });
+          return;
+        }
         switch (action.op) {
           case "result": pending.get(action.ticket)?.(action); break;
           case "abort": ctx.abort(); break;

@@ -25,6 +25,7 @@ type event struct {
 
 type action struct {
 	Op     string `json:"op"`
+	PiID   string `json:"piId,omitempty"`
 	Ticket string `json:"ticket,omitempty"`
 	Text   string `json:"text"`
 	Error  string `json:"error,omitempty"`
@@ -110,10 +111,12 @@ func (h *Hub) event(s *session, e event) {
 			s.proc.Stop()
 			return
 		}
-		if s.ready && s.info.PiID != e.PiID {
+		changed := s.switching || s.ready && s.info.PiID != e.PiID
+		s.info.PiID, s.info.CWD, s.info.Name, s.info.Busy = e.PiID, e.CWD, e.Name, e.Busy
+		s.switching = false
+		if changed {
 			s.grant(s.owner)
 		}
-		s.info.PiID, s.info.CWD, s.info.Name, s.info.Busy = e.PiID, e.CWD, e.Name, e.Busy
 		s.ready, s.path, s.claim = true, e.Path, ""
 		s.messages = e.Messages
 		s.delta.Reset()
@@ -126,15 +129,17 @@ func (h *Hub) event(s *session, e event) {
 			}
 		}
 		if s.task != "" {
-			if err := s.write(action{Op: "prompt", Text: s.task}); err != nil {
+			if err := s.write(action{Op: "prompt", PiID: s.info.PiID, Text: s.task}); err != nil {
 				s.proc.Stop()
 			}
 			s.task = ""
 		}
 		return
-	case "claim", "spawn":
+	case "switch", "claim", "spawn":
 		result := action{Op: "result", Ticket: e.Ticket}
-		if e.Type == "claim" {
+		if e.Type == "switch" {
+			s.switching = true
+		} else if e.Type == "claim" {
 			path, err := filepath.EvalSymlinks(e.Text)
 			if err != nil || !filepath.IsAbs(path) || h.conflict(s, path, "") {
 				result.Error = "session unavailable or already open"

@@ -46,6 +46,24 @@ func TestLaptopSessionChanges(t *testing.T) {
 	}
 }
 
+func TestDelayedPromptCannotCrossSessions(t *testing.T) {
+	h, project, _ := fixtureHub(t)
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	ready := phone.wait("snapshot")
+	h.mu.Lock()
+	s := h.live[ready.Session.ID]
+	err := s.write(action{Op: "prompt", PiID: "previous", Text: "late"})
+	h.mu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if phone.wait("error").Error != "Pi session changed" {
+		t.Fatal("missing identity check")
+	}
+}
+
 func TestTrustPrompt(t *testing.T) {
 	h, project, _ := fixtureHub(t)
 	pi := filepath.Join(project, ".pi")
