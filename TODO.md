@@ -5,12 +5,18 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M3, base `5ba0a0f`. M2 passed. See the [review](PLAN.md#m2-review-pass-for-the-linux-service).
 
-**Next:** Get approval for a temporary local ADB tunnel to test Android Keystore pairing. Test a physical handoff with the [pairing test guide](docs/pairing.md). Do not start M4 yet.
+**Next:** Correct the test fixture before the next handoff test. Use a remote observer for structured reply events and the Linux terminal client for control.
+Test a physical handoff with the [pairing test guide](docs/pairing.md). Do not start M4 yet.
+
+The owner approved reasonable work for the full release, including a temporary local ADB tunnel for the emulator test. Remove the tunnel after the test. Keep physical device access, external network changes and publication separate.
 
 **Approved:** The owner approved local JDK 17, Gradle 8.11.1, and Android SDK 35 installation and accepted the Android SDK license. The owner also approved the local Android Emulator and Android 15 x86_64 image.
 
 JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks. Only `android-sdk-license` appears in the SDK license directory. Get separate approval before physical device or network changes or publication.
 
+- R3, R8–R10: The Android 15 emulator used a disposable build with a loopback address check. Production still accepts only Tailscale addresses.
+  The PC approved the matching Android Keystore fingerprint. Android took control. `TestAndroidM3` then timed out because it expected a delta on the local terminal connection.
+  `internal/service/events.go` sends structured reply events only to remote viewers. The ADB tunnel and test apps are gone. Live handoff, recovery, revocation and runtime privacy checks remain open.
 - `dba5c14`: Bind before identity creation and sync the directory after key changes. Pair, CLI, and paired stream race tests passed. No power loss test.
 - `b837258` and `f178bdf`: Keep the key after a lost approval response. Block Send during dialogs and keep drafts until acknowledgment. Android checks remain open.
 - `89e5721`: The debug APK disables backup and contains nine legacy exclusions and 18 cloud and transfer exclusions. Lint: zero errors, six version warnings, one missing icon. Actual backup behavior still needs a device check.
