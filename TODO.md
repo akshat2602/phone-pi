@@ -9,6 +9,8 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Permission pending:** JDK 17, Gradle 8.11.1, Android SDK 35, and the Android SDK license. Get approval before device or network changes.
 
+- `dba5c14`: Bind before identity creation and sync the directory after key changes. Pair, CLI, and paired stream race tests passed. No power loss test.
+- `b837258` and `f178bdf`: Keep the key after a lost approval response. Block Send during dialogs and keep drafts until acknowledgment. Android checks remain open.
 - `31f18b8`: Kotlin app, protocol tests, and Compose tests. No APK or Android test results yet. No JDK, Gradle, SDK, or ADB on the path.
 - `089363b`: A synthetic TLS client paired with a real Pi process on loopback. Output continued through takeover. Revocation closed the stream.
 - `4ff775a` and `fce5ca5`: PC approval, replacement, and opt-in mutual TLS on `tailscale0`. No real network access change.
