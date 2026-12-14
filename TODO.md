@@ -7,7 +7,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Next:** Verify Android builds, lint, tests, and a physical handoff with the [pairing test guide](docs/pairing.md). Do not start M4 yet.
 
-**Permission pending:** JDK 17, Gradle 8.11.1, Android SDK 35, and the Android SDK license. Get approval before device or network changes.
+**Approved:** The owner approved local JDK 17, Gradle 8.11.1, and Android SDK 35 installation and accepted the Android SDK license. Get separate approval before device or network changes or publication.
 
 - `dba5c14`: Bind before identity creation and sync the directory after key changes. Pair, CLI, and paired stream race tests passed. No power loss test.
 - `b837258` and `f178bdf`: Keep the key after a lost approval response. Block Send during dialogs and keep drafts until acknowledgment. Android checks remain open.
@@ -44,7 +44,8 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 ## M3: Secure Android handoff (R1–R3, R8–R11)
 
-- [ ] Check available Android tools. Get approval before installations, license acceptance, or network changes.
+- [x] Check available Android tools and get approval for the local build tools and SDK license.
+- [ ] Get approval before the physical device test and network changes.
 - [ ] Build a native Kotlin, Compose, and Material 3 app with a session list and live chat.
 - [ ] Add Tailscale transport, one-to-one pairing, PC approval, protected keys, revocation, and replacement.
 - [ ] Test rejected access, replay, live handoff, interrupted streams, app recreation, and private data handling.
