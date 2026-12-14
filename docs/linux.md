@@ -4,7 +4,7 @@ This version supports local Linux sessions only. The Android and network checks 
 
 ## Start a managed session
 
-Use Linux with a private `XDG_RUNTIME_DIR`, Go 1.24 or later, and `pi` on your path. We tested Pi 1.10.0.
+Use Linux with a private `XDG_RUNTIME_DIR`, Go 1.26 or later, and `pi` on your path. We tested Pi 1.10.0.
 Use a disposable project first. Pi runs with your Linux account permissions.
 
 From the repository root, build the client and start the service in the foreground.
