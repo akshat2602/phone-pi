@@ -152,6 +152,10 @@ func TestPair(t *testing.T) {
 		t.Fatal("revocation did not close the stream")
 	}
 	denied(phone)
+	reopened, _ := open(dir)
+	if reopened.state.Phone != "" {
+		t.Fatal("revoked key survived restart")
+	}
 	if post(phone, token) != 403 {
 		t.Fatal("replayed old invitation")
 	}

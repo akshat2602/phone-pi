@@ -36,11 +36,6 @@ func startPhone(ctx context.Context, address string, h *service.Hub) (func(), er
 	notify := func(code string) {
 		fmt.Fprintf(tty, "Compare this code with the phone: %s\nIf it matches, type approve %s\n", code, code)
 	}
-	p, tlsConfig, err := pair.Open(filepath.Join(dir, "remote-pi"), addr, notify, func(c net.Conn) { h.Serve(c, false) })
-	if err != nil {
-		tty.Close()
-		return nil, err
-	}
 	// The address range alone does not prove that packets came from Tailscale.
 	config := net.ListenConfig{Control: func(_, _ string, raw syscall.RawConn) error {
 		var bindErr error
@@ -51,6 +46,12 @@ func startPhone(ctx context.Context, address string, h *service.Hub) (func(), er
 	}}
 	listener, err := config.Listen(ctx, "tcp4", addr.String())
 	if err != nil {
+		tty.Close()
+		return nil, err
+	}
+	p, tlsConfig, err := pair.Open(filepath.Join(dir, "remote-pi"), addr, notify, func(c net.Conn) { h.Serve(c, false) })
+	if err != nil {
+		listener.Close()
 		tty.Close()
 		return nil, err
 	}
