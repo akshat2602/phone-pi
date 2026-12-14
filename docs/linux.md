@@ -1,6 +1,6 @@
 # Linux test guide
 
-This version supports local Linux sessions only. The Android and network checks belong to M3.
+This guide covers local Linux sessions only. See the [private pairing test](pairing.md) for M3.
 
 ## Start a managed session
 

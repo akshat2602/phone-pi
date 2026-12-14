@@ -45,7 +45,8 @@ Test the actual child launcher. A background job or a saved transcript is not ne
 
 [Tailscale](https://tailscale.com/kb/1257/connection-types) encrypts both direct and relayed connections with WireGuard.
 Its relay fallback removes the initial need for a Fly.io service.
-Use [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) for private HTTPS to a loopback service, not public Funnel.
+The initial proposal used Tailscale Serve. M3 uses [mutual TLS directly on the Tailscale interface](pairing.md) instead.
+This lets the Linux service verify the phone certificate itself. Do not use a public endpoint.
 Restrict tailnet access to the intended devices. Use a user-only Unix socket for local control.
 
 - Authenticate the app separately from tailnet membership. Show a short-lived, single-use pairing invitation on the PC. Verify the peer and confirm locally.
