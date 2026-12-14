@@ -6,6 +6,8 @@ Continue after each successful review. Stop for a concrete blocker or an unappro
 
 ## Owner decisions
 
+- The owner moved physical phone tests to the final proof of concept. Do not block implementation on phone access. Emulator results do not prove physical device or Tailscale behavior.
+
 - [R1–R11](README.md#release-requirements) define the initial product. Use the Linux PC for all Pi execution.
 - Use native Kotlin, Jetpack Compose, and Material 3. Use Go on Linux. Reserve TypeScript for Pi integration only.
 - Preserve the laptop workflow. Prefer read-only observation during handoff. A blocked input view is acceptable if necessary.

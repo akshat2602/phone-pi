@@ -39,7 +39,8 @@ A stale client must never change a session. No test may use a personal conversat
 - Lock the phone, interrupt the network, rotate the screen, and recreate the app. Verify state recovery without duplicate input.
 - Revoke the phone during a stream. Confirm that the old connection and stored credential fail. Pair a replacement.
 
-**Exit:** Build and test the app. Repeat the handoff on a real phone and Linux PC over separate networks.
+**Exit:** Build and test the app. Verify mutual TLS and handoff between the Android emulator and Linux.
+Record any limits of the emulator and defer only tests that need a physical phone to M6.
 Check test logs, storage, and backups for synthetic secrets. No public endpoint or custom relay.
 
 ## M4. Complete everyday session controls
@@ -69,6 +70,7 @@ Check test logs, storage, and backups for synthetic secrets. No public endpoint 
 **R1–R11.** No new features. Build from a clean checkout. Repeat the full paired-device scenario and negative security tests.
 
 - Run Go tests with race detection, Android unit tests, lint, Compose tests, and device tests. Record versions and results.
+- Get approval for the physical test and network changes after all other checks. Test the final build on a physical phone and Linux PC over separate networks.
 - Test direct and relayed Tailscale paths. Check revocation, duplicate writers, interrupted runs, and recovery after PC restart.
 - Document installation, launch, pairing, recovery, removal, and known limits. Check Git history for sensitive data before publication.
 

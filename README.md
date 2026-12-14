@@ -27,6 +27,9 @@ These are acceptance criteria, not a list of available features.
 
 ## Scope decisions
 
+- Use the Android emulator and Linux through M5. Complete all other checks before the owner connects a physical phone for the final proof of concept.
+  M6 still needs a physical handoff over separate networks and direct and relayed Tailscale tests.
+
 - Control applies **per session**. The phone can control one session while the laptop controls another.
 - Prefer live read-only views. If a client cannot show one safely, block its input and show where to continue.
 - We can change how Pi starts. A test CLI does not replace the normal laptop interface.

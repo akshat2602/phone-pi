@@ -5,8 +5,9 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M3, base `5ba0a0f`. M2 passed. See the [review](PLAN.md#m2-review-pass-for-the-linux-service).
 
-**Next:** Get separate approval and a physical phone for the private Tailscale test. ADB listed only the emulator. Test replacement, screen lock, network loss, process restart and backups on the phone.
-Test a physical handoff with the [pairing test guide](docs/pairing.md). Do not start M4 yet.
+**Next:** Test replacement, screen lock, rotation, connection loss, process restart and backup protection on the emulator. Complete the M3 review before M4.
+
+The owner moved physical phone tests to the final proof of concept. Do not block implementation on phone access. Emulator results do not prove physical device or Tailscale behavior.
 
 The owner approved reasonable work for the full release, including a temporary local ADB tunnel for the emulator test. Remove the tunnel after the test. Keep physical device access, external network changes and publication separate.
 
@@ -62,11 +63,10 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 ## M3: Secure Android handoff (R1–R3, R8–R11)
 
 - [x] Check available Android tools and get approval for the local build tools and SDK license.
-- [ ] Get approval before the physical device test and network changes.
 - [ ] Build a native Kotlin, Compose, and Material 3 app with a session list and live chat.
 - [ ] Add Tailscale transport, one-to-one pairing, PC approval, protected keys, revocation, and replacement.
 - [ ] Test rejected access, replay, live handoff, interrupted streams, app recreation, and private data handling.
-- [ ] Verify on Android and Linux across networks. Record the review.
+- [ ] Verify the Android emulator and Linux handoff. Record the review.
 
 ## M4: Session workflows (R1–R6, R10, R11)
 
@@ -85,6 +85,7 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 ## M6: Release (R1–R11)
 
 - [ ] Verify clean builds, Go race tests, Android unit tests, lint, Compose, and device tests.
+- [ ] Get approval for the physical test and network changes after all other checks. Test the [physical handoff](docs/pairing.md) over separate networks.
 - [ ] Repeat handoff, child workflow, revocation, privacy, restart, and direct and relayed Tailscale checks.
 - [ ] Document setup, recovery, removal, and limitations. Check history for private data.
 - [ ] Review all requirements with evidence. Deliver the local product and instructions. Do not publish without permission.
