@@ -105,7 +105,8 @@ func (h *Hub) event(s *session, e event) {
 	f := wire.Frame{Type: e.Type}
 	switch e.Type {
 	case "ready":
-		if e.PiID == "" || h.conflict(s, e.Path, e.PiID) {
+		wrongResume := !s.ready && s.info.PiID != "" && s.info.PiID != e.PiID
+		if wrongResume || e.PiID == "" || h.conflict(s, e.Path, e.PiID) {
 			s.proc.Stop()
 			return
 		}

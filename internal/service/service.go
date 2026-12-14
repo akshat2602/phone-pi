@@ -174,7 +174,10 @@ func (s *session) snapshot(p *peer, id uint64) {
 	p.send(f)
 }
 
-func savedID(path string) string { return fmt.Sprintf("saved-%x", sha256.Sum256([]byte(path))) }
+// A replaced file must not satisfy a resume request for the old conversation.
+func savedID(item history.Saved) string {
+	return fmt.Sprintf("saved-%x", sha256.Sum256([]byte(item.ID+"\x00"+item.Path)))
+}
 
 func (h *Hub) handle(p *peer, r wire.Request) error {
 	var saved []history.Saved
@@ -200,7 +203,7 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			if h.conflict(nil, item.Path, item.ID) {
 				continue
 			}
-			list = append(list, wire.Session{ID: savedID(item.Path), PiID: item.ID, CWD: item.CWD, Name: item.Name, Updated: item.Updated})
+			list = append(list, wire.Session{ID: savedID(item), PiID: item.ID, CWD: item.CWD, Name: item.Name, Updated: item.Updated})
 		}
 		slices.SortFunc(list, func(a, b wire.Session) int { return strings.Compare(a.ID, b.ID) })
 		slices.SortStableFunc(list, func(a, b wire.Session) int {
@@ -225,7 +228,7 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 		if r.Op != wire.Watch {
 			item := history.Saved{CWD: r.CWD}
 			if r.Op == wire.Resume {
-				i := slices.IndexFunc(saved, func(v history.Saved) bool { return savedID(v.Path) == r.Session })
+				i := slices.IndexFunc(saved, func(v history.Saved) bool { return savedID(v) == r.Session })
 				if i < 0 {
 					return errors.New("saved session not found")
 				}

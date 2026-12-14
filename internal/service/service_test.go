@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -105,6 +107,29 @@ func TestOwnership(t *testing.T) {
 	}
 	pc.send(wire.Request{Op: wire.Abort, Session: "one", Epoch: first.Epoch})
 	pc.wait("error")
+}
+
+func TestReplacedSession(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "saved.jsonl")
+	save := func(id string) {
+		data, err := json.Marshal(map[string]string{"type": "session", "id": id, "cwd": dir})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save("first")
+	c := connect(t, &Hub{roots: []string{dir}}, false)
+	c.send(wire.Request{Op: wire.List})
+	old := c.wait("sessions").Sessions[0]
+	save("second")
+	c.send(wire.Request{Op: wire.Resume, Session: old.ID})
+	if c.wait("error").Error != "saved session not found" {
+		t.Fatal("resumed a different conversation")
+	}
 }
 
 func TestSlowSubscriber(t *testing.T) {
