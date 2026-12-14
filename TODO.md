@@ -5,7 +5,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M3, base `5ba0a0f`. M2 passed. See the [review](PLAN.md#m2-review-pass-for-the-linux-service).
 
-**Next:** Correct the test fixture before the next handoff test. Use a remote observer for structured reply events and the Linux terminal client for control.
+**Next:** Fix the Android crash when the user selects **Forget PC** after revocation. Move TLS cleanup off the main thread. Test key and record removal before the physical handoff.
 Test a physical handoff with the [pairing test guide](docs/pairing.md). Do not start M4 yet.
 
 The owner approved reasonable work for the full release, including a temporary local ADB tunnel for the emulator test. Remove the tunnel after the test. Keep physical device access, external network changes and publication separate.
@@ -14,9 +14,12 @@ The owner approved reasonable work for the full release, including a temporary l
 
 JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks. Only `android-sdk-license` appears in the SDK license directory. Get separate approval before physical device or network changes or publication.
 
+- R2, R3, R8–R10: The corrected observer confirmed the Android prompt and control transfers in both directions during output. Android restored the partial reply after activity recreation and a stop and restart. The transcript contained one prompt and the complete reply.
+  The PC revoked access during the second reply and denied reconnection. The app storage scan found no invitation token or synthetic prompts. The log check did not run.
+  `Connection.forget` called `evictAll` on the main thread. TLS socket closure caused `NetworkOnMainThreadException` before local credential removal. The test removed the tunnel and both apps.
 - R3, R8–R10: The Android 15 emulator used a disposable build with a loopback address check. Production still accepts only Tailscale addresses.
   The PC approved the matching Android Keystore fingerprint. Android took control. `TestAndroidM3` then timed out because it expected a delta on the local terminal connection.
-  `internal/service/events.go` sends structured reply events only to remote viewers. The ADB tunnel and test apps are gone. Live handoff, recovery, revocation and runtime privacy checks remain open.
+  `internal/service/events.go` sends structured reply events only to remote viewers. The next run used a separate remote observer.
 - `dba5c14`: Bind before identity creation and sync the directory after key changes. Pair, CLI, and paired stream race tests passed. No power loss test.
 - `b837258` and `f178bdf`: Keep the key after a lost approval response. Block Send during dialogs and keep drafts until acknowledgment. Android checks remain open.
 - `89e5721`: The debug APK disables backup and contains nine legacy exclusions and 18 cloud and transfer exclusions. Lint: zero errors, six version warnings, one missing icon. Actual backup behavior still needs a device check.
