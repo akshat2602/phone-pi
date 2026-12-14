@@ -1,6 +1,6 @@
 # Delivery plan
 
-**Current state:** Planning only. All product requirements remain unverified. Wait for owner approval before M1.
+**Current state:** The owner approved M1–M6. See [TODO.md](TODO.md) for progress. R12 follows the initial release.
 
 The [requirements](README.md#release-requirements) define scope. The [design notes](docs/design.md) explain the options and their limits.
 Each milestone ends with the [review below](#milestone-review). Do not combine milestones to bypass a failed check.

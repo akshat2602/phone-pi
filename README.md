@@ -3,7 +3,7 @@
 Remote Pi will let you control [Pi](https://github.com/earendil-works/pi) on Linux from a native Android app.
 The same Pi process will keep its tools, files, and conversation on the PC when you switch devices.
 
-**Status: planning only.** No app or service exists yet.
+**Status: feasibility tests.** See the [goal](GOAL.md) and [work tracker](TODO.md).
 See the [delivery plan](PLAN.md) and [design notes](docs/design.md).
 
 ## Release requirements
@@ -30,6 +30,11 @@ These are acceptance criteria, not a list of available features.
 - Prefer live read-only views. If a client cannot show one safely, block its input and show where to continue.
 - We can change how Pi starts. A test CLI does not replace the normal laptop interface.
 - One pair replaces the original many-to-many goal for this release. A replacement phone must not inherit the old credential.
-- Use Tailscale first. A private Fly.io relay is an option, not a release dependency.
+- Use Tailscale for the initial release. Do not make it a permanent dependency.
 - Parity means equivalent actions, not a copy of the terminal layout. A visible limitation is still a gap unless the owner accepts it.
 - Pi still contacts its configured providers. The relay privacy rule does not change provider behavior.
+
+## Future requirement
+
+**R12.** Provide a self-hosted relay that works without Tailscale. Fly.io is the preferred deployment target.
+Keep device traffic end-to-end encrypted. The relay can retain necessary routing metadata only, never conversation data.

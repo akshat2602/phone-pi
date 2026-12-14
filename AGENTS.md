@@ -1,7 +1,8 @@
 # Project rules
 
-Read [README.md](README.md) and [PLAN.md](PLAN.md) before each change. Use the [design notes](docs/design.md) for technical decisions.
+Read [TODO.md](TODO.md), [GOAL.md](GOAL.md), [README.md](README.md), and [PLAN.md](PLAN.md) before each change. Use the [design notes](docs/design.md) for technical decisions.
 
+- Update the tracker with decisions, evidence, blockers, and the next action. Keep it current across context resets.
 - Work on one approved milestone at a time. Map each product change to a requirement ID.
 - Complete the [milestone review](PLAN.md#milestone-review) before the next milestone. Stop on unexplained scope changes or failed checks.
 - Ask before installing tools, accepting licenses, changing network access, or publishing anything.
