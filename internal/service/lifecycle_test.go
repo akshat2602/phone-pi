@@ -1,0 +1,73 @@
+//go:build integration
+
+package service
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"remote-pi/internal/wire"
+)
+
+func TestLaptopSessionChanges(t *testing.T) {
+	h, project, resume := fixtureHub(t)
+	pc, phone := connect(t, h, true), connect(t, h, false)
+	pc.send(wire.Request{Op: wire.Start, CWD: project})
+	initial := pc.wait("snapshot")
+	active := pc.wait("control")
+	phone.send(wire.Request{Op: wire.Watch, Session: active.Session.ID})
+	phone.wait("snapshot")
+	keys := func(text string) {
+		pc.send(wire.Request{Op: wire.Keys, Session: active.Session.ID, Epoch: active.Epoch, Data: []byte(text + "\r")})
+	}
+	keys("hello")
+	phone.wait("delta")
+	resume <- struct{}{}
+	phone.wait("idle")
+	keys("/name Checkpoint")
+	if named := phone.wait("name"); named.Session.Name != "Checkpoint" || named.Session.PiID != active.Session.PiID {
+		t.Fatal("rename lost session identity")
+	}
+	for _, cmd := range []string{"/clone", "/new"} {
+		keys(cmd)
+		updated := phone.wait("snapshot")
+		if updated.Session.ID != initial.Session.ID || updated.Session.PiID == active.Session.PiID || updated.Epoch <= active.Epoch {
+			t.Fatalf("bad identity after %s: %+v", cmd, updated)
+		}
+		if cmd == "/clone" && len(updated.Messages) < 2 || cmd == "/new" && len(updated.Messages) > 0 {
+			t.Fatalf("wrong history after %s", cmd)
+		}
+		keys("stale")
+		pc.wait("error")
+		active = updated
+	}
+}
+
+func TestTrustPrompt(t *testing.T) {
+	h, project, _ := fixtureHub(t)
+	pi := filepath.Join(project, ".pi")
+	if err := os.Mkdir(pi, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(pi, "settings.json"), []byte(`{}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	pc := connect(t, h, true)
+	pc.send(wire.Request{Op: wire.Start, CWD: project})
+	pc.wait("snapshot")
+	var buf bytes.Buffer
+	pc.conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	for !bytes.Contains(buf.Bytes(), []byte("Trust project folder?")) {
+		var f wire.Frame
+		if err := pc.dec.Decode(&f); err != nil {
+			t.Fatal(err)
+		}
+		if f.Type == "control" || f.Type == "exit" {
+			t.Fatalf("Pi skipped the trust decision: %s", f.Type)
+		}
+		buf.Write(f.Data)
+	}
+}
