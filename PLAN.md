@@ -1,0 +1,91 @@
+# Delivery plan
+
+**Current state:** Planning only. All product requirements remain unverified. Wait for owner approval before M1.
+
+The [requirements](README.md#release-requirements) define scope. The [design notes](docs/design.md) explain the options and their limits.
+Each milestone ends with the [review below](#milestone-review). Do not combine milestones to bypass a failed check.
+
+## M1. Prove the laptop and child session paths
+
+**R3, R4, R5, R6, R11.** Use a disposable project and synthetic data. No Android app, pairing, or deployment yet.
+
+- Record the Pi version, laptop actions, extension interactions, and actual ways that Pi starts children.
+- Compare a managed terminal integration with a Pi RPC process. Use two local clients before any network exposure.
+- Start a reply on Linux. Transfer control during output and during a dialog. Return control without restarting Pi.
+- Try local shortcuts, paste, cancellation, and a late dialog answer from the previous controller.
+- Start a separate child through Pi. Verify live discovery and independent input, not just history after exit.
+
+**Exit:** Record the selected adapter, test evidence, and a parity table with one row per laptop action or extension.
+Mark each row as verified, untested, or blocked. Stop if the laptop workflow, input gate, or live child path fails.
+
+## M2. Build the Linux session service
+
+**R2–R6, R10, R11.** Implement the selected adapter, launcher, local control, and typed message contract. No remote listener yet.
+
+- Register new, active, saved, and child sessions. Keep identity stable across save, rename, switch, fork, and resume.
+- Route all user actions through the same control check. Include queued requests, extension actions, and pending questions.
+- Cover two simultaneous takeovers, stale requests after a round trip, duplicate resume, slow readers, process exit, and service restart.
+- Verify that a second session stays independent. Check branch history, project trust, missing directories, and custom session locations.
+
+**Exit:** Run Go tests and the [race detector](https://go.dev/doc/articles/race_detector). Replay synthetic protocol fixtures and repeat M1 with real Pi.
+A stale client must never change a session. No test may use a personal conversation as a fixture.
+
+## M3. Complete one secure Android round trip
+
+**R1–R3, R8–R11.** Build the smallest native session list and chat screen. Pair over private Tailscale HTTPS.
+
+- Approve one phone on Linux. Reject another phone, another PC, expired invitations, replay, and unauthorized reads.
+- Send a prompt from Android. Watch the reply on Linux. Take control in each direction while output continues.
+- Lock the phone, interrupt the network, rotate the screen, and recreate the app. Verify state recovery without duplicate input.
+- Revoke the phone during a stream. Confirm that the old connection and stored credential fail. Pair a replacement.
+
+**Exit:** Build and test the app. Repeat the handoff on a real phone and Linux PC over separate networks.
+Check test logs, storage, and backups for synthetic secrets. No public endpoint or custom relay.
+
+## M4. Complete everyday session controls
+
+**R1–R6, R10, R11.** Connect the Android UI to the full session registry and the verified Pi actions.
+
+- Start, search, resume, rename, fork, and switch sessions across projects. Show live state, parent links, and saved history.
+- Send text and attachments. Render streaming messages, tool calls, results, errors, cancellation, steering, and queues.
+- From the phone, ask Pi to start a subtask. Open the child before it finishes. Send input and return to the parent.
+- Test independent ownership, disconnects during tool output, long transcripts, large text, and TalkBack navigation.
+
+**Exit:** Complete the parent and child workflow without PC input after pairing. Compare each result with the laptop baseline.
+
+## M5. Close command and extension gaps
+
+**R2, R3, R6–R8, R11.** Complete the M1 parity table. Do not build a general plugin runtime.
+
+- Discover commands, templates, and skills. Map built-ins to equivalent actions. Test model selection, thinking levels, settings, and branch navigation.
+- Render dialogs, editor requests, notifications, status, and widgets. Test timeout, cancellation, and takeover with an open question.
+- Ask Pi to add a PC-side action and a native control. Use it on both devices. Pair a replacement phone without rebuilding the app.
+- Reject malformed definitions and unknown actions. Identify unsupported terminal features by name. Never silently send them to the model.
+
+**Exit:** Verify each parity row or record the owner's explicit decision about the gap. A missing feature does not pass by default.
+
+## M6. Verify the release
+
+**R1–R11.** No new features. Build from a clean checkout. Repeat the full paired-device scenario and negative security tests.
+
+- Run Go tests with race detection, Android unit tests, lint, Compose tests, and device tests. Record versions and results.
+- Test direct and relayed Tailscale paths. Check revocation, duplicate writers, interrupted runs, and recovery after PC restart.
+- Document installation, launch, pairing, recovery, removal, and known limits. Check Git history for sensitive data before publication.
+
+**Exit:** Each requirement has evidence. The owner must approve scope changes, license choice, and publication separately.
+
+## Milestone review
+
+Before each milestone, record the starting commit, target IDs, and exclusions. After it, compare the complete diff with that baseline.
+Append a review to this file in a separate commit. Report it to the owner before the next milestone.
+
+| Review item | What to record |
+| --- | --- |
+| Scope | Milestone, base and final implementation commits, changed behavior, and the requirement ID for each change. |
+| Evidence | Test commands, device and Pi versions, outcomes, and checks not run. Use synthetic or redacted examples. |
+| Coverage | Status for every R1–R11: verified, partial, failed, or not tested. Link each verified result to evidence. |
+| Drift | List unrelated changes, new dependencies, regressions, and unresolved parity gaps. Explain removal or owner approval. |
+| Decision | Pass or stop, reason, and next allowed step. Future milestones can remain untested. |
+
+Stop for an unmet exit check, a regression, or an unapproved scope change. Do not weaken a requirement to pass a review.
+Record approved scope changes in the requirements before implementation. Keep the original decision in Git history.

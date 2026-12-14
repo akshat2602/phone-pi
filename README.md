@@ -4,6 +4,7 @@ Remote Pi will let you control [Pi](https://github.com/earendil-works/pi) on Lin
 The same Pi process will keep its tools, files, and conversation on the PC when you switch devices.
 
 **Status: planning only.** No app or service exists yet.
+See the [delivery plan](PLAN.md) and [design notes](docs/design.md).
 
 ## Release requirements
 
