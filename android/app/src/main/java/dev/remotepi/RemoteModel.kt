@@ -133,9 +133,10 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
             if (opening != 0L) return
             opening = request.id
         }
-        if (op == Op.prompt) {
+        if (op == Op.prompt || op == Op.steer || op == Op.queue) {
             val ui = state.value
-            if (!ui.ready || !ui.control || ui.dialogOpen || ui.pendingPrompt != null || ui.current?.busy != false) return
+            if (!ui.ready || !ui.control || ui.dialogOpen || ui.pendingPrompt != null) return
+            if (text.isBlank() || ui.current?.busy != (op != Op.prompt)) return
             updates.value = ui.copy(pendingPrompt = request.id)
         }
         // Never retry a command after a disconnect. Its effect on Pi is unknown.
@@ -186,6 +187,8 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
                 }
             }
             is Action.Send -> send(Op.prompt, text = action.text)
+            is Action.Steer -> send(Op.steer, text = action.text)
+            is Action.Queue -> send(Op.queue, text = action.text)
             Action.Abort -> send(Op.abort)
             Action.Take -> send(Op.take)
             Action.Release -> send(Op.release)

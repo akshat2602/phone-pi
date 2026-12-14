@@ -6,7 +6,9 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 **Current:** M4, base `d608d20`. R1–R6, R10 and R11 cover session workflows. Exclude extension parity, release checks and physical tests.
 M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
 
-**Next:** Connect steering and queued prompts to the Linux service. Then check history and branch actions.
+**Next:** Check history and branch actions. Add native rename and fork controls.
+
+- R2, R3: `TestBusyInput` passed with race detection and real Pi for Steer and Queue. Pi received each next prompt, and Linux rejected both actions while idle. The emulator test verified that both controls wait for acknowledgment and retain the draft on error.
 
 - R1, R2, R4, R5: The Android 15 Compose test `searchKeepsParentAndProjectActions` passed for name and path search, parent links and project selection. It checked UI actions with synthetic sessions, not service responses.
 

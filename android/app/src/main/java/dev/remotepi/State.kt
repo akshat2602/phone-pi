@@ -40,6 +40,8 @@ sealed interface Action {
     data class Start(val cwd: String) : Action
     data class Edit(val text: String) : Action
     data class Send(val text: String) : Action
+    data class Steer(val text: String) : Action
+    data class Queue(val text: String) : Action
     data object Forget : Action
     data object Retry : Action
     data object Refresh : Action

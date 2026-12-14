@@ -51,6 +51,42 @@ func fixtureHub(t *testing.T) (*Hub, string, chan struct{}) {
 	return h, project, resume
 }
 
+func TestBusyInput(t *testing.T) {
+	for _, op := range []wire.Op{wire.Steer, wire.Queue} {
+		t.Run(string(op), func(t *testing.T) {
+			h, project, resume := fixtureHub(t)
+			phone := connect(t, h, false)
+			phone.send(wire.Request{Op: wire.Start, CWD: project})
+			phone.wait("snapshot")
+			ready := phone.wait("snapshot")
+			input := wire.Request{Op: op, Session: ready.Session.ID, Epoch: ready.Epoch, Text: "next"}
+			phone.send(input)
+			if phone.wait("error").Error == "" {
+				t.Fatal("idle input accepted")
+			}
+			phone.send(wire.Request{Op: wire.Prompt, Session: ready.Session.ID, Epoch: ready.Epoch, Text: "first"})
+			phone.wait("delta")
+			phone.send(input)
+			phone.wait("ack")
+			resume <- struct{}{}
+			for {
+				f := phone.wait("message")
+				if len(f.Messages) == 1 && f.Messages[0].Role == "user" {
+					if f.Messages[0].Text != input.Text {
+						t.Fatal("wrong next prompt")
+					}
+					break
+				}
+			}
+			if phone.wait("delta").Delta != "one" {
+				t.Fatal("missing second reply")
+			}
+			resume <- struct{}{}
+			phone.wait("idle")
+		})
+	}
+}
+
 func TestServiceHandoff(t *testing.T) {
 	h, project, resume := fixtureHub(t)
 	pc, phone := connect(t, h, true), connect(t, h, false)

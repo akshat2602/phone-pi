@@ -291,6 +291,9 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			if !s.ready {
 				return errors.New("Pi is not ready")
 			}
+			if (r.Op == wire.Steer || r.Op == wire.Queue) && !s.info.Busy {
+				return errors.New("Pi is idle. Send a new prompt.")
+			}
 			if s.dialog != nil && r.Op != wire.Abort {
 				return errors.New("answer the open question first")
 			}

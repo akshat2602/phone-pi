@@ -112,7 +112,6 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                                     session = session,
                                     draft = state.draft?.takeIf { it.first == session.id }?.second.orEmpty(),
                                     onDraftChange = { dispatch(Action.Edit(it)) },
-                                    onSend = { dispatch(Action.Send(it)) },
                                     dispatch = dispatch,
                                 )
                             }
@@ -346,12 +345,12 @@ private fun Transcript(
     session: Session,
     draft: String,
     onDraftChange: (String) -> Unit,
-    onSend: (String) -> Unit,
     dispatch: (Action) -> Unit,
 ) {
     val canChangeControl = state.connected && session.live
     val hasControl = canChangeControl && state.control
     val canWrite = hasControl && state.ready
+    val canSubmit = canWrite && !state.dialogOpen && state.pendingPrompt == null && draft.isNotBlank()
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
@@ -413,13 +412,17 @@ private fun Transcript(
                         maxLines = 4,
                         modifier = Modifier.weight(1f),
                     )
-                    Button(enabled = canWrite && !session.busy && !state.dialogOpen && state.pendingPrompt == null && draft.isNotBlank(), onClick = { onSend(draft) }) {
-                        Text("Send")
+                    if (!session.busy) {
+                        Button(enabled = canSubmit, onClick = { dispatch(Action.Send(draft)) }) { Text("Send") }
                     }
                 }
                 if (canWrite && session.busy) {
-                    TextButton(onClick = { dispatch(Action.Abort) }, modifier = Modifier.align(Alignment.End)) {
-                        Text("Stop reply", color = MaterialTheme.colorScheme.error)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Button(enabled = canSubmit, onClick = { dispatch(Action.Steer(draft)) }) { Text("Steer") }
+                        TextButton(enabled = canSubmit, onClick = { dispatch(Action.Queue(draft)) }) { Text("Queue") }
+                        TextButton(onClick = { dispatch(Action.Abort) }) {
+                            Text("Stop reply", color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             }

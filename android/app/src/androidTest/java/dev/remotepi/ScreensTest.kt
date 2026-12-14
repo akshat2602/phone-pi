@@ -45,6 +45,27 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Take), actions) }
     }
 
+    @Test fun busyInputWaitsForAcknowledgment() {
+        val actions = mutableListOf<Action>()
+        val ui = mutableStateOf(UiState(
+            paired = true, connected = true, current = session.copy(busy = true, owner = "phone"),
+            control = true, ready = true, draft = session.id to "Next",
+        ))
+        compose.setContent {
+            Screens(ui.value) {
+                actions.add(it)
+                ui.value = ui.value.copy(pendingPrompt = 5)
+            }
+        }
+        compose.onNodeWithText("Send").assertDoesNotExist()
+        compose.onNodeWithText("Steer").performClick()
+        compose.onNodeWithText("Queue").assertIsNotEnabled()
+        compose.onNodeWithText("Steer").assertIsNotEnabled()
+        compose.runOnIdle { ui.value = ui.value.applyFrame(Frame("error", id = 5, error = "Try again")) }
+        compose.onNodeWithText("Queue").performClick()
+        compose.runOnIdle { assertEquals(listOf(Action.Steer("Next"), Action.Queue("Next")), actions) }
+    }
+
     @Test fun ownerSendsOnePrompt() {
         val actions = mutableListOf<Action>()
         val ui = mutableStateOf(UiState(
