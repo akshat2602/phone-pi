@@ -5,6 +5,7 @@ package service
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
@@ -83,6 +84,40 @@ func TestDelayedPromptCannotCrossSessions(t *testing.T) {
 	}
 	if phone.wait("error").Error != "Pi session changed" {
 		t.Fatal("missing identity check")
+	}
+}
+
+func TestOpenQuestionHandoff(t *testing.T) {
+	h, project, _ := fixtureHub(t)
+	fixture, err := filepath.Abs("testdata/question.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	launch := h.command
+	h.command = func(args ...string) *exec.Cmd { return launch(append(args, "-e", fixture)...) }
+	pc, phone := connect(t, h, true), connect(t, h, false)
+	pc.send(wire.Request{Op: wire.Start, CWD: project})
+	id := pc.wait("snapshot").Session.ID
+	ready := pc.wait("control")
+	phone.send(wire.Request{Op: wire.Watch, Session: id})
+	phone.wait("snapshot")
+	pc.send(wire.Request{Op: wire.Keys, Session: id, Epoch: ready.Epoch, Data: []byte("/question\r")})
+	question := phone.wait("dialog").Dialog
+	if question == nil || question.Kind != "confirm" {
+		t.Fatal("missing confirmation")
+	}
+	phone.send(wire.Request{Op: wire.Take, Session: id, Epoch: ready.Epoch})
+	taken := phone.wait("control")
+	pc.send(wire.Request{Op: wire.Keys, Session: id, Epoch: ready.Epoch, Data: []byte("\x1b")})
+	pc.wait("error")
+	pc.send(wire.Request{Op: wire.Take, Session: id, Epoch: taken.Epoch})
+	back := pc.wait("control")
+	phone.send(wire.Request{Op: wire.Answer, Session: id, Epoch: taken.Epoch, Dialog: question.ID, Text: "no"})
+	phone.wait("error")
+	pc.send(wire.Request{Op: wire.Keys, Session: id, Epoch: back.Epoch, Data: []byte("\r")})
+	phone.wait("dismiss")
+	if phone.wait("name").Session.Name != "Accepted" {
+		t.Fatal("wrong answer")
 	}
 }
 
