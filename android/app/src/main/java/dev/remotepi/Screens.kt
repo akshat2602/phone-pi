@@ -216,26 +216,45 @@ private fun ErrorText(error: String) {
 
 @Composable
 private fun SessionList(sessions: List<Session>, connected: Boolean, dispatch: (Action) -> Unit) {
-    var showStart by remember { mutableStateOf(false) }
+    var startPath by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    val byId = remember(sessions) { sessions.associateBy { it.id } }
+    val matches = remember(sessions, query) {
+        val term = query.trim()
+        if (term.isEmpty()) sessions else sessions.filter {
+            it.displayName().contains(term, ignoreCase = true) || it.cwd.contains(term, ignoreCase = true)
+        }
+    }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
                 Text("Sessions", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(enabled = connected, onClick = { showStart = true }) { Text("New session") }
+                    Button(enabled = connected, onClick = { startPath = "" }) { Text("New session") }
                     TextButton(enabled = connected, onClick = { dispatch(Action.Refresh) }) { Text("Refresh") }
                 }
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text("Search sessions or projects") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
-        if (sessions.isEmpty()) {
+        if (matches.isEmpty()) {
             item {
                 Text(
-                    if (connected) "No sessions to show." else "Reconnect to see your sessions.",
+                    when {
+                        sessions.isNotEmpty() -> "No matching sessions."
+                        connected -> "No sessions to show."
+                        else -> "Reconnect to see your sessions."
+                    },
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
         }
-        items(sessions, key = { it.id }) { session ->
+        items(matches, key = { it.id }) { session ->
             Card(
                 onClick = { dispatch(Action.Open(session)) },
                 enabled = connected,
@@ -265,14 +284,24 @@ private fun SessionList(sessions: List<Session>, connected: Boolean, dispatch: (
                         }
                     }
                     Text(labels.joinToString(" · "), style = MaterialTheme.typography.labelMedium)
+                    byId[session.parent]?.let { parent ->
+                        TextButton(enabled = connected, onClick = { dispatch(Action.Open(parent)) }) {
+                            Text("Parent: ${parent.displayName()}")
+                        }
+                    }
+                    if (session.cwd.startsWith('/')) {
+                        TextButton(enabled = connected, onClick = { startPath = session.cwd }) {
+                            Text("New session here")
+                        }
+                    }
                 }
             }
         }
         item { Spacer(Modifier.height(4.dp)) }
     }
-    if (showStart) {
-        StartSessionDialog(connected, onDismiss = { showStart = false }) { path ->
-            showStart = false
+    startPath?.let { initial ->
+        StartSessionDialog(connected, initial, onDismiss = { startPath = null }) { path ->
+            startPath = null
             dispatch(Action.Start(path))
         }
     }
@@ -285,8 +314,8 @@ private fun Session.projectName(): String = cwd.trimEnd('/').substringAfterLast(
 }
 
 @Composable
-private fun StartSessionDialog(connected: Boolean, onDismiss: () -> Unit, onStart: (String) -> Unit) {
-    var path by remember { mutableStateOf("") }
+private fun StartSessionDialog(connected: Boolean, initial: String, onDismiss: () -> Unit, onStart: (String) -> Unit) {
+    var path by remember(initial) { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("New session") },

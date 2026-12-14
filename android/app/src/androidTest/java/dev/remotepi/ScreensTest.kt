@@ -1,7 +1,9 @@
 package dev.remotepi
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -13,6 +15,24 @@ import org.junit.Test
 class ScreensTest {
     @get:Rule val compose = createComposeRule()
     private val session = Session("a", name = "Demo", cwd = "/work", live = true, busy = false, owner = "pc")
+
+    @Test fun searchKeepsParentAndProjectActions() {
+        val child = session.copy(id = "b", name = "Notes", cwd = "/work/Docs", parent = session.id)
+        val actions = mutableListOf<Action>()
+        compose.setContent {
+            Screens(UiState(paired = true, connected = true, sessions = listOf(session, child))) { actions.add(it) }
+        }
+        val search = compose.onNodeWithText("Search sessions or projects")
+        search.performTextInput("other")
+        compose.onNodeWithText("No matching sessions.").assertExists()
+        search.performTextReplacement("NOTES")
+        compose.onNodeWithText("Demo").assertDoesNotExist()
+        compose.onNodeWithText("Parent: Demo").performScrollTo().performClick()
+        search.performScrollTo().performTextReplacement("/docs")
+        compose.onNodeWithText("New session here").performScrollTo().performClick()
+        compose.onNodeWithText("Start").performClick()
+        compose.runOnIdle { assertEquals(listOf(Action.Open(session), Action.Start(child.cwd)), actions) }
+    }
 
     @Test fun viewOnlyUntilExplicitTakeover() {
         val actions = mutableListOf<Action>()

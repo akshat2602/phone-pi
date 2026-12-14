@@ -3,9 +3,12 @@
 Read [the goal](GOAL.md), [requirements](README.md), [plan](PLAN.md), and [design](docs/design.md) after each context reset.
 Check Git status and recent commits before you continue. Keep one milestone active. Update this file with evidence and the next action.
 
-**Current:** M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
+**Current:** M4, base `d608d20`. R1–R6, R10 and R11 cover session workflows. Exclude extension parity, release checks and physical tests.
+M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
 
-**Next:** Start M4 with session discovery and search. Record the M4 baseline before product changes.
+**Next:** Connect steering and queued prompts to the Linux service. Then check history and branch actions.
+
+- R1, R2, R4, R5: The Android 15 Compose test `searchKeepsParentAndProjectActions` passed for name and path search, parent links and project selection. It checked UI actions with synthetic sessions, not service responses.
 
 The owner moved physical phone tests to the final proof of concept. Do not block implementation on phone access. Emulator results do not prove physical device or Tailscale behavior.
 
