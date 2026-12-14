@@ -62,7 +62,6 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
     val session = state.current.takeIf { state.paired }
     val dark = isSystemInDarkTheme()
     val colors = remember(dark) { if (dark) darkColorScheme() else lightColorScheme() }
-    var draft by remember(state.paired) { mutableStateOf<Pair<String, String>?>(null) }
     var showForget by remember { mutableStateOf(false) }
     BackHandler(enabled = session != null) { dispatch(Action.Back) }
 
@@ -103,6 +102,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                     } else {
                         ConnectionStatus(state.connected) { dispatch(Action.Retry) }
                         state.error?.takeIf { it.isNotBlank() }?.let { ErrorText(it) }
+                        if (state.dialogOpen) ErrorText("Answer the open question on the PC.")
                         if (session == null) {
                             SessionList(state.sessions, state.connected, dispatch)
                         } else {
@@ -110,12 +110,9 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                                 Transcript(
                                     state = state,
                                     session = session,
-                                    draft = draft?.takeIf { it.first == session.id }?.second.orEmpty(),
-                                    onDraftChange = { draft = session.id to it },
-                                    onSend = { text ->
-                                        draft = null
-                                        dispatch(Action.Send(text))
-                                    },
+                                    draft = state.draft?.takeIf { it.first == session.id }?.second.orEmpty(),
+                                    onDraftChange = { dispatch(Action.Edit(it)) },
+                                    onSend = { dispatch(Action.Send(it)) },
                                     dispatch = dispatch,
                                 )
                             }
@@ -382,12 +379,12 @@ private fun Transcript(
                     OutlinedTextField(
                         value = draft,
                         onValueChange = onDraftChange,
-                        readOnly = !canWrite,
+                        readOnly = !canWrite || state.pendingPrompt != null,
                         label = { Text("Message") },
                         maxLines = 4,
                         modifier = Modifier.weight(1f),
                     )
-                    Button(enabled = canWrite && !session.busy && draft.isNotBlank(), onClick = { onSend(draft) }) {
+                    Button(enabled = canWrite && !session.busy && !state.dialogOpen && state.pendingPrompt == null && draft.isNotBlank(), onClick = { onSend(draft) }) {
                         Text("Send")
                     }
                 }

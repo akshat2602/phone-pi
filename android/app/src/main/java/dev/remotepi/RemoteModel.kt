@@ -47,7 +47,7 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
         socket?.cancel()
         socket = null
         opening = 0
-        updates.value = state.value.copy(connected = false, control = false, ready = false)
+        updates.value = state.value.copy(connected = false, control = false, ready = false, pendingPrompt = null)
     }
 
     private fun lost(revoked: Boolean = false) {
@@ -133,6 +133,11 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
             if (opening != 0L) return
             opening = request.id
         }
+        if (op == Op.prompt) {
+            val ui = state.value
+            if (!ui.ready || !ui.control || ui.dialogOpen || ui.pendingPrompt != null || ui.current?.busy != false) return
+            updates.value = ui.copy(pendingPrompt = request.id)
+        }
         // Never retry a command after a disconnect. Its effect on Pi is unknown.
         if (socket?.send(protocol.encodeToString(request) + "\n") != true) lost()
     }
@@ -169,11 +174,17 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
             Action.Back -> {
                 disconnect()
                 saved.remove<String>("session")
-                updates.value = UiState(paired = true, sessions = state.value.sessions)
+                updates.value = UiState(paired = true, sessions = state.value.sessions, draft = state.value.draft)
                 connect()
             }
             is Action.Open -> send(if (action.session.live) Op.watch else Op.resume, action.session.id)
             is Action.Start -> send(Op.start, cwd = action.cwd)
+            is Action.Edit -> {
+                val ui = state.value
+                if (ui.pendingPrompt == null && ui.current != null) {
+                    updates.value = ui.copy(draft = ui.current.id to action.text)
+                }
+            }
             is Action.Send -> send(Op.prompt, text = action.text)
             Action.Abort -> send(Op.abort)
             Action.Take -> send(Op.take)

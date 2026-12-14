@@ -20,6 +20,19 @@ class ProtocolTest {
         }
     }
 
+    @Test fun onlyMatchingAcknowledgmentClearsDraft() {
+        val session = Session("a", cwd = "/p", live = true, busy = false)
+        val sent = UiState(current = session, draft = session.id to "Hello", pendingPrompt = 7)
+        val blocked = sent.applyFrame(Frame("dialog", session = session))
+            .applyFrame(Frame("error", id = 7, error = "blocked"))
+        assertTrue(blocked.dialogOpen)
+        assertEquals(sent.draft, blocked.draft)
+        assertEquals(null, blocked.pendingPrompt)
+        assertFalse(blocked.applyFrame(Frame("dismiss", session = session)).dialogOpen)
+        assertEquals(sent, sent.applyFrame(Frame("ack", id = 6)))
+        assertEquals(null, sent.applyFrame(Frame("ack", id = 7)).draft)
+    }
+
     @Test fun controlIsBoundToOneSessionAndEpoch() {
         val session = Session("active", cwd = "/project", live = true, busy = true)
         val started = UiState().applyFrame(Frame("snapshot", session = session, epoch = 4, control = true, ready = true))

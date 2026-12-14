@@ -29,12 +29,16 @@ data class UiState(
     val delta: String = "",
     val ready: Boolean = false,
     val epoch: Long = 0,
+    val dialogOpen: Boolean = false,
+    val pendingPrompt: Long? = null,
+    val draft: Pair<String, String>? = null,
 )
 
 sealed interface Action {
     data class Pair(val invitation: String) : Action
     data class Open(val session: Session) : Action
     data class Start(val cwd: String) : Action
+    data class Edit(val text: String) : Action
     data class Send(val text: String) : Action
     data object Forget : Action
     data object Retry : Action

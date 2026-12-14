@@ -69,13 +69,15 @@ internal data class Dialog(val id: String, val kind: String, val title: String)
 internal fun UiState.applyFrame(frame: Frame): UiState {
     when (frame.type) {
         "sessions" -> return copy(sessions = frame.sessions)
-        "error" -> return copy(error = frame.error)
+        "error" -> return copy(error = frame.error, pendingPrompt = pendingPrompt?.takeUnless { it == frame.id })
         "snapshot" -> return copy(
             current = requireNotNull(frame.session), messages = frame.messages, delta = frame.delta,
             epoch = frame.epoch, control = frame.control, ready = frame.ready,
-            error = frame.dialog?.let { "Answer the open question on the PC." },
+            error = null, dialogOpen = frame.dialog != null,
         )
-        "ack" -> return copy(error = null)
+        "ack" -> return if (frame.id == pendingPrompt) {
+            copy(error = null, draft = null, pendingPrompt = null)
+        } else copy(error = null)
     }
     val session = frame.session ?: return this
     if (current?.id != session.id || frame.epoch < epoch) return this
@@ -83,8 +85,8 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
     return when (frame.type) {
         "delta" -> next.copy(delta = delta + frame.delta)
         "message" -> next.copy(messages = messages + frame.messages, delta = "")
-        "dialog" -> next.copy(error = "Answer the open question on the PC.")
-        "dismiss" -> next.copy(error = null)
+        "dialog" -> next.copy(dialogOpen = true)
+        "dismiss" -> next.copy(dialogOpen = false)
         "exit" -> next.copy(ready = false, control = false, error = frame.error.ifBlank { null })
         "control" -> next.copy(error = null)
         else -> next
