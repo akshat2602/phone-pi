@@ -85,8 +85,7 @@ func (h *Hub) run(s *session) {
 			s.proc.Stop()
 		}
 	}()
-	err := s.proc.Wait()
-	readers.Wait()
+	err := s.proc.Wait(readers.Wait)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	delete(h.live, s.info.ID)

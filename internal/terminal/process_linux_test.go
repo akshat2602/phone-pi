@@ -71,6 +71,19 @@ func TestStartExchange(t *testing.T) {
 	}
 }
 
+func TestDrainAfterExit(t *testing.T) {
+	p, err := Start(exec.Command("sh", "-c", "printf final >&3; printf done"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Wait(func() {
+		expectProcessBytes(t, p.Bridge, []byte("final"))
+		expectProcessBytes(t, p.Terminal, []byte("done"))
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestStartFailure(t *testing.T) {
 	cmd := exec.Command(filepath.Join(t.TempDir(), "missing"))
 	p, err := Start(cmd, nil)
@@ -160,7 +173,7 @@ func startProcessFixture(t *testing.T, mode string, lock *os.File) (*Process, *e
 	var waitErr error
 	done := make(chan struct{})
 	go func() {
-		waitErr = p.Wait()
+		waitErr = p.Wait(nil)
 		close(done)
 	}()
 	wait := func() error {

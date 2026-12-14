@@ -139,10 +139,18 @@ func write(dst interface {
 	return err
 }
 
-// Wait reaps the command and closes Terminal and Bridge, even on error.
-// Call Wait once. Close interrupts reads and writes and can discard unread data.
-func (p *Process) Wait() error {
+// Wait reaps the process once. Let readers drain final events before closing both streams.
+func (p *Process) Wait(drain func()) error {
 	err := p.cmd.Wait()
+	if drain != nil {
+		// A descendant can keep the descriptors open after Pi exits.
+		timer := time.AfterFunc(time.Second, func() {
+			p.Terminal.Close()
+			p.Bridge.Close()
+		})
+		drain()
+		timer.Stop()
+	}
 	p.Terminal.Close()
 	p.Bridge.Close()
 	return err
