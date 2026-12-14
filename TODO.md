@@ -3,9 +3,16 @@
 Read [the goal](GOAL.md), [requirements](README.md), [plan](PLAN.md), and [design](docs/design.md) after each context reset.
 Check Git status and recent commits before you continue. Keep one milestone active. Update this file with evidence and the next action.
 
-**Current:** M2 passed. M3 starts at the M2 review commit. See the [review](PLAN.md#m2-review-pass-for-the-linux-service).
-**Next:** Add one-to-one pairing and the native session list and chat. No public service or custom relay.
-**Permission pending:** Android tool installation and SDK license acceptance for M3. No remote listener or Android changes yet.
+**Current:** M3, base `5ba0a0f`. M2 passed. See the [review](PLAN.md#m2-review-pass-for-the-linux-service).
+
+**Next:** Verify Android builds, lint, tests, and a physical handoff with the [pairing test guide](docs/pairing.md). Do not start M4 yet.
+
+**Permission pending:** JDK 17, Gradle 8.11.1, Android SDK 35, and the Android SDK license. Get approval before device or network changes.
+
+- `31f18b8`: Kotlin app, protocol tests, and Compose tests. No APK or Android test results yet. No JDK, Gradle, SDK, or ADB on the path.
+- `089363b`: A synthetic TLS client paired with a real Pi process on loopback. Output continued through takeover. Revocation closed the stream.
+- `4ff775a` and `fce5ca5`: PC approval, replacement, and opt-in mutual TLS on `tailscale0`. No real network access change.
+- Module verification, vet, the Linux build, and three integration runs with race detection passed for eight packages. The WebSocket dependency needs Go 1.26.
 
 - `e9e2cd1`: Linux guide and full M2 review. All seven packages passed five integration runs with race detection.
 - `0b7ef10`: Dialog handoff, delayed prompts, replaced files, final output, and terminal redraw have regression tests.
