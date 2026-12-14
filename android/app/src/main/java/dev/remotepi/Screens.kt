@@ -1,0 +1,428 @@
+package dev.remotepi
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Screens(state: UiState, dispatch: (Action) -> Unit) {
+    val session = state.current.takeIf { state.paired }
+    val dark = isSystemInDarkTheme()
+    val colors = remember(dark) { if (dark) darkColorScheme() else lightColorScheme() }
+    var draft by remember(state.paired) { mutableStateOf<Pair<String, String>?>(null) }
+    var showForget by remember { mutableStateOf(false) }
+    BackHandler(enabled = session != null) { dispatch(Action.Back) }
+
+    MaterialTheme(colorScheme = colors) {
+        Scaffold(topBar = {
+            TopAppBar(
+                title = {
+                    val title = session?.displayName() ?: "Remote Pi"
+                    val project = session?.projectName().orEmpty()
+                    Column {
+                        Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (project.isNotEmpty() && project != title) {
+                            Text(project, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                },
+                navigationIcon = {
+                    if (session != null) {
+                        IconButton(onClick = { dispatch(Action.Back) }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to sessions")
+                        }
+                    }
+                },
+                actions = {
+                    if (state.paired && session == null) {
+                        TextButton(onClick = { showForget = true }) { Text("Forget PC") }
+                    }
+                },
+            )
+        }) { insets ->
+            Box(
+                modifier = Modifier.padding(insets).consumeWindowInsets(insets).imePadding().fillMaxSize(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
+                    if (!state.paired) {
+                        PairingScreen(state.pendingFingerprint, state.error) { dispatch(Action.Pair(it)) }
+                    } else {
+                        ConnectionStatus(state.connected) { dispatch(Action.Retry) }
+                        state.error?.takeIf { it.isNotBlank() }?.let { ErrorText(it) }
+                        if (session == null) {
+                            SessionList(state.sessions, state.connected, dispatch)
+                        } else {
+                            key(session.id) {
+                                Transcript(
+                                    state = state,
+                                    session = session,
+                                    draft = draft?.takeIf { it.first == session.id }?.second.orEmpty(),
+                                    onDraftChange = { draft = session.id to it },
+                                    onSend = { text ->
+                                        draft = null
+                                        dispatch(Action.Send(text))
+                                    },
+                                    dispatch = dispatch,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (state.paired && showForget) {
+            AlertDialog(
+                onDismissRequest = { showForget = false },
+                title = { Text("Forget this PC?") },
+                text = { Text("This removes the pairing from this phone. Revoke access on the PC if needed.") },
+                dismissButton = { TextButton(onClick = { showForget = false }) { Text("Cancel") } },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showForget = false
+                        dispatch(Action.Forget)
+                    }) { Text("Forget PC", color = MaterialTheme.colorScheme.error) }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PairingScreen(fingerprint: String?, error: String?, onPair: (String) -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            if (fingerprint == null) "Pair with your PC" else "Compare fingerprints",
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (fingerprint != null) {
+            Text("Compare this fingerprint with the fingerprint on your PC. Approve on the PC only if they match.")
+            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
+                Text(
+                    text = fingerprint,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontFamily = FontFamily.Monospace,
+                )
+            }
+        } else {
+            var invitation by remember { mutableStateOf("") }
+            val focus = LocalFocusManager.current
+            Text("Paste the private pairing invitation from your PC.")
+            OutlinedTextField(
+                value = invitation,
+                onValueChange = { invitation = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Private invitation") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            )
+            Button(enabled = invitation.isNotBlank(), onClick = {
+                val text = invitation.trim()
+                invitation = ""
+                focus.clearFocus()
+                onPair(text)
+            }) { Text("Request pairing") }
+        }
+        error?.takeIf { it.isNotBlank() }?.let { ErrorText(it) }
+    }
+}
+
+@Composable
+private fun ConnectionStatus(connected: Boolean, onRetry: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                if (connected) "Connected to PC" else "Disconnected from PC",
+                modifier = Modifier.weight(1f).padding(vertical = 4.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.labelLarge,
+            )
+            if (!connected) TextButton(onClick = onRetry) { Text("Reconnect") }
+        }
+    }
+}
+
+@Composable
+private fun ErrorText(error: String) {
+    Text(
+        text = error,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun SessionList(sessions: List<Session>, connected: Boolean, dispatch: (Action) -> Unit) {
+    var showStart by remember { mutableStateOf(false) }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+                Text("Sessions", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(enabled = connected, onClick = { showStart = true }) { Text("New session") }
+                    TextButton(enabled = connected, onClick = { dispatch(Action.Refresh) }) { Text("Refresh") }
+                }
+            }
+        }
+        if (sessions.isEmpty()) {
+            item {
+                Text(
+                    if (connected) "No sessions to show." else "Reconnect to see your sessions.",
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+        }
+        items(sessions, key = { it.id }) { session ->
+            Card(
+                onClick = { dispatch(Action.Open(session)) },
+                enabled = connected,
+                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val title = session.displayName()
+                    val project = session.projectName()
+                    Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (session.cwd.isNotBlank() && session.cwd != title) {
+                        Text(session.cwd, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    val labels = buildList {
+                        if (project.isNotEmpty() && project != title) add(project)
+                        add(when {
+                            !session.live -> "Saved"
+                            connected && session.busy -> "Live · Pi is working"
+                            connected -> "Live"
+                            else -> "Last seen live"
+                        })
+                        if (session.parent.isNotBlank()) add("Child session")
+                        if (session.live && connected) {
+                            when (session.owner) {
+                                "pc" -> add("PC control")
+                                "phone" -> add("Phone control")
+                            }
+                        }
+                    }
+                    Text(labels.joinToString(" · "), style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+        item { Spacer(Modifier.height(4.dp)) }
+    }
+    if (showStart) {
+        StartSessionDialog(connected, onDismiss = { showStart = false }) { path ->
+            showStart = false
+            dispatch(Action.Start(path))
+        }
+    }
+}
+
+private fun Session.displayName(): String = name.ifBlank { projectName().ifEmpty { "Untitled session" } }
+
+private fun Session.projectName(): String = cwd.trimEnd('/').substringAfterLast('/').ifEmpty {
+    if (cwd.startsWith('/')) "Root directory" else ""
+}
+
+@Composable
+private fun StartSessionDialog(connected: Boolean, onDismiss: () -> Unit, onStart: (String) -> Unit) {
+    var path by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("New session") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Enter the full Linux project path. Start the path with /.")
+                OutlinedTextField(
+                    value = path,
+                    onValueChange = { path = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Project path") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                )
+                if (!connected) Text("Reconnect to start this session.")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = {
+            TextButton(enabled = connected && path.startsWith('/'), onClick = { onStart(path) }) { Text("Start") }
+        },
+    )
+}
+
+@Composable
+private fun Transcript(
+    state: UiState,
+    session: Session,
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    onSend: (String) -> Unit,
+    dispatch: (Action) -> Unit,
+) {
+    val canChangeControl = state.connected && session.live
+    val hasControl = canChangeControl && state.control
+    val canWrite = hasControl && state.ready
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+            reverseLayout = true,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Keep the latest position stable when a live reply becomes a complete message.
+            item(key = "latest") {
+                if (state.delta.isNotEmpty()) {
+                    val replyStatus = if (state.connected) "Live reply" else "Partial reply"
+                    TranscriptMessage("assistant", state.delta, replyStatus)
+                } else {
+                    Spacer(Modifier.height(1.dp))
+                }
+            }
+            items(count = state.messages.size, key = { state.messages.lastIndex - it }) { index ->
+                val message = state.messages[state.messages.lastIndex - index]
+                TranscriptMessage(message.role, message.text)
+            }
+            if (state.messages.isEmpty() && state.delta.isEmpty()) {
+                item { Text("No messages yet.", style = MaterialTheme.typography.bodyMedium) }
+            }
+            item { Spacer(Modifier.height(4.dp)) }
+        }
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = when {
+                            !state.connected -> "Read only · Offline"
+                            !session.live -> "Read only · Session ended"
+                            !hasControl && session.owner == "pc" -> "Read only · PC has control"
+                            !hasControl -> "Read only"
+                            !state.ready -> "Pi is not ready. Check the PC."
+                            session.busy -> "Pi is working"
+                            else -> "You have control"
+                        },
+                        modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    if (canChangeControl) {
+                        TextButton(onClick = { dispatch(if (hasControl) Action.Release else Action.Take) }) {
+                            Text(if (hasControl) "Release control" else "Take control")
+                        }
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = onDraftChange,
+                        readOnly = !canWrite,
+                        label = { Text("Message") },
+                        maxLines = 4,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(enabled = canWrite && !session.busy && draft.isNotBlank(), onClick = { onSend(draft) }) {
+                        Text("Send")
+                    }
+                }
+                if (canWrite && session.busy) {
+                    TextButton(onClick = { dispatch(Action.Abort) }, modifier = Modifier.align(Alignment.End)) {
+                        Text("Stop reply", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TranscriptMessage(role: String, text: String, replyStatus: String? = null) {
+    val user = role == "user"
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxWidth(), contentAlignment = if (user) Alignment.CenterEnd else Alignment.CenterStart) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(if (user) 0.88f else 1f),
+            color = if (user) colors.primaryContainer else colors.surfaceContainer,
+            shape = MaterialTheme.shapes.large,
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = when (role) {
+                        "user" -> "You"
+                        "assistant" -> if (replyStatus == null) "Pi" else "Pi · $replyStatus"
+                        "toolResult" -> "Tool result"
+                        else -> "Session update"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Text(text, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
