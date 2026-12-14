@@ -111,3 +111,26 @@ RPC alone loses custom laptop UI. A prompt notification alone lacks the full dia
 Use `github.com/creack/pty` for the Linux terminal. No other Go dependency entered M1. No scope changes.
 
 **Next:** M2 can start. Replace the test host with a service, enforce control at its input boundary, and automate child registration.
+
+## M2 review: pass for the Linux service
+
+**Scope:** `540c2f3..e9e2cd1`. The launcher, terminal transport, and client cover R3 and R6.
+The registry, saved-session scan, and Pi bridge cover R2–R5 and R10. The message types and Go implementation cover R11.
+Only the Pi integration and its test fixture use TypeScript. No remote listener, installation, or deployment entered M2.
+
+**Evidence:** Linux, Go 1.27.3, Pi 1.10.0. Module verification, `go vet -tags integration ./...`, and the CLI build passed.
+All seven Go packages passed `go test -race -tags integration -count=5 -timeout 110s ./...`.
+
+- The CLI used a real terminal and a private socket. A second local test connection took control and returned it.
+- Pi kept its live reply through a disconnect. The new connection saw the partial text without control. The child accepted independent input.
+- A saved branch resumed in its original directory. Duplicate resume and missing directories failed. The trust prompt appeared.
+- The tests covered concurrent takeover, stale dialog replies, slow subscribers, process exit, inherited locks, and service restart.
+- Review found four issues. Regression tests cover delayed prompts, replaced files, redraw after attach, and final output before stream closure.
+
+**Coverage:** R2–R6, R10, and R11 are partial. R1, R7, R8, and R9 are not tested at product level.
+Only managed launches enforce exclusive control. Restart does not continue an interrupted tool. The tests did not use a physical phone.
+
+**Drift:** The terminal client uses `x/term` and `x/sys` for Linux terminal state and input. No unrelated features entered the diff.
+The M1 terminal decision remains in force. Native answers to arbitrary extension questions remain an M5 check.
+
+**Next:** Start M3 with private pairing and a native client. Get permission before installing tools or changing network access.

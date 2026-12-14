@@ -3,8 +3,16 @@
 Read [the goal](GOAL.md), [requirements](README.md), [plan](PLAN.md), and [design](docs/design.md) after each context reset.
 Check Git status and recent commits before you continue. Keep one milestone active. Update this file with evidence and the next action.
 
-**Current:** M1 passed. M2 starts at the M1 review commit. See the [review](PLAN.md#m1-review-pass-for-feasibility).
-**Next:** Build the managed terminal and local service. Keep remote access and Android outside M2.
+**Current:** M2 passed. M3 starts at the M2 review commit. See the [review](PLAN.md#m2-review-pass-for-the-linux-service).
+**Next:** Add one-to-one pairing and the native session list and chat. No public service or custom relay.
+**Permission pending:** Android tool installation and SDK license acceptance for M3. No remote listener or Android changes yet.
+
+- `e9e2cd1`: Linux guide and full M2 review. All seven packages passed five integration runs with race detection.
+- `0b7ef10`: Dialog handoff, delayed prompts, replaced files, final output, and terminal redraw have regression tests.
+- `0be851a`: Real Pi displayed its project trust dialog. Rename, clone, and new session tests passed.
+- `0cb1753`: Three integration race runs covered handoff, partial reply recovery, a managed child, duplicate resume, and branch history.
+- `763a81c`: Saved-session discovery includes custom roots. Records over 1 MiB do not supply metadata.
+- `25f9570`: Transport tests cover inherited locks, resize, write deadlines, and process shutdown.
 
 - `a91e4af`: Five real Pi runs passed with a mock provider. Use a managed terminal, not RPC alone. See [parity](docs/parity.md).
 - `e4c4535`: `go test -race -count=100 ./internal/control` passed with Go 1.27.3. This covers stale leases and concurrent takeover, not Pi integration.
@@ -19,11 +27,11 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 ## M2: Linux service (R2–R6, R10, R11)
 
-- [ ] Build the typed protocol, managed launcher, local client, and session registry.
-- [ ] Track active, saved, and child sessions across projects. Preserve trust, identity, and branches.
-- [ ] Enforce one controller per session. Test races, stale writes, duplicate starts, and dialog replies.
-- [ ] Test recovery after slow clients, connection loss, service restart, and child exit. Run race tests.
-- [ ] Repeat the M1 checks and record the review.
+- [x] Build the typed protocol, managed launcher, local client, and session registry.
+- [x] Track active, saved, and child sessions across projects. Preserve trust, identity, and branches.
+- [x] Enforce one controller per session. Test races, stale writes, duplicate starts, and dialog replies.
+- [x] Test recovery after slow clients, connection loss, service restart, and child exit. Run race tests.
+- [x] Repeat the M1 checks and record the review.
 
 ## M3: Secure Android handoff (R1–R3, R8–R11)
 
