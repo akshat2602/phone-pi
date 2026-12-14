@@ -1,0 +1,46 @@
+package dev.remotepi
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class Session(
+    val id: String,
+    val piId: String = "",
+    val name: String = "",
+    val cwd: String,
+    val live: Boolean,
+    val busy: Boolean,
+    val owner: String = "",
+    val parent: String = "",
+)
+
+@Serializable
+data class Message(val role: String, val text: String)
+
+data class UiState(
+    val paired: Boolean = false,
+    val connected: Boolean = false,
+    val pendingFingerprint: String? = null,
+    val error: String? = null,
+    val sessions: List<Session> = emptyList(),
+    val current: Session? = null,
+    val control: Boolean = false,
+    val messages: List<Message> = emptyList(),
+    val delta: String = "",
+    val ready: Boolean = false,
+    val epoch: Long = 0,
+)
+
+sealed interface Action {
+    data class Pair(val invitation: String) : Action
+    data class Open(val session: Session) : Action
+    data class Start(val cwd: String) : Action
+    data class Send(val text: String) : Action
+    data object Forget : Action
+    data object Retry : Action
+    data object Refresh : Action
+    data object Back : Action
+    data object Take : Action
+    data object Release : Action
+    data object Abort : Action
+}
