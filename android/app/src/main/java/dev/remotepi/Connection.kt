@@ -30,6 +30,13 @@ import javax.net.ssl.X509TrustManager
 
 private const val ALIAS = "remote-pi-phone"
 
+internal fun OkHttpClient.closeAfterForget() {
+    dispatcher.executorService.execute {
+        dispatcher.cancelAll()
+        connectionPool.evictAll()
+    }
+}
+
 internal class Connection(context: Context) {
     private val record = AtomicFile(File(context.noBackupFilesDir, "pc"))
     private val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -110,8 +117,7 @@ internal class Connection(context: Context) {
     }
 
     fun forget() {
-        client?.dispatcher?.cancelAll()
-        client?.connectionPool?.evictAll()
+        client?.closeAfterForget()
         client = null
         record.delete()
         if (keys.containsAlias(ALIAS)) keys.deleteEntry(ALIAS)

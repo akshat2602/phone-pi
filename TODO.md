@@ -5,7 +5,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M3, base `5ba0a0f`. M2 passed. See the [review](PLAN.md#m2-review-pass-for-the-linux-service).
 
-**Next:** Fix the Android crash when the user selects **Forget PC** after revocation. Move TLS cleanup off the main thread. Test key and record removal before the physical handoff.
+**Next:** Get separate approval and a physical phone for the private Tailscale test. ADB listed only the emulator. Test replacement, screen lock, network loss, process restart and backups on the phone.
 Test a physical handoff with the [pairing test guide](docs/pairing.md). Do not start M4 yet.
 
 The owner approved reasonable work for the full release, including a temporary local ADB tunnel for the emulator test. Remove the tunnel after the test. Keep physical device access, external network changes and publication separate.
@@ -14,6 +14,8 @@ The owner approved reasonable work for the full release, including a temporary l
 
 JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks. Only `android-sdk-license` appears in the SDK license directory. Get separate approval before physical device or network changes or publication.
 
+- R8–R10: **Forget PC** now uses the old OkHttp client worker for TLS cleanup. The focused `ConnectionTest` passed. The Android 15 loopback test passed with the fix.
+  `TestAndroidM3` and `HandoffTest` verified denial after revocation and removal of the Keystore key and PC record. The logcat scan found no invitation token, fingerprint code or test prompt marker. The test removed both apps and the ADB tunnel.
 - R2, R3, R8–R10: The corrected observer confirmed the Android prompt and control transfers in both directions during output. Android restored the partial reply after activity recreation and a stop and restart. The transcript contained one prompt and the complete reply.
   The PC revoked access during the second reply and denied reconnection. The app storage scan found no invitation token or synthetic prompts. The log check did not run.
   `Connection.forget` called `evictAll` on the main thread. TLS socket closure caused `NetworkOnMainThreadException` before local credential removal. The test removed the tunnel and both apps.
