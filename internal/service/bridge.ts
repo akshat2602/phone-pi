@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Type } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-type Action = { op: "prompt" | "steer" | "queue" | "abort"; piId: string; text: string }
+type Action = { op: "prompt" | "steer" | "queue" | "abort" | "redraw"; piId: string; text: string }
   | { op: "result"; ticket: string; error?: string; text: string };
 
 type Message = { role: string; content?: string | { type: string; text?: string; name?: string }[]; errorMessage?: string };
@@ -67,6 +67,13 @@ export default function remote(pi: ExtensionAPI) {
   });
   pi.on("session_start", (_, ctx) => {
     switching = false;
+    // A fresh laptop needs a complete frame, not an arbitrary suffix of terminal output.
+    let redraw = () => {};
+    ctx.ui.setWidget("remote-pi-redraw", tui => {
+      redraw = () => tui.requestRender(true);
+      return { render: () => [], invalidate() {} };
+    });
+    ctx.ui.setWidget("remote-pi-redraw", undefined);
     link.close = () => ctx.shutdown();
     link.receive = action => {
       try {
@@ -76,6 +83,7 @@ export default function remote(pi: ExtensionAPI) {
         }
         switch (action.op) {
           case "result": pending.get(action.ticket)?.(action); break;
+          case "redraw": redraw(); break;
           case "abort": ctx.abort(); break;
           case "prompt": pi.sendUserMessage(action.text, { expandPromptTemplates: true }); break;
           case "steer": pi.sendUserMessage(action.text, { deliverAs: "steer" }); break;

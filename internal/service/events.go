@@ -50,9 +50,9 @@ func (h *Hub) run(s *session) {
 			n, err := s.proc.Terminal.Read(buf)
 			if n > 0 {
 				h.mu.Lock()
-				s.screen = append(s.screen, buf[:n]...)
-				if len(s.screen) > 256<<10 {
-					s.screen = s.screen[len(s.screen)-(256<<10):]
+				// The project trust prompt can precede extension startup.
+				if !s.ready && len(s.screen)+n <= 256<<10 {
+					s.screen = append(s.screen, buf[:n]...)
 				}
 				frame := wire.Frame{Type: "terminal", Data: bytes.Clone(buf[:n])}
 				for p := range s.viewers {
@@ -118,6 +118,7 @@ func (h *Hub) event(s *session, e event) {
 			s.grant(s.owner)
 		}
 		s.ready, s.path, s.claim = true, e.Path, ""
+		s.screen = nil
 		s.messages = e.Messages
 		s.delta.Reset()
 		s.dialog = nil

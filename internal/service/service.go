@@ -167,11 +167,17 @@ func (s *session) snapshot(p *peer, id uint64) {
 	f.ID = id
 	if p.local {
 		f.Data = bytes.Clone(s.screen)
+	} else {
+		f.Messages = slices.Clone(s.messages)
+		f.Delta = s.delta.String()
+		f.Dialog = s.dialog
 	}
-	f.Messages = slices.Clone(s.messages)
-	f.Delta = s.delta.String()
-	f.Dialog = s.dialog
 	p.send(f)
+	if p.local && s.ready {
+		if err := s.write(action{Op: "redraw", PiID: s.info.PiID}); err != nil {
+			p.send(wire.Frame{Type: "error", Error: "Pi cannot redraw this session"})
+		}
+	}
 }
 
 // A replaced file must not satisfy a resume request for the old conversation.

@@ -46,6 +46,28 @@ func TestLaptopSessionChanges(t *testing.T) {
 	}
 }
 
+func TestTerminalReattach(t *testing.T) {
+	h, project, resume := fixtureHub(t)
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	ready := phone.wait("snapshot")
+	phone.send(wire.Request{Op: wire.Prompt, Session: ready.Session.ID, Epoch: ready.Epoch, Text: "redraw-marker"})
+	phone.wait("delta")
+	resume <- struct{}{}
+	phone.wait("idle")
+	pc := connect(t, h, true)
+	pc.send(wire.Request{Op: wire.Watch, Session: ready.Session.ID})
+	snap := pc.wait("snapshot")
+	if len(snap.Data) != 0 || snap.Control {
+		t.Fatal("unexpected terminal replay or takeover")
+	}
+	var screen bytes.Buffer
+	for !bytes.Contains(screen.Bytes(), []byte("redraw-marker")) {
+		screen.Write(pc.wait("terminal").Data)
+	}
+}
+
 func TestDelayedPromptCannotCrossSessions(t *testing.T) {
 	h, project, _ := fixtureHub(t)
 	phone := connect(t, h, false)
