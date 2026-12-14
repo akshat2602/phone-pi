@@ -14,6 +14,8 @@ The owner approved reasonable work for the full release, including a temporary l
 
 JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks. Only `android-sdk-license` appears in the SDK license directory. Get separate approval before physical device or network changes or publication.
 
+- At `7b56506`, `:app:assembleDebug` built the Tailscale APK for the phone. The first `apksigner` command could not find Java. With JDK 17 on `PATH`, `apksigner verify --verbose` confirmed one signer and a valid v2 signature.
+  SHA-256: `88045b2b857ba67f965b8a1db4856067ca9c6036968f7116cad6440569160df9`.
 - R8–R10: **Forget PC** now uses the old OkHttp client worker for TLS cleanup. The focused `ConnectionTest` passed. The Android 15 loopback test passed with the fix.
   `TestAndroidM3` and `HandoffTest` verified denial after revocation and removal of the Keystore key and PC record. The logcat scan found no invitation token, fingerprint code or test prompt marker. The test removed both apps and the ADB tunnel.
 - R2, R3, R8–R10: The corrected observer confirmed the Android prompt and control transfers in both directions during output. Android restored the partial reply after activity recreation and a stop and restart. The transcript contained one prompt and the complete reply.
