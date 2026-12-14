@@ -1,0 +1,66 @@
+# M1 compatibility record
+
+Baseline: Pi 1.10.0 on Linux. The reference is the laptop interface, not the RPC command list.
+A command in a list is not proof that it works on Android. Android tests start at M3.
+
+## Core laptop actions
+
+| Action | RPC evidence or gap | Native action status |
+| --- | --- | --- |
+| Prompt, attachments | `prompt` accepts text and images | Untested |
+| Steer | `steer` | Untested |
+| Queue or clear follow-up | `follow_up`, `clear_queue` | Untested |
+| Interrupt | `abort` | Untested |
+| Shell and cancel | `bash`, `abort_bash` | Untested |
+| /settings | No general settings dialog | Blocked in RPC |
+| /model | `get_available_models`, `set_model` | Untested |
+| /thinking | `set_thinking_level` | Untested |
+| /scoped-models | No equivalent picker | Blocked in RPC |
+| /login | No provider login dialog | Blocked in RPC |
+| /logout | No provider logout command | Blocked in RPC |
+| /llama | Listed by the extension inventory | Untested |
+| /new | `new_session` | Untested |
+| /resume | `switch_session` needs a path, not a picker | Untested |
+| /name | `set_session_name` | Untested |
+| /session | `get_state`, `get_session_stats` | Untested |
+| /tree | `get_tree` reads but does not navigate | Blocked in RPC |
+| /fork | `get_fork_messages`, `fork` | Untested |
+| /clone | `clone` | Untested |
+| /compact | `compact` | Untested |
+| /import | No equivalent import command | Blocked in RPC |
+| /copy | `get_last_assistant_text` plus local clipboard | Untested |
+| /export | `export_html` alone does not cover JSONL | Untested |
+| /share | No equivalent share command | Blocked in RPC |
+| /bug | No equivalent report command | Blocked in RPC |
+| /trust | No equivalent trust dialog | Blocked in RPC |
+| /mcp | Listed by the extension inventory | Untested |
+| /reload | No built-in reload command | Blocked in RPC |
+| /hotkeys | No terminal keybinding screen | Blocked in RPC |
+| /changelog | No equivalent screen | Blocked in RPC |
+| /quit | Close child input for orderly shutdown | Untested |
+
+## Installed resources
+
+The baseline uses `get_commands` in an offline, nonpersistent Pi process. It does not send prompts.
+The service must discover resources again for each project. Do not hardcode this list.
+
+| Resource | Observed names or actions | Status |
+| --- | --- | --- |
+| Ponytail | ponytail, review, audit, gain, debt, help, task-to-pr | Discovery only |
+| Pi Subagents | run, subagents, fleet, watchdog, cost, doctor, inspect-rpc, guide, refine, detach, stop, steer, prompt-workflow, models, profiles, load-profile, refresh-provider-models, generate-profiles | Discovery only |
+| Web access | websearch, curator, google-account, search | Discovery only |
+| Effort | effort, fast | Discovery only |
+| Fusion | fusion, fusion-models | Discovery only |
+| Background tasks | bg, tasks, bg-tasks, bg-clear, bg-update, jobs, logs, kill | Discovery only |
+| Sideshow | sideshow | Discovery only |
+| Simplified Technical English | ste | Discovery only |
+| Guarded goal | goal | Discovery only |
+| Templates | Six prompt templates | Discovery only |
+| Skills | Twelve skill commands | Discovery only |
+
+## Child paths
+
+- A managed child needs its own Pi process, identity, and input gate. A saved file alone does not give live control.
+- Native asynchronous subagents use a separate session. The extension routes steering and follow-up requests to that session.
+- Foreground tasks can block the parent. A retained session can resume after exit. Neither behavior proves independent live control.
+- External one-shot jobs can close standard input after the first request. Do not claim they support interactive takeover.

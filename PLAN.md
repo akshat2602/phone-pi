@@ -89,3 +89,25 @@ Append a review to this file in a separate commit. Report it to the owner before
 
 Stop for an unmet exit check, a regression, or an unapproved scope change. Do not weaken a requirement to pass a review.
 Record approved scope changes in the requirements before implementation. Keep the original decision in Git history.
+
+## M1 review: pass for feasibility
+
+**Scope:** `4ed4548..a91e4af`. The Go gate covers R3. The two-client tests and Pi extension cover R3–R6 and R11.
+See the [parity record](docs/parity.md). No app, remote listener, or product deployment entered this milestone.
+
+**Evidence:** Linux, Go 1.27.3, Pi 1.10.0. The tests used private temporary directories and a loopback mock provider.
+Run `go test -race -count=100 ./internal/control` and `go test -tags integration -count=5 -race -timeout 80s ./...`. Both passed.
+
+- A real terminal session continued its reply through takeover. The old lease could not interrupt, paste, change the model, quit, or answer a dialog.
+- A second handoff let the laptop answer the open question. A custom terminal panel accepted input. RPC reported the dialog but returned no panel result.
+- A Pi command requested a separate task. The test host started a distinct Pi session. The parent accepted input during child output.
+- The child accepted cancellation and a new prompt before exit. This proves the managed path, not arbitrary third-party child support.
+
+**Coverage:** R3, R4, R5, R6, and R11 are partial. R1, R2, R7, R8, R9, and R10 are not tested at product level.
+
+**Decision:** Use a service-owned pseudo-terminal for Linux and a small Pi extension for structured phone events. Keep raw keys local.
+RPC alone loses custom laptop UI. A prompt notification alone lacks the full dialog content. Test structured dialog support separately.
+
+Use `github.com/creack/pty` for the Linux terminal. No other Go dependency entered M1. No scope changes.
+
+**Next:** M2 can start. Replace the test host with a service, enforce control at its input boundary, and automate child registration.

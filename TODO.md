@@ -3,16 +3,19 @@
 Read [the goal](GOAL.md), [requirements](README.md), [plan](PLAN.md), and [design](docs/design.md) after each context reset.
 Check Git status and recent commits before you continue. Keep one milestone active. Update this file with evidence and the next action.
 
-**Current:** M1 approved. Start at the planning baseline `05a5f62`. Record the implementation base after the scope update.
-**Next:** Check Pi's local interfaces and child launch paths. Use a disposable project. Do not expose a network service.
+**Current:** M1 passed. M2 starts at the M1 review commit. See the [review](PLAN.md#m1-review-pass-for-feasibility).
+**Next:** Build the managed terminal and local service. Keep remote access and Android outside M2.
+
+- `a91e4af`: Five real Pi runs passed with a mock provider. Use a managed terminal, not RPC alone. See [parity](docs/parity.md).
+- `e4c4535`: `go test -race -count=100 ./internal/control` passed with Go 1.27.3. This covers stale leases and concurrent takeover, not Pi integration.
 
 ## M1: Laptop and child feasibility (R3–R6, R11)
 
-- [ ] Record Pi version, commands, extensions, laptop interactions, and child launch paths.
-- [ ] Compare structured RPC with a managed terminal and a narrow Pi integration.
-- [ ] Test read-only input, interrupts, paste, handoff during output, and an open dialog with two local clients.
-- [ ] Start an interactive child through Pi. Prove independent control before it exits.
-- [ ] Record the adapter decision, limits, parity table, test evidence, and milestone review.
+- [x] Record Pi version, commands, extensions, laptop interactions, and child launch paths.
+- [x] Compare structured RPC with a managed terminal and a narrow Pi integration.
+- [x] Test read-only input, interrupts, paste, handoff during output, and an open dialog with two local clients.
+- [x] Start an interactive child through Pi. Prove independent control before it exits.
+- [x] Record the adapter decision, limits, parity table, test evidence, and milestone review.
 
 ## M2: Linux service (R2–R6, R10, R11)
 
