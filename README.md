@@ -3,7 +3,7 @@
 Remote Pi will let you control [Pi](https://github.com/earendil-works/pi) on Linux from a native Android app.
 The same Pi process will keep its tools, files, and conversation on the PC when you switch devices.
 
-**Status: feasibility tests.** See the [goal](GOAL.md) and [work tracker](TODO.md).
+**Status: local Linux sessions.** See the [Linux test guide](docs/linux.md), [goal](GOAL.md), and [work tracker](TODO.md).
 See the [delivery plan](PLAN.md) and [design notes](docs/design.md).
 
 ## Release requirements
