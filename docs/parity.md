@@ -62,5 +62,8 @@ The service must discover resources again for each project. Do not hardcode this
 
 - A managed child needs its own Pi process, identity, and input gate. A saved file alone does not give live control.
 - Native asynchronous subagents use a separate session. The extension routes steering and follow-up requests to that session.
+  A Pi 1.10.0 sandbox probe with pi-subagents 0.90.0 found a live run through `status` and sent `steer`.
+  The parent answered separately. The child received the marker after the queue receipt and rejected steering after exit.
+  This tests the extension bridge, not the phone or service.
 - Foreground tasks can block the parent. A retained session can resume after exit. Neither behavior proves independent live control.
 - External one-shot jobs can close standard input after the first request. Do not claim they support interactive takeover.
