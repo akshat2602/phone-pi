@@ -13,6 +13,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import java.io.File
+import java.io.IOException
 import java.net.Proxy
 import java.security.KeyPairGenerator
 import java.security.KeyStore
@@ -80,7 +81,6 @@ internal class Connection(context: Context) {
         val request = Request.Builder().url("https://${pc.address}/pair")
             .header("Remote-Pi-Invite", token).post(ByteArray(0).toRequestBody()).build()
         withContext(Dispatchers.Main) { showCode(code) }
-        http.newCall(request).execute().use { check(it.code == 204) }
         val out = record.startWrite()
         try {
             out.write(pc.encode().toByteArray())
@@ -88,6 +88,17 @@ internal class Connection(context: Context) {
         } catch (failure: Exception) {
             record.failWrite(out)
             throw failure
+        }
+        check(record.readFully().decodeToString() == pc.encode())
+        val status = try {
+            http.newCall(request).execute().use { it.code }
+        } catch (_: IOException) {
+            // The PC can approve before the response is lost. Check the same key on /session.
+            return@withContext
+        }
+        if (status == 403) {
+            forget()
+            error("PC refused pairing.")
         }
     }
 
