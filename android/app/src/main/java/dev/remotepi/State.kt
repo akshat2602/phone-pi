@@ -1,5 +1,6 @@
 package dev.remotepi
 
+import android.net.Uri
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -17,6 +18,9 @@ data class Session(
 @Serializable
 data class Message(val role: String, val text: String, val entryId: String = "")
 
+@Serializable
+data class Attachment(val mimeType: String, val data: String)
+
 data class UiState(
     val paired: Boolean = false,
     val connected: Boolean = false,
@@ -32,6 +36,8 @@ data class UiState(
     val dialogOpen: Boolean = false,
     val forkPoints: List<Message>? = null,
     val pendingPrompt: Long? = null,
+    val image: Attachment? = null,
+    val readingImage: Boolean = false,
     val draft: Pair<String, String>? = null,
 )
 
@@ -39,6 +45,8 @@ sealed interface Action {
     data class Pair(val invitation: String) : Action
     data class Open(val session: Session) : Action
     data class Start(val cwd: String) : Action
+    data class Attach(val uri: Uri) : Action
+    data object RemoveImage : Action
     data class Edit(val text: String) : Action
     data class Send(val text: String) : Action
     data object ForkPoints : Action

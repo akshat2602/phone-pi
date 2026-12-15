@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Type } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-type Action = { op: "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "fork"; piId: string; text: string }
+type Action = { op: "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
   | { op: "result"; ticket: string; error?: string; text: string };
 
 type Message = { role: string; content?: string | { type: string; text?: string; name?: string }[]; errorMessage?: string };
@@ -108,7 +108,13 @@ export default function remote(pi: ExtensionAPI) {
             pi.sendUserMessage("/remote-fork " + encodeURIComponent(action.text), { expandPromptTemplates: true });
             break;
           case "rename": pi.setSessionName(action.text.trim()); break;
-          case "prompt": pi.sendUserMessage(action.text, { expandPromptTemplates: true }); break;
+          case "prompt":
+            if (action.image) {
+              pi.sendUserMessage([{ type: "text", text: action.text }, { type: "image", ...action.image }]);
+            } else {
+              pi.sendUserMessage(action.text, { expandPromptTemplates: true });
+            }
+            break;
           case "steer": pi.sendUserMessage(action.text, { deliverAs: "steer" }); break;
           case "queue": pi.sendUserMessage(action.text, { deliverAs: "followUp" }); break;
         }

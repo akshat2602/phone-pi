@@ -1,11 +1,15 @@
 package dev.remotepi
 
 import android.app.Application
+import android.content.ContentResolver
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -128,7 +132,8 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
 
     private fun send(op: Op, session: String = state.value.current?.id.orEmpty(), text: String = "", cwd: String = "") {
         if (!state.value.connected) return
-        val request = RequestFrame(1, ++requestId, op, session, state.value.epoch, text, cwd)
+        val request = RequestFrame(1, ++requestId, op, session, state.value.epoch, text, cwd,
+            image = state.value.image.takeIf { op == Op.prompt })
         if (op == Op.watch || op == Op.start || op == Op.resume) {
             if (opening != 0L) return
             opening = request.id
@@ -136,11 +141,39 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
         if (op == Op.prompt || op == Op.steer || op == Op.queue) {
             val ui = state.value
             if (!ui.ready || !ui.control || ui.dialogOpen || ui.pendingPrompt != null) return
-            if (text.isBlank() || ui.current?.busy != (op != Op.prompt)) return
+            if (text.isBlank() || ui.current?.busy != (op != Op.prompt) || ui.readingImage) return
+            if (ui.image != null && op != Op.prompt) return
             updates.value = ui.copy(pendingPrompt = request.id)
         }
         // Never retry a command after a disconnect. Its effect on Pi is unknown.
         if (socket?.send(protocol.encodeToString(request) + "\n") != true) lost()
+    }
+
+    private fun attach(uri: Uri) {
+        val session = state.value.current ?: return
+        if (state.value.readingImage || state.value.pendingPrompt != null) return
+        updates.value = state.value.copy(readingImage = true)
+        viewModelScope.launch {
+            val image = try {
+                withContext(Dispatchers.IO) {
+                    require(uri.scheme == ContentResolver.SCHEME_CONTENT)
+                    val resolver = getApplication<Application>().contentResolver
+                    requireNotNull(resolver.openInputStream(uri)).use { readImage(it) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            val ui = state.value
+            if (!ui.readingImage) return@launch
+            updates.value = if (ui.current?.id != session.id || ui.current.piId != session.piId) {
+                ui.copy(readingImage = false)
+            } else {
+                ui.copy(readingImage = false, image = image,
+                    error = if (image == null) "Select a PNG or JPEG image up to 4 MiB." else null)
+            }
+        }
     }
 
     private fun pair(invitation: String) {
@@ -180,6 +213,8 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
             }
             is Action.Open -> send(if (action.session.live) Op.watch else Op.resume, action.session.id)
             is Action.Start -> send(Op.start, cwd = action.cwd)
+            is Action.Attach -> attach(action.uri)
+            Action.RemoveImage -> if (state.value.pendingPrompt == null) updates.value = state.value.copy(image = null)
             is Action.Edit -> {
                 val ui = state.value
                 if (ui.pendingPrompt == null && ui.current != null) {

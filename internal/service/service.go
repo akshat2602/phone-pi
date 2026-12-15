@@ -300,7 +300,7 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			if s.dialog != nil && r.Op != wire.Abort {
 				return errors.New("answer the open question first")
 			}
-			return s.write(action{Op: string(r.Op), PiID: s.info.PiID, Text: r.Text})
+			return s.write(action{Op: string(r.Op), PiID: s.info.PiID, Text: r.Text, Image: r.Image})
 		}
 		return errors.New("invalid action")
 	})

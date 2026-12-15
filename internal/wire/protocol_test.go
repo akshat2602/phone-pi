@@ -5,6 +5,15 @@ import (
 	"testing"
 )
 
+func TestAttachmentLimits(t *testing.T) {
+	for _, data := range [][]byte{nil, []byte("not an image"), make([]byte, 4<<20+1)} {
+		r := Request{Version: Version, ID: 1, Op: Prompt, Text: "describe", Image: &Attachment{MimeType: "image/png", Data: data}}
+		if r.Validate(false) == nil {
+			t.Fatal("invalid image accepted")
+		}
+	}
+}
+
 func TestRequests(t *testing.T) {
 	for _, test := range []struct {
 		json         string

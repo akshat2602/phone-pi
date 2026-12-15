@@ -2,7 +2,11 @@
 package wire
 
 import (
+	"bytes"
 	"errors"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -33,24 +37,40 @@ const (
 	Stop       Op = "stop"
 )
 
+type Attachment struct {
+	MimeType string `json:"mimeType"`
+	Data     []byte `json:"data"`
+}
+
 // ID increases on each connection. Epoch belongs to the currently watched session.
 type Request struct {
-	Version int    `json:"version"`
-	ID      uint64 `json:"id"`
-	Op      Op     `json:"op"`
-	Session string `json:"session,omitempty"`
-	CWD     string `json:"cwd,omitempty"`
-	Epoch   uint64 `json:"epoch,omitempty"`
-	Data    []byte `json:"data,omitempty"`
-	Cols    uint16 `json:"cols,omitempty"`
-	Rows    uint16 `json:"rows,omitempty"`
-	Text    string `json:"text,omitempty"`
-	Dialog  string `json:"dialog,omitempty"`
+	Version int         `json:"version"`
+	ID      uint64      `json:"id"`
+	Op      Op          `json:"op"`
+	Session string      `json:"session,omitempty"`
+	CWD     string      `json:"cwd,omitempty"`
+	Epoch   uint64      `json:"epoch,omitempty"`
+	Data    []byte      `json:"data,omitempty"`
+	Cols    uint16      `json:"cols,omitempty"`
+	Rows    uint16      `json:"rows,omitempty"`
+	Text    string      `json:"text,omitempty"`
+	Dialog  string      `json:"dialog,omitempty"`
+	Image   *Attachment `json:"image,omitempty"`
 }
 
 func (r Request) Validate(local bool) error {
 	if r.Version != Version || r.ID == 0 {
 		return errors.New("invalid protocol version or request ID")
+	}
+	if img := r.Image; img != nil {
+		if r.Op != Prompt || strings.HasPrefix(strings.TrimSpace(r.Text), "/") || len(img.Data) > 4<<20 {
+			return errors.New("attach one image up to 4 MiB to a regular prompt")
+		}
+		size, format, err := image.DecodeConfig(bytes.NewReader(img.Data))
+		if err != nil || (format != "jpeg" && format != "png") || img.MimeType != "image/"+format ||
+			size.Width <= 0 || size.Height <= 0 || int64(size.Width)*int64(size.Height) > 16_000_000 {
+			return errors.New("use a PNG or JPEG image up to 16 megapixels")
+		}
 	}
 	switch r.Op {
 	case List:

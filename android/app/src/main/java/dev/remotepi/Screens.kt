@@ -1,6 +1,8 @@
 package dev.remotepi
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -405,7 +407,11 @@ private fun Transcript(
     val canChangeControl = state.connected && session.live
     val hasControl = canChangeControl && state.control
     val canWrite = hasControl && state.ready
-    val canSubmit = canWrite && !state.dialogOpen && state.pendingPrompt == null && draft.isNotBlank()
+    val canEdit = canWrite && !state.dialogOpen && state.pendingPrompt == null && !state.readingImage
+    val canSubmit = canEdit && draft.isNotBlank() && (!session.busy || state.image == null)
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) dispatch(Action.Attach(uri))
+    }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
@@ -469,6 +475,16 @@ private fun Transcript(
                     )
                     if (!session.busy) {
                         Button(enabled = canSubmit, onClick = { dispatch(Action.Send(draft)) }) { Text("Send") }
+                    }
+                }
+                when {
+                    state.readingImage -> Text("Read image…")
+                    state.image != null -> TextButton(
+                        enabled = state.pendingPrompt == null,
+                        onClick = { dispatch(Action.RemoveImage) },
+                    ) { Text("Remove image · ${state.image.mimeType}") }
+                    canEdit && !session.busy -> TextButton(onClick = { picker.launch("image/*") }) {
+                        Text("Attach image")
                     }
                 }
                 if (canWrite && session.busy) {

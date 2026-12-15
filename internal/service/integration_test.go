@@ -3,7 +3,10 @@
 package service
 
 import (
+	"bytes"
+	"encoding/base64"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -17,9 +20,17 @@ import (
 
 func fixtureHub(t *testing.T) (*Hub, string, chan struct{}) {
 	t.Helper()
+	return providerHub(t, nil)
+}
+
+func providerHub(t *testing.T, inspect func(*http.Request)) (*Hub, string, chan struct{}) {
+	t.Helper()
 	home, project := t.TempDir(), t.TempDir()
 	resume := make(chan struct{}, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if inspect != nil {
+			inspect(r)
+		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		fmt.Fprint(w, `data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"one"}}]}`+"\n\n")
 		w.(http.Flusher).Flush()
@@ -33,7 +44,7 @@ func fixtureHub(t *testing.T) (*Hub, string, chan struct{}) {
 		fmt.Fprint(w, `data: {"choices":[{"index":0,"delta":{"content":"two"},"finish_reason":"stop"}]}`+"\n\ndata: [DONE]\n\n")
 	}))
 	t.Cleanup(server.Close)
-	models := fmt.Sprintf(`{"providers":{"fixture":{"apiKey":"fixture","api":"openai-completions","baseUrl":%q,"models":[{"id":"fake"}]}}}`, server.URL+"/v1")
+	models := fmt.Sprintf(`{"providers":{"fixture":{"apiKey":"fixture","api":"openai-completions","baseUrl":%q,"models":[{"id":"fake","input":["text","image"]}]}}}`, server.URL+"/v1")
 	if err := os.WriteFile(filepath.Join(home, "models.json"), []byte(models), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -49,6 +60,41 @@ func fixtureHub(t *testing.T) (*Hub, string, chan struct{}) {
 	}
 	t.Cleanup(h.Close)
 	return h, project, resume
+}
+
+func TestImagePrompt(t *testing.T) {
+	const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+	data, err := base64.StdEncoding.DecodeString(png)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, project, resume := providerHub(t, func(r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil || !bytes.Contains(body, []byte("data:image/png;base64,"+png)) || !bytes.Contains(body, []byte("describe fixture")) {
+			t.Error("provider did not receive the image and prompt")
+		}
+	})
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	ready := phone.wait("snapshot")
+	req := wire.Request{Op: wire.Prompt, Session: ready.Session.ID, Epoch: ready.Epoch, Text: "describe fixture",
+		Image: &wire.Attachment{MimeType: "image/jpeg", Data: data}}
+	phone.send(req)
+	phone.wait("error")
+	req.Image.MimeType = "image/png"
+	phone.send(req)
+	// Pi can emit a message with no visible content before the user prompt.
+	got := phone.wait("message").Messages
+	for len(got) == 0 {
+		got = phone.wait("message").Messages
+	}
+	if len(got) != 1 || got[0].Role != "user" || got[0].Text != "describe fixture\n[Image]" {
+		t.Fatal("wrong transcript placeholder")
+	}
+	phone.wait("delta")
+	resume <- struct{}{}
+	phone.wait("idle")
 }
 
 func TestBusyInput(t *testing.T) {

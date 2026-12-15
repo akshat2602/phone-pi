@@ -6,7 +6,10 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 **Current:** M4, base `d608d20`. R1–R6, R10 and R11 cover session workflows. Exclude extension parity, release checks and physical tests.
 M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
 
-**Next:** Add bounded image attachments to Android prompts. Verify the provider input with a synthetic image.
+**Next:** Show live tool activity, results and failures. Test the Android image picker with a live session before the M4 review.
+
+- R2: The first image test read an empty message event. `TestImagePrompt` now checks the first visible message and the original PNG at the synthetic provider. It passed with `TestAttachmentLimits` under race detection.
+  The Android unit test passed for image size, encoding, session isolation and acknowledgment. One regular prompt accepts one PNG or JPEG up to 4 MiB and 16 megapixels.
 
 - R3, R4, R6: The first fork test sent the command to the synthetic provider. Pi 1.10.0 needs explicit command expansion. The bridge now checks command availability and enables expansion.
   `TestPhoneFork` passed with race detection. Pi kept the selected history, issued a new ID and rejected stale input. `forkSelectsTheEntryAndClosesOnHandoff` passed on Android 15.

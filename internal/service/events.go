@@ -24,11 +24,12 @@ type event struct {
 }
 
 type action struct {
-	Op     string `json:"op"`
-	PiID   string `json:"piId,omitempty"`
-	Ticket string `json:"ticket,omitempty"`
-	Text   string `json:"text"`
-	Error  string `json:"error,omitempty"`
+	Op     string           `json:"op"`
+	Image  *wire.Attachment `json:"image,omitempty"`
+	PiID   string           `json:"piId,omitempty"`
+	Ticket string           `json:"ticket,omitempty"`
+	Text   string           `json:"text"`
+	Error  string           `json:"error,omitempty"`
 }
 
 func (s *session) write(a action) error {

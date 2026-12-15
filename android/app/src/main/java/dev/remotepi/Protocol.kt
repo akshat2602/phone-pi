@@ -46,6 +46,7 @@ internal data class RequestFrame(
     val epoch: Long = 0,
     val text: String = "",
     val cwd: String = "",
+    val image: Attachment? = null,
 )
 
 @Serializable
@@ -71,18 +72,20 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         "sessions" -> return copy(sessions = frame.sessions)
         "error" -> return copy(error = frame.error, pendingPrompt = pendingPrompt?.takeUnless { it == frame.id })
         "snapshot" -> return copy(
+            image = image?.takeIf { current?.id == frame.session?.id && current?.piId == frame.session?.piId },
             current = requireNotNull(frame.session), messages = frame.messages, delta = frame.delta,
             epoch = frame.epoch, control = frame.control, ready = frame.ready,
             error = null, dialogOpen = frame.dialog != null, forkPoints = null,
         )
         "ack" -> return if (frame.id == pendingPrompt) {
-            copy(error = null, draft = null, pendingPrompt = null)
+            copy(error = null, draft = null, image = null, pendingPrompt = null)
         } else copy(error = null)
     }
     val session = frame.session ?: return this
     if (current?.id != session.id || frame.epoch < epoch) return this
     val next = copy(
         current = session, epoch = frame.epoch, control = frame.control,
+        image = image?.takeIf { current.piId == session.piId },
         forkPoints = forkPoints?.takeIf { frame.control && frame.epoch == epoch && !session.busy },
     )
     return when (frame.type) {

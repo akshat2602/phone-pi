@@ -8,6 +8,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProtocolTest {
+    @Test fun imageStaysWithItsOriginalPiSessionUntilAcknowledged() {
+        val png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        val image = readImage(java.util.Base64.getDecoder().decode(png).inputStream())
+        assertEquals(Attachment("image/png", png), image)
+        val request = protocol.encodeToString(RequestFrame(1, 8, Op.prompt, text = "describe", image = image))
+        assertTrue(request.contains(""""image":{"mimeType":"image/png","data":"$png"}"""))
+        val session = Session("a", piId = "original", cwd = "/p", live = true, busy = false)
+        val ui = UiState(current = session, image = image, pendingPrompt = 8)
+        assertEquals(image, ui.applyFrame(Frame("error", id = 8)).image)
+        assertEquals(image, ui.applyFrame(Frame("ack", id = 7)).image)
+        assertEquals(null, ui.applyFrame(Frame("ack", id = 8)).image)
+        assertEquals(null, ui.applyFrame(Frame("control", session = session.copy(piId = "fork"))).image)
+        assertEquals(null, ui.applyFrame(Frame("snapshot", session = session.copy(id = "other"))).image)
+        assertThrows(IllegalArgumentException::class.java) { readImage("text".byteInputStream()) }
+        val oversized = byteArrayOf(-1, -40, -1) + ByteArray(4 * 1024 * 1024)
+        assertThrows(IllegalArgumentException::class.java) { readImage(oversized.inputStream()) }
+    }
+
     @Test fun invitationRejectsOtherDestinationsAndDropsToken() {
         val secret = "a".repeat(26)
         val (pc, token) = Pc.invitation("rp1|100.64.0.1:8443|Y2VydA|$secret")
