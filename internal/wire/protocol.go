@@ -14,21 +14,23 @@ const MaxRequest = 8 << 20
 type Op string
 
 const (
-	List    Op = "list"
-	Start   Op = "start"
-	Resume  Op = "resume"
-	Watch   Op = "watch"
-	Take    Op = "take"
-	Release Op = "release"
-	Keys    Op = "keys"
-	Resize  Op = "resize"
-	Rename  Op = "rename"
-	Prompt  Op = "prompt"
-	Steer   Op = "steer"
-	Queue   Op = "queue"
-	Abort   Op = "abort"
-	Answer  Op = "answer"
-	Stop    Op = "stop"
+	List       Op = "list"
+	Start      Op = "start"
+	Resume     Op = "resume"
+	Watch      Op = "watch"
+	Take       Op = "take"
+	Release    Op = "release"
+	Keys       Op = "keys"
+	Resize     Op = "resize"
+	ForkPoints Op = "forkPoints"
+	Fork       Op = "fork"
+	Rename     Op = "rename"
+	Prompt     Op = "prompt"
+	Steer      Op = "steer"
+	Queue      Op = "queue"
+	Abort      Op = "abort"
+	Answer     Op = "answer"
+	Stop       Op = "stop"
 )
 
 // ID increases on each connection. Epoch belongs to the currently watched session.
@@ -61,7 +63,11 @@ func (r Request) Validate(local bool) error {
 		if r.Session != "" {
 			return nil
 		}
-	case Take, Release, Abort, Stop:
+	case Fork:
+		if r.Text != "" && len(r.Text) <= 128 && strings.IndexFunc(r.Text, unicode.IsControl) < 0 {
+			return nil
+		}
+	case Take, Release, Abort, Stop, ForkPoints:
 		return nil
 	case Keys:
 		if local && len(r.Data) > 0 && len(r.Data) <= 65536 {
@@ -100,8 +106,9 @@ type Session struct {
 }
 
 type Message struct {
-	Role string `json:"role"`
-	Text string `json:"text"`
+	EntryID string `json:"entryId,omitempty"`
+	Role    string `json:"role"`
+	Text    string `json:"text"`
 }
 
 type Dialog struct {

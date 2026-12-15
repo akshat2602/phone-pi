@@ -47,7 +47,7 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
         socket?.cancel()
         socket = null
         opening = 0
-        updates.value = state.value.copy(connected = false, control = false, ready = false, pendingPrompt = null)
+        updates.value = state.value.copy(connected = false, control = false, ready = false, pendingPrompt = null, forkPoints = null)
     }
 
     private fun lost(revoked: Boolean = false) {
@@ -187,6 +187,14 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
                 }
             }
             is Action.Send -> send(Op.prompt, text = action.text)
+            Action.ForkPoints -> send(Op.forkPoints)
+            Action.DismissFork -> updates.value = state.value.copy(forkPoints = null)
+            is Action.Fork -> {
+                if (state.value.forkPoints?.any { it.entryId == action.entryId } == true) {
+                    updates.value = state.value.copy(forkPoints = null)
+                    send(Op.fork, text = action.entryId)
+                }
+            }
             is Action.Rename -> send(Op.rename, text = action.name)
             is Action.Steer -> send(Op.steer, text = action.text)
             is Action.Queue -> send(Op.queue, text = action.text)

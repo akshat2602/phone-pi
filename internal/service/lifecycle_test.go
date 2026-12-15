@@ -13,6 +13,37 @@ import (
 	"remote-pi/internal/wire"
 )
 
+func TestPhoneFork(t *testing.T) {
+	h, project, resume := fixtureHub(t)
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	ready := phone.wait("snapshot")
+	send := func(op wire.Op, text string) {
+		phone.send(wire.Request{Op: op, Session: ready.Session.ID, Epoch: ready.Epoch, Text: text})
+	}
+	for _, text := range []string{"keep", "omit"} {
+		send(wire.Prompt, text)
+		phone.wait("delta")
+		resume <- struct{}{}
+		phone.wait("idle")
+	}
+	send(wire.ForkPoints, "")
+	points := phone.wait("forkPoints").Messages
+	if len(points) != 4 || points[1].Role != "assistant" || points[1].EntryID == "" {
+		t.Fatal("missing fork points")
+	}
+	send(wire.Fork, "unknown")
+	phone.wait("error")
+	send(wire.Fork, points[1].EntryID)
+	fork := phone.wait("snapshot")
+	if fork.Session.PiID == ready.Session.PiID || fork.Epoch <= ready.Epoch || len(fork.Messages) != 2 || fork.Messages[0].Text != "keep" || fork.Messages[1].Text != "onetwo" {
+		t.Fatal("wrong fork identity or branch")
+	}
+	send(wire.Fork, points[1].EntryID)
+	phone.wait("error")
+}
+
 func TestPhoneRename(t *testing.T) {
 	h, project, _ := fixtureHub(t)
 	phone := connect(t, h, false)

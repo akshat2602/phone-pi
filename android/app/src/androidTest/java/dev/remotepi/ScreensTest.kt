@@ -45,6 +45,28 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Take), actions) }
     }
 
+    @Test fun forkSelectsTheEntryAndClosesOnHandoff() {
+        val actions = mutableListOf<Action>()
+        val ui = mutableStateOf(UiState(paired = true, connected = true, current = session, ready = true, control = true))
+        val points = Frame("forkPoints", session = session, control = true, messages = listOf(
+            Message("user", "First", "a"), Message("assistant", "Reply", "b"),
+        ))
+        compose.setContent {
+            Screens(ui.value) {
+                actions.add(it)
+                if (it == Action.ForkPoints) ui.value = ui.value.applyFrame(points)
+            }
+        }
+        compose.onNodeWithText("Fork").performClick()
+        compose.onNodeWithText("assistant: Reply").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(Action.ForkPoints, Action.Fork("b")), actions)
+            ui.value = ui.value.applyFrame(Frame("control", session = session, epoch = 1))
+        }
+        compose.onNodeWithText("Fork session").assertDoesNotExist()
+        compose.onNodeWithText("Fork").assertDoesNotExist()
+    }
+
     @Test fun renameNeedsControlAndAName() {
         val actions = mutableListOf<Action>()
         val ui = mutableStateOf(UiState(paired = true, connected = true, current = session, ready = true))

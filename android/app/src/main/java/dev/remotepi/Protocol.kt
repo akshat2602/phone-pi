@@ -35,7 +35,7 @@ internal class Pc private constructor(val address: String, val certificate: Stri
 internal val protocol = Json { ignoreUnknownKeys = true }
 
 @Serializable
-internal enum class Op { list, watch, start, resume, take, release, rename, prompt, steer, queue, abort }
+internal enum class Op { list, watch, start, resume, take, release, rename, forkPoints, fork, prompt, steer, queue, abort }
 
 @Serializable
 internal data class RequestFrame(
@@ -73,7 +73,7 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         "snapshot" -> return copy(
             current = requireNotNull(frame.session), messages = frame.messages, delta = frame.delta,
             epoch = frame.epoch, control = frame.control, ready = frame.ready,
-            error = null, dialogOpen = frame.dialog != null,
+            error = null, dialogOpen = frame.dialog != null, forkPoints = null,
         )
         "ack" -> return if (frame.id == pendingPrompt) {
             copy(error = null, draft = null, pendingPrompt = null)
@@ -81,8 +81,12 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
     }
     val session = frame.session ?: return this
     if (current?.id != session.id || frame.epoch < epoch) return this
-    val next = copy(current = session, epoch = frame.epoch, control = frame.control)
+    val next = copy(
+        current = session, epoch = frame.epoch, control = frame.control,
+        forkPoints = forkPoints?.takeIf { frame.control && frame.epoch == epoch && !session.busy },
+    )
     return when (frame.type) {
+        "forkPoints" -> if (frame.control && !session.busy) next.copy(forkPoints = frame.messages) else next
         "delta" -> next.copy(delta = delta + frame.delta)
         "message" -> next.copy(messages = messages + frame.messages, delta = "")
         "dialog" -> next.copy(dialogOpen = true)

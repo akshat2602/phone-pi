@@ -161,6 +161,13 @@ func (h *Hub) event(s *session, e event) {
 			s.proc.Stop()
 		}
 		return
+	case "forkPoints":
+		if e.PiID == s.info.PiID && !s.switching && s.owner != nil && !s.owner.local {
+			frame := s.frame(s.owner, e.Type)
+			frame.Messages = e.Messages
+			s.owner.send(frame)
+		}
+		return
 	case "name":
 		s.info.Name = e.Name
 	case "busy":

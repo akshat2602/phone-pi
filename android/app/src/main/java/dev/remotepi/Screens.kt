@@ -63,7 +63,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
     val dark = isSystemInDarkTheme()
     val colors = remember(dark) { if (dark) darkColorScheme() else lightColorScheme() }
     var rename by remember(session?.id, session?.piId, state.epoch) { mutableStateOf(false) }
-    val canRename = session?.live == true && state.connected && state.control && state.ready && !state.dialogOpen
+    val canManage = session?.live == true && state.connected && state.control && state.ready && !state.dialogOpen
     var showForget by remember { mutableStateOf(false) }
     BackHandler(enabled = session != null) { dispatch(Action.Back) }
 
@@ -88,7 +88,10 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                     }
                 },
                 actions = {
-                    if (canRename) {
+                    if (canManage) {
+                        if (session?.busy == false) {
+                            TextButton(onClick = { dispatch(Action.ForkPoints) }) { Text("Fork") }
+                        }
                         TextButton(onClick = { rename = true }) { Text("Rename") }
                     }
                     if (state.paired && session == null) {
@@ -125,7 +128,27 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                 }
             }
         }
-        if (rename && canRename && session != null) {
+        if (canManage && state.forkPoints != null) {
+            val dismiss = { dispatch(Action.DismissFork) }
+            AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text("Fork session") },
+                text = {
+                    LazyColumn(Modifier.fillMaxWidth()) {
+                        item {
+                            Text(if (state.forkPoints.isEmpty()) "No messages to fork." else "Choose the last message for the new session.")
+                        }
+                        items(state.forkPoints, key = { it.entryId }) { point ->
+                            TextButton(onClick = { dispatch(Action.Fork(point.entryId)) }) {
+                                Text("${point.role}: ${point.text}")
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
+            )
+        }
+        if (rename && canManage && session != null) {
             var name by remember { mutableStateOf(session.name) }
             val invalid = name.codePointCount(0, name.length) > 120 || name.any { it.isISOControl() }
             AlertDialog(

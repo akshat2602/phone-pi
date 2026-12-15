@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Type } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-type Action = { op: "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename"; piId: string; text: string }
+type Action = { op: "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "fork"; piId: string; text: string }
   | { op: "result"; ticket: string; error?: string; text: string };
 
 type Message = { role: string; content?: string | { type: string; text?: string; name?: string }[]; errorMessage?: string };
@@ -60,6 +60,16 @@ export default function remote(pi: ExtensionAPI) {
       name: sessions.getSessionName(), messages: messages.filter(m => m.text), busy: !ctx.isIdle() });
   }
 
+  function forkPoints(ctx: ExtensionContext) {
+    return ctx.sessionManager.getBranch().flatMap(entry => {
+      if (entry.type !== "message") return [];
+      const message = entry.message;
+      if (message.role !== "user" && (message.role !== "assistant" || message.stopReason !== "stop")) return [];
+      const { role, text } = display(message);
+      return [{ entryId: entry.id, role, text: text.slice(0, 160) }];
+    });
+  }
+
   let switching = false;
   pi.on("session_shutdown", async event => {
     switching = true;
@@ -85,6 +95,18 @@ export default function remote(pi: ExtensionAPI) {
           case "result": pending.get(action.ticket)?.(action); break;
           case "redraw": redraw(); break;
           case "abort": ctx.abort(); break;
+          case "forkPoints": emit("forkPoints", { piId: action.piId, messages: forkPoints(ctx) }); break;
+          case "fork":
+            if (!ctx.isIdle() || !forkPoints(ctx).some(point => point.entryId === action.text)) {
+              emit("error", { text: "This message is not on the active branch." });
+              break;
+            }
+            if (!pi.getCommands().some(cmd => cmd.name === "remote-fork" && cmd.source === "extension")) {
+              emit("error", { text: "Fork command unavailable." });
+              break;
+            }
+            pi.sendUserMessage("/remote-fork " + encodeURIComponent(action.text), { expandPromptTemplates: true });
+            break;
           case "rename": pi.setSessionName(action.text.trim()); break;
           case "prompt": pi.sendUserMessage(action.text, { expandPromptTemplates: true }); break;
           case "steer": pi.sendUserMessage(action.text, { deliverAs: "steer" }); break;
@@ -114,6 +136,20 @@ export default function remote(pi: ExtensionAPI) {
     emit("dialog", { dialog: { id: randomUUID(), kind: event.kind, title: event.title ?? "" } });
   });
   pi.on("ui_prompt_end", () => { emit("dismiss"); });
+  pi.registerCommand("remote-fork", {
+    description: "Fork the active session at a message.",
+    handler: async (args, ctx) => {
+      try {
+        const entry = decodeURIComponent(args);
+        if (!ctx.isIdle() || !forkPoints(ctx).some(point => point.entryId === entry)) {
+          emit("error", { text: "This message is not on the active branch." });
+          return;
+        }
+        const result = await ctx.fork(entry, { position: "at" });
+        if (result.cancelled) emit("error", { text: "Pi canceled the fork." });
+      } catch (err) { emit("error", { text: String(err) }); }
+    },
+  });
   pi.registerCommand("remote-child", {
     description: "Start an independent Pi session in this project",
     handler: async (task, ctx) => {

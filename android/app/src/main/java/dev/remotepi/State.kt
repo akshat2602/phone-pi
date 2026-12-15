@@ -15,7 +15,7 @@ data class Session(
 )
 
 @Serializable
-data class Message(val role: String, val text: String)
+data class Message(val role: String, val text: String, val entryId: String = "")
 
 data class UiState(
     val paired: Boolean = false,
@@ -30,6 +30,7 @@ data class UiState(
     val ready: Boolean = false,
     val epoch: Long = 0,
     val dialogOpen: Boolean = false,
+    val forkPoints: List<Message>? = null,
     val pendingPrompt: Long? = null,
     val draft: Pair<String, String>? = null,
 )
@@ -40,6 +41,9 @@ sealed interface Action {
     data class Start(val cwd: String) : Action
     data class Edit(val text: String) : Action
     data class Send(val text: String) : Action
+    data object ForkPoints : Action
+    data object DismissFork : Action
+    data class Fork(val entryId: String) : Action
     data class Rename(val name: String) : Action
     data class Steer(val text: String) : Action
     data class Queue(val text: String) : Action
