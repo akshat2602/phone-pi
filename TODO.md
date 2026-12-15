@@ -6,7 +6,9 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 **Current:** M4, base `d608d20`. R1–R6, R10 and R11 cover session workflows. Exclude extension parity, release checks and physical tests.
 M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
 
-**Next:** Review M4 against `d608d20`. Keep TalkBack navigation open for the final phone test because the emulator lacks TalkBack.
+**Next:** Get approval for a temporary local ADB tunnel to finish `TestAndroidHistory`. Then review M4 against `d608d20`. Keep TalkBack navigation open for the final phone test because the emulator lacks TalkBack.
+
+- R4: `TestAndroidHistory` verified the first project, active branch, rename and fork. The test matched both the search field and the second project. The selector now checks for the Saved label. The second resume still needs verification. The runner stopped the emulator.
 
 - R2, R10: `TestReconnectDuringToolOutput` failed before disconnect. Pi 1.10.0 sends `content: []` before Bash produces output. The bridge now skips empty updates. The race test passed for partial output, read-only recovery and the complete result.
 - R1–R5: The disposable loopback `TestAndroidWorkflow` passed on Android 15. After approval, Compose started a parent and a child, opened the active child, stopped its reply, sent another prompt and returned to the parent. The system picker supplied a synthetic PNG to the provider. No PC input after approval.
