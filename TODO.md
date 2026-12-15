@@ -6,8 +6,9 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 **Current:** M4, base `d608d20`. R1–R6, R10 and R11 cover session workflows. Exclude extension parity, release checks and physical tests.
 M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
 
-**Next:** Get approval for a temporary local ADB tunnel to finish `TestAndroidHistory`. Then review M4 against `d608d20`. Keep TalkBack navigation open for the final phone test because the emulator lacks TalkBack.
+**Next:** Check the rename dialog failure and second project before the M4 review against `d608d20`. Ask before another tunnel. Keep TalkBack navigation open for the final phone test because the emulator lacks TalkBack.
 
+- R4: The owner approved the temporary local ADB tunnel for the `TestAndroidHistory` rerun. The approved rerun restored the first branch. Compose could not find the Session name field after Rename. The cause remains unknown. The runner removed the tunnel and stopped the emulator. The next test isolates project switching and checks the second Pi ID, directory and messages.
 - R4: `TestAndroidHistory` verified the first project, active branch, rename and fork. The test matched both the search field and the second project. The selector now checks for the Saved label. The second resume still needs verification. The runner stopped the emulator.
 
 - R2, R10: `TestReconnectDuringToolOutput` failed before disconnect. Pi 1.10.0 sends `content: []` before Bash produces output. The bridge now skips empty updates. The race test passed for partial output, read-only recovery and the complete result.
