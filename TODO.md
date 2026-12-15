@@ -3,10 +3,11 @@
 Read [the goal](GOAL.md), [requirements](README.md), [plan](PLAN.md), and [design](docs/design.md) after each context reset.
 Check Git status and recent commits before you continue. Keep one milestone active. Update this file with evidence and the next action.
 
-**Current:** M4, base `d608d20`. R1–R6, R10 and R11 cover session workflows. Exclude extension parity, release checks and physical tests.
-M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
+**Current:** M5, base `9b806b7`. R2, R3, R6–R8 and R11 cover command parity and native extensions. Exclude physical tests, release checks and R12.
 
-**Next:** Check the rename dialog failure and second project before the M4 review against `d608d20`. Keep TalkBack navigation open for the final phone test because the emulator lacks TalkBack.
+**Next:** Check project command discovery and reject unknown slash commands before model dispatch. Compare each action with [the laptop baseline](docs/parity.md).
+
+M4 passed the [session review](PLAN.md#m4-review-pass-for-emulator-session-workflows). The final `TestAndroidHistory` run verified both projects, the second Pi ID, directory, active branch and rename. The runner removed the tunnel and stopped the emulator. Keep TalkBack navigation open for M6.
 
 **Standing approval:** The owner approved routine local development and emulator checks through M6, including temporary local ADB tunnels and retries. Remove each tunnel and stop the emulator after tests. Ask separately for physical device access, other network changes, installations, licenses, publication or scope changes.
 
@@ -98,10 +99,10 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 ## M4: Session workflows (R1–R6, R10, R11)
 
-- [ ] Add project selection, search, history, resume, rename, fork, and switch.
-- [ ] Complete prompts, attachments, streaming, tool output, errors, steering, queues, and cancellation.
-- [ ] Start a subtask from the phone and control parent and child separately.
-- [ ] Test reconnect, accessibility, and long conversations. Record the review.
+- [x] Add project selection, search, history, resume, rename, fork, and switch.
+- [x] Complete prompts, attachments, streaming, tool output, errors, steering, queues, and cancellation.
+- [x] Start a subtask from the phone and control parent and child separately.
+- [x] Test reconnect, accessibility, and long conversations. Record the review.
 
 ## M5: Parity and extensions (R2, R3, R6–R8, R11)
 
