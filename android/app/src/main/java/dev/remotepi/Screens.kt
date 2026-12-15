@@ -140,14 +140,15 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
         }
         val question = state.dialog
         if (question?.remote == true && state.connected && state.control && state.ready) {
-            var input by remember(question.id, state.epoch) { mutableStateOf("") }
+            val editor = question.kind == "editor"
+            var input by remember(question.id, state.epoch) { mutableStateOf(if (editor) question.message else "") }
             fun answer(value: String?) = dispatch(Action.Answer(question.id, state.epoch, value))
             AlertDialog(
                 onDismissRequest = { answer(null) },
                 title = { Text(question.title) },
                 text = {
                     LazyColumn {
-                        if (question.message.isNotEmpty()) item { Text(question.message) }
+                        if (!editor && question.message.isNotEmpty()) item { Text(question.message) }
                         if (question.deadline > 0) item {
                             val time = java.text.DateFormat.getTimeInstance().format(java.util.Date(question.deadline))
                             Text("Answer before $time")
@@ -155,15 +156,15 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                         if (question.kind == "select") items(question.choices) { choice ->
                             TextButton(onClick = { answer(choice) }) { Text(choice) }
                         }
-                        if (question.kind == "input") item {
-                            OutlinedTextField(value = input, onValueChange = { input = it }, singleLine = true,
+                        if (editor || question.kind == "input") item {
+                            OutlinedTextField(value = input, onValueChange = { input = it }, singleLine = !editor, maxLines = if (editor) 8 else 1,
                                 label = { Text("Answer") })
                         }
                     }
                 },
                 confirmButton = {
                     if (question.kind == "confirm") TextButton(onClick = { answer("yes") }) { Text("Yes") }
-                    if (question.kind == "input") TextButton(onClick = { answer(input) }) { Text("Submit") }
+                    if (editor || question.kind == "input") TextButton(onClick = { answer(input) }) { Text("Submit") }
                 },
                 dismissButton = {
                     if (question.kind == "confirm") TextButton(onClick = { answer("no") }) { Text("No") }

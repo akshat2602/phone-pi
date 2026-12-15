@@ -5,7 +5,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M5, base `9b806b7`. R2, R3, R6–R8 and R11 cover command parity and native extensions. Exclude physical tests, release checks and R12.
 
-**Next:** Check native multiline editor requests and cancellation. Compare each action with [the laptop baseline](docs/parity.md).
+**Next:** Check extension notifications, status and widgets. Compare each action with [the laptop baseline](docs/parity.md).
 
 M4 passed the [session review](PLAN.md#m4-review-pass-for-emulator-session-workflows). The final `TestAndroidHistory` run verified both projects, the second Pi ID, directory, active branch and rename. The runner removed the tunnel and stopped the emulator. Keep TalkBack navigation open for M6.
 
@@ -108,7 +108,10 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 - R3, R6, R7: `TestOpenQuestionHandoff` and `TestRequests` passed under Go race detection. Pi 1.10.0 accepted PC and remote confirmations, selection, text and cancellation.
   A new observer saw the same question ID and deadline. Invalid choices, stale control, duplicate replies and late input failed.
-  The bridge uses the shared Pi UI context and abort signals, not terminal keys. Editors and custom dialogs still need the PC.
+  The bridge uses the shared Pi UI context and abort signals, not terminal keys. Custom dialogs still need the PC.
+- R3, R6: The extended `TestOpenQuestionHandoff` passed with Go race detection. Pi received multiline edits and cancellation. The PC took control and submitted the original text.
+  The first Android editor test lost its Compose screen before text replacement. Android recreated the test activity. The runner now checks for a stable display configuration.
+  Android 15 passed `editMultilineQuestion` on retry with synthetic state. The test verified initial text and line breaks after replacement. The runner stopped the emulator.
 - R3: Android 15 passed `answerAfterTakeover` with synthetic state. The runner stopped the emulator. The JVM test `onlyMatchingAcknowledgmentClearsDraft` passed.
   Live Android answers remain unverified. The bridge cancels a second simultaneous standard question.
 - R2, R6: `TestPhoneTree` and `TestPhoneFork` passed under Go race detection with Pi 1.10.0. Navigation restored the original branch after an alternate reply and kept the Pi ID.

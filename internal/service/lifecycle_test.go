@@ -237,7 +237,7 @@ func TestOpenQuestionHandoff(t *testing.T) {
 	ask := func(kind string) {
 		phone.send(wire.Request{Op: wire.Prompt, Session: id, Epoch: owner.Epoch, Text: "/question " + kind})
 		q = phone.wait("dialog").Dialog
-		if !q.Remote || q.Deadline == 0 {
+		if !q.Remote || (kind != "editor" && q.Deadline == 0) {
 			t.Fatal("missing deadline")
 		}
 	}
@@ -260,10 +260,32 @@ func TestOpenQuestionHandoff(t *testing.T) {
 	ask("input")
 	answer(wire.Answer, "Example")
 	check("Example")
+	ask("editor")
+	if q.Kind != "editor" || q.Message != "First\nSecond" {
+		t.Fatal("missing editor text")
+	}
+	answer(wire.Answer, "First\x00Third")
+	phone.wait("error")
+	answer(wire.Answer, "First\nThird")
+	check("Edited")
+	ask("editor")
+	answer(wire.CancelDialog, "")
+	check("Canceled")
+	ask("input")
+	answer(wire.Answer, "Before timeout")
+	check("Before timeout")
 	ask("timeout")
 	check("Canceled")
 	answer(wire.Answer, "late")
 	phone.wait("error")
+	ask("editor")
+	pc.send(wire.Request{Op: wire.Take, Session: id, Epoch: owner.Epoch})
+	local := pc.wait("control")
+	for !local.Control {
+		local = pc.wait("control")
+	}
+	pc.send(wire.Request{Op: wire.Keys, Session: id, Epoch: local.Epoch, Data: []byte("\r")})
+	check("Original")
 }
 
 func TestTrustPrompt(t *testing.T) {

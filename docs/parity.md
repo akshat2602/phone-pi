@@ -42,6 +42,18 @@ A command in a list is not proof that it works on Android. Android tests start a
 The service uses Pi extension events, not RPC. The model test used Pi 1.10.0 and a synthetic provider.
 It did not test provider credentials, global defaults or scoped model settings.
 
+## Extension dialogs
+
+| Request | Evidence from Pi 1.10.0 with a synthetic extension |
+| --- | --- |
+| Confirmation | `TestOpenQuestionHandoff` accepted a PC answer and a remote answer after takeover. |
+| Selection | The service rejected an unknown choice. A new observer saw the original ID and deadline. |
+| Input | Pi received text, cancellation and a timeout. The service rejected a late answer. |
+| Multiline editor | Pi received two lines and cancellation. After takeover, the PC submitted the original text. |
+| Custom terminal dialog | PC only. The phone cannot infer choices from terminal keys. |
+
+The tests did not cover simultaneous questions, transfer of unsent edits or the external editor shortcut.
+
 ## Installed resources
 
 The baseline uses `get_commands` in an offline, nonpersistent Pi process. It does not send prompts.

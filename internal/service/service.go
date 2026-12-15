@@ -328,6 +328,10 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 					if !slices.Contains(d.Choices, r.Text) {
 						return errors.New("unknown choice")
 					}
+				case "editor":
+					if strings.ContainsRune(r.Text, 0) {
+						return errors.New("invalid editor text")
+					}
 				case "input":
 					if strings.ContainsAny(r.Text, "\r\n\x00") {
 						return errors.New("enter one line")

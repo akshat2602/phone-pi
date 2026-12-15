@@ -241,6 +241,16 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Send("/check ")), actions) }
     }
 
+    @Test fun editMultilineQuestion() {
+        val actions = mutableListOf<Action>()
+        val question = Dialog("edit", "editor", "Edit", remote = true, message = "First\nSecond")
+        val ui = UiState(paired = true, connected = true, current = session, ready = true, control = true, dialog = question)
+        compose.setContent { Screens(ui) { actions.add(it) } }
+        compose.onNodeWithText("First\nSecond").performTextReplacement("First\nThird")
+        compose.onNodeWithText("Submit").performClick()
+        compose.runOnIdle { assertEquals(listOf(Action.Answer("edit", 0, "First\nThird")), actions) }
+    }
+
     @Test fun answerAfterTakeover() {
         val actions = mutableListOf<Action>()
         val question = Dialog("q", "select", "Pick", remote = true, choices = listOf("First", "Second"))

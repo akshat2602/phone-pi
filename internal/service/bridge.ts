@@ -3,7 +3,7 @@ import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
 import { getSupportedThinkingLevels } from "@earendil-works/pi-ai/compat";
 import { Type } from "@earendil-works/pi-ai";
-import type { ExtensionAPI, ExtensionContext, ExtensionUIDialogOptions } from "@earendil-works/pi-coding-agent";
+import { ExtensionEditorComponent, type ExtensionAPI, type ExtensionContext, type ExtensionUIDialogOptions } from "@earendil-works/pi-coding-agent";
 
 type Action = { op: "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
   | { op: "answer" | "cancelDialog"; ticket: string; piId: string; text: string }
@@ -254,6 +254,14 @@ export default function remote(pi: ExtensionAPI) {
       signal => select(title, choices, { ...opts, signal }), answer => answer);
     ui.input = (title, placeholder, opts) => ask("input", title, placeholder ?? "", [], opts,
       signal => input(title, placeholder, { ...opts, signal }), answer => answer);
+    // The standard editor has no abort signal. Use the same Pi component with a close callback.
+    ui.editor = (title, prefill) => ask("editor", title, prefill ?? "", [], undefined,
+      signal => ui.custom<string | undefined>((tui, _, keys, done) => {
+        signal.addEventListener("abort", () => done(undefined), { once: true });
+        const editor = pi.getSettings().externalEditor;
+        const command = typeof editor === "string" && editor.trim() ? editor : undefined;
+        return new ExtensionEditorComponent(tui, keys, title, prefill, done, () => done(undefined), undefined, command);
+      }), answer => answer);
   }
   pi.on("ui_prompt_start", event => {
     const dialog = question ?? { id: randomUUID(), kind: event.kind, title: event.title ?? "" };
