@@ -142,6 +142,27 @@ class ScreensTest {
         compose.onNodeWithText("Fork").assertDoesNotExist()
     }
 
+    @Test fun renameAfterSearchAndResume() {
+        val saved = session.copy(live = false, name = "", cwd = "/work/BranchA", piId = "original")
+        val live = saved.copy(id = "live", live = true, owner = "phone")
+        val ui = mutableStateOf(UiState(paired = true, connected = true, sessions = listOf(saved)))
+        compose.setContent {
+            Screens(ui.value) { action ->
+                assertEquals(Action.Open(saved), action)
+                ui.value = ui.value.applyFrame(Frame("snapshot", session = live, control = true, epoch = 1))
+            }
+        }
+        compose.onNodeWithText("Search sessions or projects").performTextReplacement("brancha")
+        compose.onNodeWithText("BranchA").performClick()
+        compose.runOnIdle {
+            ui.value = ui.value.applyFrame(Frame("snapshot", session = live, control = true, epoch = 1, ready = true))
+        }
+        compose.onNodeWithText("Rename").performClick()
+        compose.onNodeWithText("Session name").performTextReplacement("Renamed")
+        compose.runOnIdle { ui.value = ui.value.copy(control = false, epoch = 2) }
+        compose.onNodeWithText("Save").assertDoesNotExist()
+    }
+
     @Test fun renameNeedsControlAndAName() {
         val actions = mutableListOf<Action>()
         val ui = mutableStateOf(UiState(paired = true, connected = true, current = session, ready = true))

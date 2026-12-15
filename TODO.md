@@ -8,6 +8,8 @@ M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emul
 
 **Next:** Check the rename dialog failure and second project before the M4 review against `d608d20`. Ask before another tunnel. Keep TalkBack navigation open for the final phone test because the emulator lacks TalkBack.
 
+- R3, R4: The first `renameAfterSearchAndResume` run lost the Compose hierarchy before project selection. The test did not reach Rename. The runner now checks launcher focus before instrumentation and records activity changes without session data.
+  The Android 15 retry passed with synthetic snapshots. Rename accepted text after resume and closed on control loss. Android recreated the test activity during startup. This does not prove the cause of the live failure.
 - R4: The owner approved the temporary local ADB tunnel for the `TestAndroidHistory` rerun. The approved rerun restored the first branch. Compose could not find the Session name field after Rename. The cause remains unknown. The runner removed the tunnel and stopped the emulator. The next test isolates project switching and checks the second Pi ID, directory and messages.
 - R4: `TestAndroidHistory` verified the first project, active branch, rename and fork. The test matched both the search field and the second project. The selector now checks for the Saved label. The second resume still needs verification. The runner stopped the emulator.
 
