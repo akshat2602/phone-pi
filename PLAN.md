@@ -165,3 +165,32 @@ Android adds Compose, Material 3, lifecycle support, serialization and OkHttp. N
 
 **Decision:** M3 passes under the owner decision in `475d4fa`. Start M4.
 Keep physical phone and separate network checks open for the final proof of concept in M6.
+
+## M4 review: pass for emulator session workflows
+
+**Scope:** The review covered `d608d20..0fd877f`. Product changes end at `afc7034`. The last Compose test is in `19ed742`.
+
+**Evidence:** Linux ran Pi 1.10.0 with synthetic projects and a test provider. Android 15 ran on RemotePi35.
+The live tests used mutual TLS and a disposable loopback address check. They did not test Tailscale.
+
+- R1, R4: `TestAndroidHistory` passed under `go test -race -tags integration` with a local test overlay.
+  Android resumed two projects, matched the second Pi ID and directory, excluded the abandoned branch and renamed the second session.
+- R4: The first run verified the fork before an ambiguous search match. A later run missed the rename field.
+  The final test selected the saved row and waited for the dialog. The runner removed the tunnel and stopped the emulator.
+- R2, R3, R5: `TestAndroidWorkflow` passed without PC input after pairing. Android opened the active child, took control, canceled output and sent another prompt.
+  It returned to the original parent without control. The provider received the PNG from the system picker.
+- R2–R6, R10: Focused `go test -race -tags integration` checks in `internal/service` passed.
+  `TestChildLinks` rejected stale control. `TestReconnectDuringToolOutput` restored partial output without control and received the complete result.
+  `TestPhoneToolResults` covered success and failure. `TestBusyInput` verified Steer and Queue.
+- R2, R4, R6: Against the [laptop baseline](docs/parity.md), Rename kept the Pi ID and Fork retained selected history under a new ID.
+  See `TestPhoneRename`, `TestPhoneFork` and `TestImagePrompt`. One regular prompt accepts one PNG or JPEG up to 4 MiB and 16 megapixels.
+- R1, R3: Android instrumentation passed for 2,000 messages, 200% text, accessibility labels and dialog closure on control loss.
+  The emulator lacks TalkBack. Check spoken navigation on the final phone.
+
+**Coverage:** R5 passed for the emulator workflow. R11 passed source review. Only the Pi bridge uses TypeScript.
+R1–R4, R6 and R10 remain partial for release. M4 did not test R7 or repeat R8 and R9 security checks.
+
+**Drift:** No new dependencies, unrelated product changes or known regressions. The cause of the earlier dialog failure remains uncertain.
+Native extension questions, model controls and full command parity remain open for M5.
+
+**Decision:** M4 passes the parent and child exit check. Start M5. Keep physical and network checks in M6.
