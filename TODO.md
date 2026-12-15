@@ -6,7 +6,9 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 **Current:** M4, base `d608d20`. R1–R6, R10 and R11 cover session workflows. Exclude extension parity, release checks and physical tests.
 M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
 
-**Next:** Check the rename dialog failure and second project before the M4 review against `d608d20`. Ask before another tunnel. Keep TalkBack navigation open for the final phone test because the emulator lacks TalkBack.
+**Next:** Check the rename dialog failure and second project before the M4 review against `d608d20`. Keep TalkBack navigation open for the final phone test because the emulator lacks TalkBack.
+
+**Standing approval:** The owner approved routine local development and emulator checks through M6, including temporary local ADB tunnels and retries. Remove each tunnel and stop the emulator after tests. Ask separately for physical device access, other network changes, installations, licenses, publication or scope changes.
 
 - R3, R4: The first `renameAfterSearchAndResume` run lost the Compose hierarchy before project selection. The test did not reach Rename. The runner now checks launcher focus before instrumentation and records activity changes without session data.
   The Android 15 retry passed with synthetic snapshots. Rename accepted text after resume and closed on control loss. Android recreated the test activity during startup. This does not prove the cause of the live failure.
@@ -35,8 +37,6 @@ M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emul
 - R1, R2, R4, R5: The Android 15 Compose test `searchKeepsParentAndProjectActions` passed for name and path search, parent links and project selection. It checked UI actions with synthetic sessions, not service responses.
 
 The owner moved physical phone tests to the final proof of concept. Do not block implementation on phone access. Emulator results do not prove physical device or Tailscale behavior.
-
-The owner approved reasonable work for the full release, including a temporary local ADB tunnel for the emulator test. Remove the tunnel after the test. Keep physical device access, external network changes and publication separate.
 
 **Approved:** The owner approved local JDK 17, Gradle 8.11.1, and Android SDK 35 installation and accepted the Android SDK license. The owner also approved the local Android Emulator and Android 15 x86_64 image.
 
