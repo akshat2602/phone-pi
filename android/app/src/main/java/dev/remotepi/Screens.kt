@@ -66,6 +66,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
     val dark = isSystemInDarkTheme()
     val colors = remember(dark) { if (dark) darkColorScheme() else lightColorScheme() }
     var rename by remember(session?.id, session?.piId, state.epoch) { mutableStateOf(false) }
+    var showModels by remember(session?.id, session?.piId, state.epoch) { mutableStateOf(false) }
     val canManage = session?.live == true && state.connected && state.control && state.ready && !state.dialogOpen
     var showForget by remember { mutableStateOf(false) }
     BackHandler(enabled = session != null) { dispatch(Action.Back) }
@@ -93,6 +94,9 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                 actions = {
                     if (canManage) {
                         if (session?.busy == false) {
+                            if (state.options != null) {
+                                TextButton(onClick = { showModels = true }) { Text("Model") }
+                            }
                             TextButton(onClick = { dispatch(Action.ForkPoints) }) { Text("Fork") }
                         }
                         TextButton(onClick = { rename = true }) { Text("Rename") }
@@ -130,6 +134,31 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                     }
                 }
             }
+        }
+        val options = state.options
+        if (showModels && canManage && session?.busy == false && options != null) {
+            val dismiss = { showModels = false }
+            AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text("Model and thinking") },
+                text = {
+                    LazyColumn(Modifier.fillMaxWidth()) {
+                        item { Text("Thinking: ${options.thinking}") }
+                        items(options.levels) { level ->
+                            TextButton(enabled = level != options.thinking, onClick = { dispatch(Action.Thinking(level)) }) {
+                                Text(level)
+                            }
+                        }
+                        item { Text("Model: ${options.model}") }
+                        items(options.models) { model ->
+                            TextButton(enabled = model != options.model, onClick = { dispatch(Action.Model(model)) }) {
+                                Text(model)
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = dismiss) { Text("Close") } },
+            )
         }
         if (canManage && state.forkPoints != null) {
             val dismiss = { dispatch(Action.DismissFork) }

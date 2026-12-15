@@ -47,7 +47,7 @@ func providerHub(t *testing.T, respond func(http.ResponseWriter, *http.Request) 
 		fmt.Fprint(w, `data: {"choices":[{"index":0,"delta":{"content":"two"},"finish_reason":"stop"}]}`+"\n\ndata: [DONE]\n\n")
 	}))
 	t.Cleanup(server.Close)
-	models := fmt.Sprintf(`{"providers":{"fixture":{"apiKey":"fixture","api":"openai-completions","baseUrl":%q,"models":[{"id":"fake","input":["text","image"]}]}}}`, server.URL+"/v1")
+	models := fmt.Sprintf(`{"providers":{"fixture":{"apiKey":"fixture","api":"openai-completions","baseUrl":%q,"models":[{"id":"fake","input":["text","image"]},{"id":"reason","reasoning":true}]}}}`, server.URL+"/v1")
 	if err := os.WriteFile(filepath.Join(home, "models.json"), []byte(models), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -63,6 +63,53 @@ func providerHub(t *testing.T, respond func(http.ResponseWriter, *http.Request) 
 	}
 	t.Cleanup(h.Close)
 	return h, project, resume
+}
+
+func TestModelOptions(t *testing.T) {
+	body := make(chan []byte, 1)
+	h, project, resume := providerHub(t, func(_ http.ResponseWriter, r *http.Request) bool {
+		data, _ := io.ReadAll(r.Body)
+		body <- data
+		return false
+	})
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	s := phone.wait("snapshot")
+	if s.Options == nil || s.Options.Model != "fixture/fake" || !slices.Contains(s.Options.Models, "fixture/reason") {
+		t.Fatalf("initial: %+v", s.Options)
+	}
+	send := func(op wire.Op, text string) {
+		phone.send(wire.Request{Op: op, Text: text, Session: s.Session.ID, Epoch: s.Epoch})
+	}
+	send(wire.Model, "fixture/missing")
+	phone.wait("error")
+	send(wire.Model, "fixture/reason")
+	o := phone.wait("options").Options
+	if o.Model != "fixture/reason" || !slices.Contains(o.Levels, "high") {
+		t.Fatalf("model: %+v", o)
+	}
+	send(wire.Thinking, "invalid")
+	phone.wait("error")
+	send(wire.Thinking, "high")
+	for o.Thinking != "high" {
+		o = phone.wait("options").Options
+	}
+	observer := connect(t, h, false)
+	observer.send(wire.Request{Op: wire.Watch, Session: s.Session.ID})
+	snap := observer.wait("snapshot")
+	if snap.Control || snap.Options.Model != "fixture/reason" || snap.Options.Thinking != "high" {
+		t.Fatal("wrong observer options")
+	}
+	send(wire.Prompt, "test model")
+	phone.wait("delta")
+	if !bytes.Contains(<-body, []byte(`"model":"reason"`)) {
+		t.Fatal("wrong provider model")
+	}
+	send(wire.Model, "fixture/fake")
+	phone.wait("error")
+	resume <- struct{}{}
+	phone.wait("idle")
 }
 
 func TestProjectCommands(t *testing.T) {

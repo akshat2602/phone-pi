@@ -16,6 +16,14 @@ data class Session(
 )
 
 @Serializable
+data class ModelOptions(
+    val model: String,
+    val models: List<String>,
+    val thinking: String,
+    val levels: List<String>,
+)
+
+@Serializable
 data class Command(val name: String, val source: String)
 
 @Serializable
@@ -30,6 +38,7 @@ data class UiState(
     val pendingFingerprint: String? = null,
     val error: String? = null,
     val sessions: List<Session> = emptyList(),
+    val options: ModelOptions? = null,
     val commands: List<Command> = emptyList(),
     val related: List<Session> = emptyList(),
     val current: Session? = null,
@@ -59,6 +68,8 @@ sealed interface Action {
     data object ForkPoints : Action
     data object DismissFork : Action
     data class Fork(val entryId: String) : Action
+    data class Model(val name: String) : Action
+    data class Thinking(val level: String) : Action
     data class Rename(val name: String) : Action
     data class Steer(val text: String) : Action
     data class Queue(val text: String) : Action

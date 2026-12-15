@@ -198,6 +198,27 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Steer("Next"), Action.Queue("Next")), actions) }
     }
 
+    @Test fun modelOptionsCloseOnHandoff() {
+        val actions = mutableListOf<Action>()
+        val options = ModelOptions("pc/a", listOf("pc/a", "pc/b"), "low", listOf("low", "high"))
+        val ui = mutableStateOf(UiState(
+            paired = true, connected = true, current = session.copy(owner = "phone"),
+            control = true, ready = true, options = options,
+        ))
+        compose.setContent { Screens(ui.value) { actions.add(it) } }
+        compose.onNodeWithText("Model").performClick()
+        compose.onNodeWithText("pc/a").assertIsNotEnabled()
+        compose.onNodeWithText("pc/b").performClick()
+        compose.runOnIdle { ui.value = ui.value.copy(options = options.copy(model = "pc/b")) }
+        compose.onNodeWithText("pc/b").assertIsNotEnabled()
+        compose.onNodeWithText("high").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(Action.Model("pc/b"), Action.Thinking("high")), actions)
+            ui.value = ui.value.copy(control = false, epoch = 2)
+        }
+        compose.onNodeWithText("Model and thinking").assertDoesNotExist()
+    }
+
     @Test fun selectProjectCommandBeforeSend() {
         val actions = mutableListOf<Action>()
         val ui = mutableStateOf(UiState(

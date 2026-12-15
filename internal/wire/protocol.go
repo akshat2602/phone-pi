@@ -26,6 +26,8 @@ const (
 	Release    Op = "release"
 	Keys       Op = "keys"
 	Resize     Op = "resize"
+	Model      Op = "model"
+	Thinking   Op = "thinking"
 	ForkPoints Op = "forkPoints"
 	Fork       Op = "fork"
 	Rename     Op = "rename"
@@ -98,6 +100,10 @@ func (r Request) Validate(local bool) error {
 		if local && r.Cols > 0 && r.Cols <= 1000 && r.Rows > 0 && r.Rows <= 1000 {
 			return nil
 		}
+	case Model, Thinking:
+		if r.Text != "" && len(r.Text) <= 512 && strings.IndexFunc(r.Text, unicode.IsControl) < 0 {
+			return nil
+		}
 	case Rename:
 		if strings.TrimSpace(r.Text) != "" && utf8.RuneCountInString(r.Text) <= 120 && strings.IndexFunc(r.Text, unicode.IsControl) < 0 {
 			return nil
@@ -144,7 +150,15 @@ type Command struct {
 	Source string `json:"source"`
 }
 
+type Options struct {
+	Model    string   `json:"model"`
+	Models   []string `json:"models"`
+	Thinking string   `json:"thinking"`
+	Levels   []string `json:"levels"`
+}
+
 type Frame struct {
+	Options  *Options  `json:"options,omitempty"`
 	Commands []Command `json:"commands,omitempty"`
 	Type     string    `json:"type"`
 	ID       uint64    `json:"id,omitempty"`

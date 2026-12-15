@@ -1,10 +1,11 @@
 import { Socket } from "node:net";
 import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
+import { getSupportedThinkingLevels } from "@earendil-works/pi-ai/compat";
 import { Type } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-type Action = { op: "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
+type Action = { op: "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
   | { op: "result"; ticket: string; error?: string; text: string };
 
 type Message = { role: string; toolName?: string; isError?: boolean; content?: string | { type: string; text?: string; name?: string }[]; errorMessage?: string };
@@ -56,6 +57,24 @@ export default function remote(pi: ExtensionAPI) {
     });
   }
 
+  function modelName(model: { provider: string; id: string }) {
+    return model.provider + "/" + model.id;
+  }
+
+  function options(ctx: ExtensionContext) {
+    const model = ctx.model;
+    return {
+      model: model ? modelName(model) : "", models: ctx.modelRegistry.getAvailable().map(modelName),
+      thinking: pi.getThinkingLevel(), levels: model ? getSupportedThinkingLevels(model) : [],
+    };
+  }
+
+  function publishOptions(ctx: ExtensionContext) {
+    emit("options", { piId: ctx.sessionManager.getSessionId(), options: options(ctx) });
+  }
+  pi.on("model_select", (_, ctx) => publishOptions(ctx));
+  pi.on("thinking_level_select", (_, ctx) => publishOptions(ctx));
+
   function commands() {
     return pi.getCommands().filter(c => c.name !== "remote-fork" && !/\s/.test(c.name))
       .map(({ name, source }) => ({ name, source }));
@@ -64,7 +83,7 @@ export default function remote(pi: ExtensionAPI) {
   function snapshot(ctx: ExtensionContext) {
     const sessions = ctx.sessionManager;
     const messages = sessions.getBranch().flatMap(entry => entry.type === "message" ? [display(entry.message)] : []);
-    emit("ready", { commands: commands(), piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
+    emit("ready", { options: options(ctx), commands: commands(), piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
       name: sessions.getSessionName(), messages: messages.filter(m => m.text), busy: !ctx.isIdle() });
   }
 
@@ -115,6 +134,23 @@ export default function remote(pi: ExtensionAPI) {
             }
             pi.sendUserMessage("/remote-fork " + encodeURIComponent(action.text), { expandPromptTemplates: true });
             break;
+          case "model": {
+            const model = ctx.modelRegistry.getAvailable().find(m => modelName(m) === action.text);
+            if (!model || !ctx.isIdle()) {
+              emit("error", { text: "Model unavailable." });
+              break;
+            }
+            pi.setModel(model).then(ok => {
+              if (!ok) emit("error", { text: "Check model access on the PC." });
+            }).catch(() => emit("error", { text: "Cannot change model." }));
+            break;
+          }
+          case "thinking": {
+            const level = options(ctx).levels.find(l => l === action.text);
+            if (level && ctx.isIdle()) pi.setThinkingLevel(level);
+            else emit("error", { text: "Thinking level unavailable." });
+            break;
+          }
           case "rename": pi.setSessionName(action.text.trim()); break;
           case "prompt":
             if (action.text.trimStart().startsWith("/") && !commands().some(c => "/" + c.name === action.text.split(" ", 1)[0])) {

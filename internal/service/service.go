@@ -49,6 +49,7 @@ type session struct {
 	owner             *peer
 	viewers           map[*peer]bool
 	screen            []byte
+	options           *wire.Options
 	commands          []wire.Command
 	messages          []wire.Message
 	tools             []wire.Message
@@ -194,6 +195,7 @@ func (h *Hub) snapshot(s *session, p *peer, id uint64) {
 	if p.local {
 		f.Data = bytes.Clone(s.screen)
 	} else {
+		f.Options = s.options
 		f.Commands = s.commands
 		f.Sessions = h.related(s)
 		f.Messages = slices.Clone(s.messages)
@@ -316,9 +318,21 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			}
 			// A terminal selector can move independently. Do not infer the selected answer.
 			return errors.New("answer this question on the PC")
-		case wire.Prompt, wire.Steer, wire.Queue, wire.Abort, wire.Rename, wire.ForkPoints, wire.Fork, wire.Child:
+		case wire.Model, wire.Thinking, wire.Prompt, wire.Steer, wire.Queue, wire.Abort, wire.Rename, wire.ForkPoints, wire.Fork, wire.Child:
 			if !s.ready {
 				return errors.New("Pi is not ready")
+			}
+			if r.Op == wire.Model || r.Op == wire.Thinking {
+				if s.options == nil || s.info.Busy {
+					return errors.New("model controls unavailable")
+				}
+				values := s.options.Models
+				if r.Op == wire.Thinking {
+					values = s.options.Levels
+				}
+				if !slices.Contains(values, r.Text) {
+					return errors.New("unknown model or thinking level")
+				}
 			}
 			if (r.Op == wire.Fork || r.Op == wire.ForkPoints) && s.info.Busy {
 				return errors.New("Pi is busy. Wait for the reply.")

@@ -232,6 +232,8 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
                     send(Op.fork, text = action.entryId)
                 }
             }
+            is Action.Model -> send(Op.model, text = action.name)
+            is Action.Thinking -> send(Op.thinking, text = action.level)
             is Action.Rename -> send(Op.rename, text = action.name)
             is Action.Steer -> send(Op.steer, text = action.text)
             is Action.Queue -> send(Op.queue, text = action.text)

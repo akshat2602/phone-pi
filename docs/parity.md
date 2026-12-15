@@ -13,8 +13,8 @@ A command in a list is not proof that it works on Android. Android tests start a
 | Interrupt | `abort` | Untested |
 | Shell and cancel | `bash`, `abort_bash` | Untested |
 | /settings | No general settings dialog | Blocked in RPC |
-| /model | `get_available_models`, `set_model` | Untested |
-| /thinking | `set_thinking_level` | Untested |
+| /model | `get_available_models`, `set_model` | `TestModelOptions` verified the selected model in the provider request |
+| /thinking | `set_thinking_level` | `TestModelOptions` verified high in a new observer snapshot |
 | /scoped-models | No equivalent picker | Blocked in RPC |
 | /login | No provider login dialog | Blocked in RPC |
 | /logout | No provider logout command | Blocked in RPC |
@@ -38,6 +38,9 @@ A command in a list is not proof that it works on Android. Android tests start a
 | /hotkeys | No terminal keybinding screen | Blocked in RPC |
 | /changelog | No equivalent screen | Blocked in RPC |
 | /quit | Close child input for orderly shutdown | Untested |
+
+The service uses Pi extension events, not RPC. The model test used Pi 1.10.0 and a synthetic provider.
+It did not test provider credentials, global defaults or scoped model settings.
 
 ## Installed resources
 

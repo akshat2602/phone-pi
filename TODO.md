@@ -5,7 +5,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M5, base `9b806b7`. R2, R3, R6–R8 and R11 cover command parity and native extensions. Exclude physical tests, release checks and R12.
 
-**Next:** Add model selection and thinking levels. Compare each action with [the laptop baseline](docs/parity.md).
+**Next:** Check branch navigation against Pi session history. Compare each action with [the laptop baseline](docs/parity.md).
 
 M4 passed the [session review](PLAN.md#m4-review-pass-for-emulator-session-workflows). The final `TestAndroidHistory` run verified both projects, the second Pi ID, directory, active branch and rename. The runner removed the tunnel and stopped the emulator. Keep TalkBack navigation open for M6.
 
@@ -106,6 +106,9 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 ## M5: Parity and extensions (R2, R3, R6–R8, R11)
 
+- R2, R6: `TestModelOptions` passed with Pi 1.10.0 and Go race detection. The provider received the new model ID. A read-only observer saw the new model and high thinking level.
+  The service rejected unknown values and a model change during a reply. Android 15 passed `modelOptionsCloseOnHandoff` with synthetic state. The runner stopped the emulator.
+  The tests did not cover live Android model changes or scoped defaults.
 - R2, R6: `TestProjectCommands` timed out before Pi sent the ready snapshot. The retry with trust approval for the synthetic project alone passed under Go race detection.
   Pi listed an extension command, a template and a skill. The provider received both expansions. The service rejected unknown, malformed and internal fork commands.
   Production still needs PC approval for untrusted projects. The Android and service tests ran separately.
