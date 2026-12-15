@@ -48,15 +48,18 @@ data class UiState(
     val delta: String = "",
     val ready: Boolean = false,
     val epoch: Long = 0,
-    val dialogOpen: Boolean = false,
+    val dialog: Dialog? = null,
     val forkPoints: List<Message>? = null,
     val pendingPrompt: Long? = null,
     val image: Attachment? = null,
     val readingImage: Boolean = false,
     val draft: Pair<String, String>? = null,
-)
+) {
+    val dialogOpen get() = dialog != null
+}
 
 sealed interface Action {
+    data class Answer(val id: String, val epoch: Long, val text: String?) : Action
     data class Pair(val invitation: String) : Action
     data class Open(val session: Session) : Action
     data class Start(val cwd: String) : Action

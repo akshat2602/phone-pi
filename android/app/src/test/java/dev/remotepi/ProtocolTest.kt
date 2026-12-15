@@ -55,7 +55,7 @@ class ProtocolTest {
     @Test fun onlyMatchingAcknowledgmentClearsDraft() {
         val session = Session("a", cwd = "/p", live = true, busy = false)
         val sent = UiState(current = session, draft = session.id to "Hello", pendingPrompt = 7)
-        val blocked = sent.applyFrame(Frame("dialog", session = session))
+        val blocked = sent.applyFrame(Frame("dialog", session = session, dialog = Dialog("id", "confirm", "Confirm")))
             .applyFrame(Frame("error", id = 7, error = "blocked"))
         assertTrue(blocked.dialogOpen)
         assertEquals(sent.draft, blocked.draft)

@@ -130,10 +130,10 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
         }
     }
 
-    private fun send(op: Op, session: String = state.value.current?.id.orEmpty(), text: String = "", cwd: String = "") {
+    private fun send(op: Op, session: String = state.value.current?.id.orEmpty(), text: String = "", cwd: String = "", dialog: String = "") {
         if (!state.value.connected) return
         val request = RequestFrame(1, ++requestId, op, session, state.value.epoch, text, cwd,
-            image = state.value.image.takeIf { op == Op.prompt })
+            image = state.value.image.takeIf { op == Op.prompt }, dialog = dialog)
         if (op == Op.watch || op == Op.start || op == Op.resume) {
             if (opening != 0L) return
             opening = request.id
@@ -220,6 +220,12 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
                 val ui = state.value
                 if (ui.pendingPrompt == null && ui.current != null) {
                     updates.value = ui.copy(draft = ui.current.id to action.text)
+                }
+            }
+            is Action.Answer -> {
+                val ui = state.value
+                if (ui.control && ui.epoch == action.epoch && ui.dialog?.id == action.id) {
+                    send(if (action.text == null) Op.cancelDialog else Op.answer, text = action.text.orEmpty(), dialog = action.id)
                 }
             }
             is Action.Child -> send(Op.child, text = action.task)

@@ -3,9 +3,10 @@ import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
 import { getSupportedThinkingLevels } from "@earendil-works/pi-ai/compat";
 import { Type } from "@earendil-works/pi-ai";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, ExtensionUIDialogOptions } from "@earendil-works/pi-coding-agent";
 
 type Action = { op: "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
+  | { op: "answer" | "cancelDialog"; ticket: string; piId: string; text: string }
   | { op: "result"; ticket: string; error?: string; text: string };
 
 type Message = { role: string; toolName?: string; isError?: boolean; content?: string | { type: string; text?: string; name?: string }[]; errorMessage?: string };
@@ -112,6 +113,7 @@ export default function remote(pi: ExtensionAPI) {
       return { render: () => [], invalidate() {} };
     });
     ctx.ui.setWidget("remote-pi-redraw", undefined);
+    installDialogs(ctx);
     link.close = () => ctx.shutdown();
     link.receive = action => {
       try {
@@ -120,6 +122,12 @@ export default function remote(pi: ExtensionAPI) {
           return;
         }
         switch (action.op) {
+          case "answer":
+          case "cancelDialog":
+            if (!question || question.id !== action.ticket || !question.finish(action.op === "answer" ? action.text : undefined)) {
+              emit("error", { text: "Question unavailable." });
+            }
+            break;
           case "result": pending.get(action.ticket)?.(action); break;
           case "redraw": redraw(); break;
           case "abort": ctx.abort(); break;
@@ -211,8 +219,45 @@ export default function remote(pi: ExtensionAPI) {
     if (event.type === "text_delta") emit("delta", { text: event.delta });
   });
   pi.on("message_end", ({ message }) => { emit("message", { message: display(message) }); });
+  // Pi 1.10 shares one UI context. Its prompt events omit choices and deadlines.
+  type Question = { id: string; kind: string; title: string; message: string; choices: string[];
+    deadline: number; remote: boolean; finish: (answer?: string) => boolean };
+  let question: Question | undefined;
+  const installed = new WeakSet<object>();
+  function installDialogs(ctx: ExtensionContext) {
+    const ui = ctx.ui;
+    if (installed.has(ui)) return;
+    installed.add(ui);
+    const { confirm, select, input } = ui;
+    async function ask<T>(kind: string, title: string, message: string, choices: string[],
+      opts: ExtensionUIDialogOptions | undefined, local: (signal: AbortSignal) => Promise<T>,
+      decode: (answer?: string) => T): Promise<T> {
+      if (opts?.signal?.aborted || question) return decode();
+      const controller = new AbortController();
+      const signal = opts?.signal ? AbortSignal.any([opts.signal, controller.signal]) : controller.signal;
+      const deadline = opts?.timeout ? Date.now() + opts.timeout : 0;
+      let result: T | undefined;
+      question = { id: randomUUID(), kind, title, message, choices, deadline, remote: true, finish(answer) {
+        if (signal.aborted || (deadline && Date.now() >= deadline)) return false;
+        result = decode(answer);
+        controller.abort();
+        return true;
+      } };
+      try {
+        const value = await local(signal);
+        return controller.signal.aborted ? result as T : value;
+      } finally { question = undefined; }
+    }
+    ui.confirm = (title, message, opts) => ask("confirm", title, message, [], opts,
+      signal => confirm(title, message, { ...opts, signal }), answer => answer === "yes");
+    ui.select = (title, choices, opts) => ask("select", title, "", choices, opts,
+      signal => select(title, choices, { ...opts, signal }), answer => answer);
+    ui.input = (title, placeholder, opts) => ask("input", title, placeholder ?? "", [], opts,
+      signal => input(title, placeholder, { ...opts, signal }), answer => answer);
+  }
   pi.on("ui_prompt_start", event => {
-    emit("dialog", { dialog: { id: randomUUID(), kind: event.kind, title: event.title ?? "" } });
+    const dialog = question ?? { id: randomUUID(), kind: event.kind, title: event.title ?? "" };
+    emit("dialog", { dialog });
   });
   pi.on("ui_prompt_end", () => { emit("dismiss"); });
   pi.registerCommand("remote-tree", {

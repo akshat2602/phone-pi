@@ -241,11 +241,28 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Send("/check ")), actions) }
     }
 
+    @Test fun answerAfterTakeover() {
+        val actions = mutableListOf<Action>()
+        val question = Dialog("q", "select", "Pick", remote = true, choices = listOf("First", "Second"))
+        val ui = mutableStateOf(UiState(
+            paired = true, connected = true, current = session, ready = true, dialog = question,
+        ))
+        compose.setContent { Screens(ui.value) { actions.add(it) } }
+        compose.onNodeWithText("Second").assertDoesNotExist()
+        compose.runOnIdle { ui.value = ui.value.copy(control = true, epoch = 4) }
+        compose.onNodeWithText("Second").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(Action.Answer("q", 4, "Second")), actions)
+            ui.value = ui.value.copy(control = false, epoch = 5)
+        }
+        compose.onNodeWithText("Second").assertDoesNotExist()
+    }
+
     @Test fun ownerSendsOnePrompt() {
         val actions = mutableListOf<Action>()
         val ui = mutableStateOf(UiState(
             paired = true, connected = true, current = session.copy(owner = "phone"),
-            control = true, ready = true, dialogOpen = true,
+            control = true, ready = true, dialog = Dialog("id", "custom", "Test"),
         ))
         compose.setContent {
             Screens(ui.value) {
@@ -255,7 +272,7 @@ class ScreensTest {
         }
         compose.onNodeWithText("Message").performTextInput("Hello")
         compose.onNodeWithText("Send").assertIsNotEnabled()
-        compose.runOnIdle { ui.value = ui.value.copy(dialogOpen = false) }
+        compose.runOnIdle { ui.value = ui.value.copy(dialog = null) }
         compose.onNodeWithText("Send").performClick()
         compose.runOnIdle { assertEquals(listOf(Action.Send("Hello")), actions) }
     }

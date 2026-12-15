@@ -35,7 +35,7 @@ internal class Pc private constructor(val address: String, val certificate: Stri
 internal val protocol = Json { ignoreUnknownKeys = true }
 
 @Serializable
-internal enum class Op { list, watch, start, resume, take, release, model, thinking, rename, forkPoints, fork, navigate, child, prompt, steer, queue, abort }
+internal enum class Op { list, watch, start, resume, take, release, model, thinking, rename, forkPoints, fork, navigate, child, prompt, steer, queue, abort, answer, cancelDialog }
 
 @Serializable
 internal data class RequestFrame(
@@ -47,6 +47,7 @@ internal data class RequestFrame(
     val text: String = "",
     val cwd: String = "",
     val image: Attachment? = null,
+    val dialog: String = "",
 )
 
 @Serializable
@@ -68,7 +69,11 @@ internal data class Frame(
 )
 
 @Serializable
-internal data class Dialog(val id: String, val kind: String, val title: String)
+data class Dialog(
+    val id: String, val kind: String, val title: String,
+    val remote: Boolean = false, val message: String = "",
+    val choices: List<String> = emptyList(), val deadline: Long = 0,
+)
 
 internal fun UiState.applyFrame(frame: Frame): UiState {
     when (frame.type) {
@@ -79,7 +84,7 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
             options = frame.options, commands = frame.commands, related = frame.sessions,
             current = requireNotNull(frame.session), messages = frame.messages, tools = frame.tools, delta = frame.delta,
             epoch = frame.epoch, control = frame.control, ready = frame.ready,
-            error = null, dialogOpen = frame.dialog != null, forkPoints = null,
+            error = null, dialog = frame.dialog, forkPoints = null,
         )
         "ack" -> return if (frame.id == pendingPrompt) {
             copy(error = null, draft = null, image = null, pendingPrompt = null)
@@ -100,8 +105,8 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         "idle" -> next.copy(tools = emptyList())
         "delta" -> next.copy(delta = delta + frame.delta)
         "message" -> next.copy(messages = messages + frame.messages, delta = "")
-        "dialog" -> next.copy(dialogOpen = true)
-        "dismiss" -> next.copy(dialogOpen = false)
+        "dialog" -> next.copy(dialog = frame.dialog, forkPoints = null)
+        "dismiss" -> next.copy(dialog = null)
         "exit" -> next.copy(tools = emptyList(), ready = false, control = false, error = frame.error.ifBlank { null })
         "control" -> next.copy(error = null)
         else -> next

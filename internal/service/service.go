@@ -55,6 +55,7 @@ type session struct {
 	tools             []wire.Message
 	delta             strings.Builder
 	dialog            *wire.Dialog
+	answered          string
 }
 
 type peer struct {
@@ -312,12 +313,34 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			return s.proc.Resize(r.Cols, r.Rows)
 		case wire.Stop:
 			return s.proc.Stop()
-		case wire.Answer:
-			if s.dialog == nil || r.Dialog != s.dialog.ID || s.dialog.Kind != "confirm" {
+		case wire.Answer, wire.CancelDialog:
+			d := s.dialog
+			if d == nil || !d.Remote || r.Dialog != d.ID || s.answered == d.ID || (d.Deadline > 0 && time.Now().UnixMilli() >= d.Deadline) {
 				return errors.New("question not available")
 			}
-			// A terminal selector can move independently. Do not infer the selected answer.
-			return errors.New("answer this question on the PC")
+			if r.Op == wire.Answer {
+				switch d.Kind {
+				case "confirm":
+					if r.Text != "yes" && r.Text != "no" {
+						return errors.New("choose yes or no")
+					}
+				case "select":
+					if !slices.Contains(d.Choices, r.Text) {
+						return errors.New("unknown choice")
+					}
+				case "input":
+					if strings.ContainsAny(r.Text, "\r\n\x00") {
+						return errors.New("enter one line")
+					}
+				default:
+					return errors.New("answer this question on the PC")
+				}
+			}
+			if err := s.write(action{Op: string(r.Op), PiID: s.info.PiID, Ticket: d.ID, Text: r.Text}); err != nil {
+				return err
+			}
+			s.answered = d.ID
+			return nil
 		case wire.Model, wire.Thinking, wire.Prompt, wire.Steer, wire.Queue, wire.Abort, wire.Rename, wire.ForkPoints, wire.Fork, wire.Navigate, wire.Child:
 			if !s.ready {
 				return errors.New("Pi is not ready")

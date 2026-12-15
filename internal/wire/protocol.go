@@ -18,27 +18,28 @@ const MaxRequest = 8 << 20
 type Op string
 
 const (
-	List       Op = "list"
-	Start      Op = "start"
-	Resume     Op = "resume"
-	Watch      Op = "watch"
-	Take       Op = "take"
-	Release    Op = "release"
-	Keys       Op = "keys"
-	Resize     Op = "resize"
-	Model      Op = "model"
-	Thinking   Op = "thinking"
-	ForkPoints Op = "forkPoints"
-	Navigate   Op = "navigate"
-	Fork       Op = "fork"
-	Rename     Op = "rename"
-	Child      Op = "child"
-	Prompt     Op = "prompt"
-	Steer      Op = "steer"
-	Queue      Op = "queue"
-	Abort      Op = "abort"
-	Answer     Op = "answer"
-	Stop       Op = "stop"
+	List         Op = "list"
+	Start        Op = "start"
+	Resume       Op = "resume"
+	Watch        Op = "watch"
+	Take         Op = "take"
+	Release      Op = "release"
+	Keys         Op = "keys"
+	Resize       Op = "resize"
+	Model        Op = "model"
+	Thinking     Op = "thinking"
+	ForkPoints   Op = "forkPoints"
+	Navigate     Op = "navigate"
+	Fork         Op = "fork"
+	Rename       Op = "rename"
+	Child        Op = "child"
+	Prompt       Op = "prompt"
+	Steer        Op = "steer"
+	Queue        Op = "queue"
+	Abort        Op = "abort"
+	CancelDialog Op = "cancelDialog"
+	Answer       Op = "answer"
+	Stop         Op = "stop"
 )
 
 type Attachment struct {
@@ -114,7 +115,11 @@ func (r Request) Validate(local bool) error {
 			return nil
 		}
 	case Answer:
-		if r.Dialog != "" && (r.Text == "yes" || r.Text == "no") {
+		if r.Dialog != "" && len(r.Text) <= 64<<10 {
+			return nil
+		}
+	case CancelDialog:
+		if r.Dialog != "" && r.Text == "" {
 			return nil
 		}
 	}
@@ -141,9 +146,13 @@ type Message struct {
 }
 
 type Dialog struct {
-	ID    string `json:"id"`
-	Kind  string `json:"kind"`
-	Title string `json:"title"`
+	Remote   bool     `json:"remote"`
+	Message  string   `json:"message,omitempty"`
+	Choices  []string `json:"choices,omitempty"`
+	Deadline int64    `json:"deadline,omitempty"`
+	ID       string   `json:"id"`
+	Kind     string   `json:"kind"`
+	Title    string   `json:"title"`
 }
 
 // The stream starts with a snapshot. A dropped connection needs a new snapshot.

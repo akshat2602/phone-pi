@@ -214,6 +214,56 @@ func TestOpenQuestionHandoff(t *testing.T) {
 	if phone.wait("name").Session.Name != "Accepted" {
 		t.Fatal("wrong answer")
 	}
+	pc.send(wire.Request{Op: wire.Keys, Session: id, Epoch: back.Epoch, Data: []byte("/question\r")})
+	q := phone.wait("dialog").Dialog
+	if !q.Remote || q.Message != "Continue?" {
+		t.Fatal("missing remote confirmation")
+	}
+	phone.send(wire.Request{Op: wire.Take, Session: id, Epoch: back.Epoch})
+	owner := phone.wait("control")
+	answer := func(op wire.Op, text string) {
+		phone.send(wire.Request{Op: op, Session: id, Epoch: owner.Epoch, Dialog: q.ID, Text: text})
+	}
+	check := func(want string) {
+		phone.wait("dismiss")
+		if got := phone.wait("name").Session.Name; got != want {
+			t.Fatalf("got %q want %q", got, want)
+		}
+	}
+	answer(wire.Answer, "no")
+	check("Declined")
+	answer(wire.Answer, "yes")
+	phone.wait("error")
+	ask := func(kind string) {
+		phone.send(wire.Request{Op: wire.Prompt, Session: id, Epoch: owner.Epoch, Text: "/question " + kind})
+		q = phone.wait("dialog").Dialog
+		if !q.Remote || q.Deadline == 0 {
+			t.Fatal("missing deadline")
+		}
+	}
+	ask("select")
+	if len(q.Choices) != 2 {
+		t.Fatal("missing choices")
+	}
+	observer := connect(t, h, false)
+	observer.send(wire.Request{Op: wire.Watch, Session: id})
+	if d := observer.wait("snapshot").Dialog; d.ID != q.ID || d.Deadline != q.Deadline {
+		t.Fatal("changed pending question")
+	}
+	answer(wire.Answer, "Other")
+	phone.wait("error")
+	answer(wire.Answer, "Second")
+	check("Second")
+	ask("input")
+	answer(wire.CancelDialog, "")
+	check("Canceled")
+	ask("input")
+	answer(wire.Answer, "Example")
+	check("Example")
+	ask("timeout")
+	check("Canceled")
+	answer(wire.Answer, "late")
+	phone.wait("error")
 }
 
 func TestTrustPrompt(t *testing.T) {

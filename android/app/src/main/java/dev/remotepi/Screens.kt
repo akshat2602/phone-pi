@@ -117,7 +117,10 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                     } else {
                         ConnectionStatus(state.connected) { dispatch(Action.Retry) }
                         state.error?.takeIf { it.isNotBlank() }?.let { ErrorText(it) }
-                        if (state.dialogOpen) ErrorText("Answer the open question on the PC.")
+                        state.dialog?.let { question ->
+                            if (!question.remote) ErrorText("Use the PC for this ${question.kind} dialog.")
+                            else if (!state.control) Text("Pending question: ${question.title}")
+                        }
                         if (session == null) {
                             SessionList(state.sessions, state.connected, dispatch)
                         } else {
@@ -134,6 +137,39 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                     }
                 }
             }
+        }
+        val question = state.dialog
+        if (question?.remote == true && state.connected && state.control && state.ready) {
+            var input by remember(question.id, state.epoch) { mutableStateOf("") }
+            fun answer(value: String?) = dispatch(Action.Answer(question.id, state.epoch, value))
+            AlertDialog(
+                onDismissRequest = { answer(null) },
+                title = { Text(question.title) },
+                text = {
+                    LazyColumn {
+                        if (question.message.isNotEmpty()) item { Text(question.message) }
+                        if (question.deadline > 0) item {
+                            val time = java.text.DateFormat.getTimeInstance().format(java.util.Date(question.deadline))
+                            Text("Answer before $time")
+                        }
+                        if (question.kind == "select") items(question.choices) { choice ->
+                            TextButton(onClick = { answer(choice) }) { Text(choice) }
+                        }
+                        if (question.kind == "input") item {
+                            OutlinedTextField(value = input, onValueChange = { input = it }, singleLine = true,
+                                label = { Text("Answer") })
+                        }
+                    }
+                },
+                confirmButton = {
+                    if (question.kind == "confirm") TextButton(onClick = { answer("yes") }) { Text("Yes") }
+                    if (question.kind == "input") TextButton(onClick = { answer(input) }) { Text("Submit") }
+                },
+                dismissButton = {
+                    if (question.kind == "confirm") TextButton(onClick = { answer("no") }) { Text("No") }
+                    else TextButton(onClick = { answer(null) }) { Text("Cancel") }
+                },
+            )
         }
         val options = state.options
         if (showModels && canManage && session?.busy == false && options != null) {
