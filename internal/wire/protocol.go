@@ -29,6 +29,7 @@ const (
 	ForkPoints Op = "forkPoints"
 	Fork       Op = "fork"
 	Rename     Op = "rename"
+	Child      Op = "child"
 	Prompt     Op = "prompt"
 	Steer      Op = "steer"
 	Queue      Op = "queue"
@@ -101,7 +102,7 @@ func (r Request) Validate(local bool) error {
 		if strings.TrimSpace(r.Text) != "" && utf8.RuneCountInString(r.Text) <= 120 && strings.IndexFunc(r.Text, unicode.IsControl) < 0 {
 			return nil
 		}
-	case Prompt, Steer, Queue:
+	case Prompt, Steer, Queue, Child:
 		if strings.TrimSpace(r.Text) != "" {
 			return nil
 		}

@@ -6,7 +6,10 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 **Current:** M4, base `d608d20`. R1–R6, R10 and R11 cover session workflows. Exclude extension parity, release checks and physical tests.
 M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
 
-**Next:** Add a native subtask action and automatic child discovery. Test the Android image picker with a live session before the M4 review.
+**Next:** Test parent and child control with the live Android app and image picker. Check long conversations and accessibility before the M4 review.
+
+- R3–R5: `TestChildLinks` passed with real Pi and race detection. A new child appeared without a list request. The client stopped a live reply, returned to the parent without control and could not reuse the old lease.
+  `startSubtaskAndFollowLiveLinks` passed with synthetic Compose state. The test runner stopped the emulator after the test.
 
 - R2, R10: `TestPhoneToolResults` passed with race detection. Real Pi read a synthetic file and reported a missing file. The Android unit test restored two active tools and kept the final error after idle.
 

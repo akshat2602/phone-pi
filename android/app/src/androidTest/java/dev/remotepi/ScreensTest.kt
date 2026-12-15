@@ -45,6 +45,29 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Take), actions) }
     }
 
+    @Test fun startSubtaskAndFollowLiveLinks() {
+        val actions = mutableListOf<Action>()
+        val child = session.copy(id = "child", name = "Research", parent = session.id)
+        val ui = mutableStateOf(UiState(
+            paired = true, connected = true, current = session, control = true, ready = true,
+            draft = session.id to "Review the changes",
+        ))
+        compose.setContent { Screens(ui.value) { actions.add(it) } }
+        compose.onNodeWithText("Start subtask").performClick()
+        compose.runOnIdle {
+            ui.value = ui.value.applyFrame(Frame("related", session = session, control = true, sessions = listOf(child)))
+        }
+        compose.onNodeWithText("Child: Research").performClick()
+        compose.runOnIdle {
+            ui.value = ui.value.applyFrame(Frame("snapshot", session = child, sessions = listOf(session)))
+        }
+        compose.onNodeWithText("Start subtask").assertDoesNotExist()
+        compose.onNodeWithText("Parent: Demo").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(Action.Child("Review the changes"), Action.Open(child), Action.Open(session)), actions)
+        }
+    }
+
     @Test fun forkSelectsTheEntryAndClosesOnHandoff() {
         val actions = mutableListOf<Action>()
         val ui = mutableStateOf(UiState(paired = true, connected = true, current = session, ready = true, control = true))

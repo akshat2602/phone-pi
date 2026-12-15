@@ -138,10 +138,11 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
             if (opening != 0L) return
             opening = request.id
         }
-        if (op == Op.prompt || op == Op.steer || op == Op.queue) {
+        if (op == Op.prompt || op == Op.steer || op == Op.queue || op == Op.child) {
             val ui = state.value
             if (!ui.ready || !ui.control || ui.dialogOpen || ui.pendingPrompt != null) return
-            if (text.isBlank() || ui.current?.busy != (op != Op.prompt) || ui.readingImage) return
+            if (text.isBlank() || ui.readingImage) return
+            if (op != Op.child && ui.current?.busy != (op != Op.prompt)) return
             if (ui.image != null && op != Op.prompt) return
             updates.value = ui.copy(pendingPrompt = request.id)
         }
@@ -221,6 +222,7 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
                     updates.value = ui.copy(draft = ui.current.id to action.text)
                 }
             }
+            is Action.Child -> send(Op.child, text = action.task)
             is Action.Send -> send(Op.prompt, text = action.text)
             Action.ForkPoints -> send(Op.forkPoints)
             Action.DismissFork -> updates.value = state.value.copy(forkPoints = null)

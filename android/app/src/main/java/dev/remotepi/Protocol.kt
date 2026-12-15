@@ -35,7 +35,7 @@ internal class Pc private constructor(val address: String, val certificate: Stri
 internal val protocol = Json { ignoreUnknownKeys = true }
 
 @Serializable
-internal enum class Op { list, watch, start, resume, take, release, rename, forkPoints, fork, prompt, steer, queue, abort }
+internal enum class Op { list, watch, start, resume, take, release, rename, forkPoints, fork, child, prompt, steer, queue, abort }
 
 @Serializable
 internal data class RequestFrame(
@@ -74,6 +74,7 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         "error" -> return copy(error = frame.error, pendingPrompt = pendingPrompt?.takeUnless { it == frame.id })
         "snapshot" -> return copy(
             image = image?.takeIf { current?.id == frame.session?.id && current?.piId == frame.session?.piId },
+            related = frame.sessions,
             current = requireNotNull(frame.session), messages = frame.messages, tools = frame.tools, delta = frame.delta,
             epoch = frame.epoch, control = frame.control, ready = frame.ready,
             error = null, dialogOpen = frame.dialog != null, forkPoints = null,
@@ -91,6 +92,7 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
     )
     return when (frame.type) {
         "forkPoints" -> if (frame.control && !session.busy) next.copy(forkPoints = frame.messages) else next
+        "related" -> next.copy(related = frame.sessions)
         "tools" -> next.copy(tools = frame.tools)
         "idle" -> next.copy(tools = emptyList())
         "delta" -> next.copy(delta = delta + frame.delta)

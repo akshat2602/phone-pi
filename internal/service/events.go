@@ -91,6 +91,7 @@ func (h *Hub) run(s *session) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	delete(h.live, s.info.ID)
+	h.notifyFamily(s)
 	s.info.Live = false
 	s.grant(nil)
 	for p := range s.viewers {
@@ -128,7 +129,7 @@ func (h *Hub) event(s *session, e event) {
 			if p.local {
 				p.send(s.frame(p, "control"))
 			} else {
-				s.snapshot(p, 0)
+				h.snapshot(s, p, 0)
 			}
 		}
 		if s.task != "" {
@@ -172,6 +173,7 @@ func (h *Hub) event(s *session, e event) {
 		return
 	case "name":
 		s.info.Name = e.Name
+		h.notifyFamily(s)
 	case "busy":
 		s.info.Busy = true
 	case "idle":

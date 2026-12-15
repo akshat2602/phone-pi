@@ -64,6 +64,39 @@ func providerHub(t *testing.T, respond func(http.ResponseWriter, *http.Request) 
 	return h, project, resume
 }
 
+func TestChildLinks(t *testing.T) {
+	h, project, _ := fixtureHub(t)
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	parent := phone.wait("snapshot")
+	phone.send(wire.Request{Op: wire.Child, Session: parent.Session.ID, Epoch: parent.Epoch, Text: "separate"})
+	links := phone.wait("related")
+	if len(links.Sessions) != 1 || links.Sessions[0].Parent != parent.Session.ID || !links.Control {
+		t.Fatal("child did not appear in the parent")
+	}
+	child := links.Sessions[0]
+	phone.send(wire.Request{Op: wire.Watch, Session: child.ID})
+	snap := phone.wait("snapshot")
+	if snap.Control || len(snap.Sessions) != 1 || snap.Sessions[0].ID != parent.Session.ID {
+		t.Fatal("wrong parent or automatic takeover")
+	}
+	if snap.Delta == "" {
+		phone.wait("delta")
+	}
+	phone.send(wire.Request{Op: wire.Take, Session: child.ID, Epoch: snap.Epoch})
+	owner := phone.wait("control")
+	phone.send(wire.Request{Op: wire.Abort, Session: child.ID, Epoch: owner.Epoch})
+	phone.wait("idle")
+	phone.send(wire.Request{Op: wire.Watch, Session: parent.Session.ID})
+	back := phone.wait("snapshot")
+	if back.Control || back.Session.PiID != parent.Session.PiID || len(back.Sessions) != 1 || back.Sessions[0].ID != child.ID {
+		t.Fatal("parent did not retain the child link")
+	}
+	phone.send(wire.Request{Op: wire.Child, Session: parent.Session.ID, Epoch: parent.Epoch, Text: "stale"})
+	phone.wait("error")
+}
+
 func TestPhoneToolResults(t *testing.T) {
 	var calls atomic.Int32
 	h, project, resume := providerHub(t, func(w http.ResponseWriter, _ *http.Request) bool {

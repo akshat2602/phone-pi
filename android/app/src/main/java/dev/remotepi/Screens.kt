@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -413,6 +414,17 @@ private fun Transcript(
         if (uri != null) dispatch(Action.Attach(uri))
     }
     Column(Modifier.fillMaxSize()) {
+        if (state.related.isNotEmpty()) {
+            LazyRow(Modifier.fillMaxWidth()) {
+                items(state.related, key = { it.id }) { other ->
+                    val label = if (other.id == session.parent) "Parent" else "Child"
+                    TextButton(
+                        enabled = state.connected && state.pendingPrompt == null && !state.readingImage,
+                        onClick = { dispatch(Action.Open(other)) },
+                    ) { Text("$label: ${other.name.ifBlank { other.id.take(8) }}") }
+                }
+            }
+        }
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
             reverseLayout = true,
@@ -486,8 +498,13 @@ private fun Transcript(
                         enabled = state.pendingPrompt == null,
                         onClick = { dispatch(Action.RemoveImage) },
                     ) { Text("Remove image · ${state.image.mimeType}") }
-                    canEdit && !session.busy -> TextButton(onClick = { picker.launch("image/*") }) {
-                        Text("Attach image")
+                    canEdit -> Row {
+                        if (!session.busy) {
+                            TextButton(onClick = { picker.launch("image/*") }) { Text("Attach image") }
+                        }
+                        TextButton(enabled = canSubmit, onClick = { dispatch(Action.Child(draft)) }) {
+                            Text("Start subtask")
+                        }
                     }
                 }
                 if (canWrite && session.busy) {

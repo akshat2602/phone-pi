@@ -163,12 +163,37 @@ func (s *session) frame(p *peer, kind string) wire.Frame {
 	return wire.Frame{Type: kind, Session: &info, Epoch: s.epoch, Control: s.owner == p, Ready: s.ready && !s.switching}
 }
 
-func (s *session) snapshot(p *peer, id uint64) {
+func (h *Hub) related(s *session) []wire.Session {
+	var links []wire.Session
+	for _, other := range h.live {
+		if other.info.Parent == s.info.ID || other.info.ID == s.info.Parent {
+			links = append(links, other.info)
+		}
+	}
+	slices.SortFunc(links, func(a, b wire.Session) int { return strings.Compare(a.ID, b.ID) })
+	return links
+}
+
+func (h *Hub) notifyFamily(s *session) {
+	for _, info := range h.related(s) {
+		other := h.live[info.ID]
+		for p := range other.viewers {
+			if !p.local {
+				frame := other.frame(p, "related")
+				frame.Sessions = h.related(other)
+				p.send(frame)
+			}
+		}
+	}
+}
+
+func (h *Hub) snapshot(s *session, p *peer, id uint64) {
 	f := s.frame(p, "snapshot")
 	f.ID = id
 	if p.local {
 		f.Data = bytes.Clone(s.screen)
 	} else {
+		f.Sessions = h.related(s)
 		f.Messages = slices.Clone(s.messages)
 		f.Tools = s.tools
 		f.Delta = s.delta.String()
@@ -257,7 +282,7 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 		}
 		p.watching = s
 		s.viewers[p] = true
-		s.snapshot(p, r.ID)
+		h.snapshot(s, p, r.ID)
 		return nil
 	}
 	s := p.watching
@@ -289,7 +314,7 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			}
 			// A terminal selector can move independently. Do not infer the selected answer.
 			return errors.New("answer this question on the PC")
-		case wire.Prompt, wire.Steer, wire.Queue, wire.Abort, wire.Rename, wire.ForkPoints, wire.Fork:
+		case wire.Prompt, wire.Steer, wire.Queue, wire.Abort, wire.Rename, wire.ForkPoints, wire.Fork, wire.Child:
 			if !s.ready {
 				return errors.New("Pi is not ready")
 			}
@@ -301,6 +326,10 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			}
 			if s.dialog != nil && r.Op != wire.Abort {
 				return errors.New("answer the open question first")
+			}
+			if r.Op == wire.Child {
+				_, err := h.launch(history.Saved{CWD: s.info.CWD}, s.info.ID, r.Text)
+				return err
 			}
 			return s.write(action{Op: string(r.Op), PiID: s.info.PiID, Text: r.Text, Image: r.Image})
 		}
@@ -344,6 +373,9 @@ func (h *Hub) launch(item history.Saved, parent, task string) (*session, error) 
 	}
 	s := &session{proc: proc, path: item.Path, task: task, viewers: make(map[*peer]bool), info: wire.Session{ID: rand.Text(), PiID: item.ID, Parent: parent, CWD: item.CWD, Name: item.Name, Updated: time.Now().UnixMilli(), Live: true}}
 	h.live[s.info.ID] = s
+	if parent != "" {
+		h.notifyFamily(s)
+	}
 	h.children.Add(1)
 	go h.run(s)
 	return s, nil

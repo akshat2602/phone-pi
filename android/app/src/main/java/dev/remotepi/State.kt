@@ -27,6 +27,7 @@ data class UiState(
     val pendingFingerprint: String? = null,
     val error: String? = null,
     val sessions: List<Session> = emptyList(),
+    val related: List<Session> = emptyList(),
     val current: Session? = null,
     val control: Boolean = false,
     val messages: List<Message> = emptyList(),
@@ -49,6 +50,7 @@ sealed interface Action {
     data class Attach(val uri: Uri) : Action
     data object RemoveImage : Action
     data class Edit(val text: String) : Action
+    data class Child(val task: String) : Action
     data class Send(val text: String) : Action
     data object ForkPoints : Action
     data object DismissFork : Action
