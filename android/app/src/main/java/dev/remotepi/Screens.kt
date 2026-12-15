@@ -489,6 +489,26 @@ private fun Transcript(
         if (uri != null) dispatch(Action.Attach(uri))
     }
     Column(Modifier.fillMaxSize()) {
+        if (state.panels.isNotEmpty()) {
+            var expanded by remember(session.piId) { mutableStateOf(false) }
+            val first = state.panels.first()
+            TextButton(onClick = { expanded = true }) {
+                Text("Extensions (${state.panels.size}) · ${first.role}: ${first.text}", maxLines = 1,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            if (expanded) {
+                AlertDialog(
+                    onDismissRequest = { expanded = false },
+                    title = { Text("Extension updates") },
+                    text = {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(state.panels) { panel -> TranscriptMessage(panel.role, panel.text) }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { expanded = false }) { Text("Close") } },
+                )
+            }
+        }
         if (state.related.isNotEmpty()) {
             LazyRow(Modifier.fillMaxWidth()) {
                 items(state.related, key = { it.id }) { other ->
@@ -625,6 +645,11 @@ private fun TranscriptMessage(role: String, text: String, replyStatus: String? =
                         "tool" -> "Tool · $replyStatus"
                         "toolError" -> "Tool failed"
                         "toolResult" -> "Tool result"
+                        "warning" -> "Warning"
+                        "error" -> "Error"
+                        "info" -> "Notice"
+                        "status" -> "Status"
+                        "widget" -> "Widget"
                         else -> "Session update"
                     },
                     style = MaterialTheme.typography.labelLarge,

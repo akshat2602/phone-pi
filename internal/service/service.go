@@ -53,6 +53,7 @@ type session struct {
 	commands          []wire.Command
 	messages          []wire.Message
 	tools             []wire.Message
+	panels            []wire.Message
 	delta             strings.Builder
 	dialog            *wire.Dialog
 	answered          string
@@ -201,6 +202,7 @@ func (h *Hub) snapshot(s *session, p *peer, id uint64) {
 		f.Sessions = h.related(s)
 		f.Messages = slices.Clone(s.messages)
 		f.Tools = s.tools
+		f.Panels = s.panels
 		f.Delta = s.delta.String()
 		f.Dialog = s.dialog
 	}

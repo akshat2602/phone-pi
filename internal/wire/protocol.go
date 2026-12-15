@@ -182,6 +182,7 @@ type Frame struct {
 	Data     []byte    `json:"data,omitempty"`
 	Messages []Message `json:"messages,omitempty"`
 	Tools    []Message `json:"tools,omitempty"`
+	Panels   []Message `json:"panels,omitempty"`
 	Delta    string    `json:"delta,omitempty"`
 	Dialog   *Dialog   `json:"dialog,omitempty"`
 }

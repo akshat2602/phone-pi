@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from "node:util";
 import { Socket } from "node:net";
 import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
@@ -84,7 +85,7 @@ export default function remote(pi: ExtensionAPI) {
   function snapshot(ctx: ExtensionContext, branchChanged = false) {
     const sessions = ctx.sessionManager;
     const messages = sessions.getBranch().flatMap(entry => entry.type === "message" ? [display(entry.message)] : []);
-    emit("ready", { branchChanged, options: options(ctx), commands: commands(), piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
+    emit("ready", { panels: panels(), branchChanged, options: options(ctx), commands: commands(), piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
       name: sessions.getSessionName(), messages: messages.filter(m => m.text), busy: !ctx.isIdle() });
   }
 
@@ -106,6 +107,8 @@ export default function remote(pi: ExtensionAPI) {
   });
   pi.on("session_start", (_, ctx) => {
     switching = false;
+    widgets.clear();
+    notices.length = 0;
     // A fresh laptop needs a complete frame, not an arbitrary suffix of terminal output.
     let redraw = () => {};
     ctx.ui.setWidget("remote-pi-redraw", tui => {
@@ -113,7 +116,7 @@ export default function remote(pi: ExtensionAPI) {
       return { render: () => [], invalidate() {} };
     });
     ctx.ui.setWidget("remote-pi-redraw", undefined);
-    installDialogs(ctx);
+    installUI(ctx);
     link.close = () => ctx.shutdown();
     link.receive = action => {
       try {
@@ -224,11 +227,43 @@ export default function remote(pi: ExtensionAPI) {
     deadline: number; remote: boolean; finish: (answer?: string) => boolean };
   let question: Question | undefined;
   const installed = new WeakSet<object>();
-  function installDialogs(ctx: ExtensionContext) {
+  type Panel = { role: string; text: string };
+  const widgets = new Map<string, Panel>();
+  const notices: Panel[] = [];
+  const panels = () => [...notices, ...widgets.values()];
+  function installUI(ctx: ExtensionContext) {
     const ui = ctx.ui;
     if (installed.has(ui)) return;
     installed.add(ui);
-    const { confirm, select, input } = ui;
+    const { confirm, select, input, notify, setStatus, setWidget } = ui;
+    const publish = () => emit("panels", { piId: ctx.sessionManager.getSessionId(), panels: panels() });
+    const plain = (text: string) => stripVTControlCharacters(text).slice(0, 4096);
+    function update(role: string, key: string, text?: string) {
+      const id = role + ":" + key;
+      widgets.delete(id);
+      if (text) widgets.set(id, { role, text: plain(text) });
+      if (widgets.size > 32) widgets.delete(widgets.keys().next().value!);
+      publish();
+    }
+    ui.notify = (message, type) => {
+      notify(message, type);
+      notices.unshift({ role: type ?? "info", text: plain(message) });
+      notices.length = Math.min(notices.length, 5);
+      publish();
+    };
+    ui.setStatus = (key, text) => {
+      setStatus(key, text);
+      update("status", key, text);
+    };
+    ui.setWidget = (key, content, options) => {
+      if (typeof content === "function") {
+        setWidget(key, content, options);
+        update("widget", key, "Use the PC for the terminal widget: " + key);
+      } else {
+        setWidget(key, content, options);
+        update("widget", key, content?.join("\n"));
+      }
+    };
     async function ask<T>(kind: string, title: string, message: string, choices: string[],
       opts: ExtensionUIDialogOptions | undefined, local: (signal: AbortSignal) => Promise<T>,
       decode: (answer?: string) => T): Promise<T> {

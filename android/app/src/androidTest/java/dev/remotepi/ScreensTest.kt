@@ -241,6 +241,18 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Send("/check ")), actions) }
     }
 
+    @Test fun extensionUpdatesInReadOnlyMode() {
+        val ui = mutableStateOf(UiState(paired = true, connected = true, current = session, ready = true))
+        val panels = listOf(Message("warning", "Check output"), Message("status", "Ready"), Message("widget", "One\nTwo"))
+        compose.setContent { Screens(ui.value) { error("Unexpected action") } }
+        compose.runOnIdle { ui.value = ui.value.applyFrame(Frame("panels", session = session, panels = panels)) }
+        compose.onNodeWithText("Extensions (3) · warning: Check output").performClick()
+        compose.onNodeWithText("Ready").assertIsDisplayed()
+        compose.onNodeWithText("One\nTwo").assertIsDisplayed()
+        compose.runOnIdle { ui.value = ui.value.applyFrame(Frame("panels", session = session)) }
+        compose.onNodeWithText("Extension updates").assertDoesNotExist()
+    }
+
     @Test fun editMultilineQuestion() {
         val actions = mutableListOf<Action>()
         val question = Dialog("edit", "editor", "Edit", remote = true, message = "First\nSecond")

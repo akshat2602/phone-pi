@@ -54,6 +54,14 @@ It did not test provider credentials, global defaults or scoped model settings.
 
 The tests did not cover simultaneous questions, transfer of unsent edits or the external editor shortcut.
 
+## Extension updates
+
+`TestExtensionPanels` verified a warning, status replacement, a multiline widget and removal with Pi 1.10.0.
+A new observer received the same entries. The bridge removed terminal colors and sent a PC-only label for a custom clock component.
+
+The bridge keeps five notices and 32 status or widget entries per session. Each entry holds up to 4,096 UTF-16 units.
+The bridge observes calls after it installs the UI handlers. The test did not cover earlier startup calls.
+
 ## Installed resources
 
 The baseline uses `get_commands` in an offline, nonpersistent Pi process. It does not send prompts.

@@ -16,6 +16,7 @@ import (
 )
 
 type event struct {
+	Panels                                    []wire.Message
 	Type, PiID, Path, CWD, Name, Text, Ticket string
 	Busy, BranchChanged                       bool
 	Options                                   *wire.Options
@@ -123,6 +124,7 @@ func (h *Hub) event(s *session, e event) {
 		}
 		s.ready, s.path, s.claim = true, e.Path, ""
 		s.screen = nil
+		s.panels = e.Panels
 		s.options = e.Options
 		s.commands = e.Commands
 		s.messages = e.Messages
@@ -175,6 +177,11 @@ func (h *Hub) event(s *session, e event) {
 			s.owner.send(frame)
 		}
 		return
+	case "panels":
+		if !s.ready || s.switching || e.PiID != s.info.PiID {
+			return
+		}
+		s.panels, f.Panels = e.Panels, e.Panels
 	case "options":
 		if !s.ready || s.switching || e.PiID != s.info.PiID {
 			return
@@ -218,6 +225,7 @@ func (h *Hub) event(s *session, e event) {
 			continue
 		}
 		frame := s.frame(p, f.Type)
+		frame.Panels = f.Panels
 		frame.Options = f.Options
 		frame.Tools = f.Tools
 		frame.Messages, frame.Delta, frame.Dialog, frame.Error = f.Messages, f.Delta, f.Dialog, f.Error

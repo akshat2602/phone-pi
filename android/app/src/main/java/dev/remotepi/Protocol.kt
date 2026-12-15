@@ -63,6 +63,7 @@ internal data class Frame(
     val messages: List<Message> = emptyList(),
     val options: ModelOptions? = null,
     val commands: List<Command> = emptyList(),
+    val panels: List<Message> = emptyList(),
     val tools: List<Message> = emptyList(),
     val delta: String = "",
     val dialog: Dialog? = null,
@@ -81,7 +82,7 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         "error" -> return copy(error = frame.error, pendingPrompt = pendingPrompt?.takeUnless { it == frame.id })
         "snapshot" -> return copy(
             image = image?.takeIf { current?.id == frame.session?.id && current?.piId == frame.session?.piId },
-            options = frame.options, commands = frame.commands, related = frame.sessions,
+            panels = frame.panels, options = frame.options, commands = frame.commands, related = frame.sessions,
             current = requireNotNull(frame.session), messages = frame.messages, tools = frame.tools, delta = frame.delta,
             epoch = frame.epoch, control = frame.control, ready = frame.ready,
             error = null, dialog = frame.dialog, forkPoints = null,
@@ -101,13 +102,14 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         "forkPoints" -> if (frame.control && !session.busy) next.copy(forkPoints = frame.messages) else next
         "options" -> next.copy(options = frame.options)
         "related" -> next.copy(related = frame.sessions)
+        "panels" -> next.copy(panels = frame.panels)
         "tools" -> next.copy(tools = frame.tools)
         "idle" -> next.copy(tools = emptyList())
         "delta" -> next.copy(delta = delta + frame.delta)
         "message" -> next.copy(messages = messages + frame.messages, delta = "")
         "dialog" -> next.copy(dialog = frame.dialog, forkPoints = null)
         "dismiss" -> next.copy(dialog = null)
-        "exit" -> next.copy(tools = emptyList(), ready = false, control = false, error = frame.error.ifBlank { null })
+        "exit" -> next.copy(panels = emptyList(), tools = emptyList(), ready = false, control = false, error = frame.error.ifBlank { null })
         "control" -> next.copy(error = null)
         else -> next
     }

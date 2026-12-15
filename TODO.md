@@ -5,7 +5,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M5, base `9b806b7`. R2, R3, R6–R8 and R11 cover command parity and native extensions. Exclude physical tests, release checks and R12.
 
-**Next:** Check extension notifications, status and widgets. Compare each action with [the laptop baseline](docs/parity.md).
+**Next:** Bind native buttons to registered PC extension commands. Reject malformed definitions and unknown actions. Compare each action with [the laptop baseline](docs/parity.md).
 
 M4 passed the [session review](PLAN.md#m4-review-pass-for-emulator-session-workflows). The final `TestAndroidHistory` run verified both projects, the second Pi ID, directory, active branch and rename. The runner removed the tunnel and stopped the emulator. Keep TalkBack navigation open for M6.
 
@@ -106,6 +106,9 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 ## M5: Parity and extensions (R2, R3, R6–R8, R11)
 
+- R6, R7: `TestExtensionPanels` passed under Go race detection. A synthetic extension sent a warning, status changes, a text widget and a custom terminal component.
+  A new observer received the current entries and saw removal. The clock component stayed on the PC.
+  Android 15 passed `extensionUpdatesInReadOnlyMode` with synthetic state. The runner stopped the emulator. Early startup updates and live Android delivery remain unverified.
 - R3, R6, R7: `TestOpenQuestionHandoff` and `TestRequests` passed under Go race detection. Pi 1.10.0 accepted PC and remote confirmations, selection, text and cancellation.
   A new observer saw the same question ID and deadline. Invalid choices, stale control, duplicate replies and late input failed.
   The bridge uses the shared Pi UI context and abort signals, not terminal keys. Custom dialogs still need the PC.

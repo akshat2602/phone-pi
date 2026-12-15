@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -182,7 +183,8 @@ func TestDelayedPromptCannotCrossSessions(t *testing.T) {
 	}
 }
 
-func TestOpenQuestionHandoff(t *testing.T) {
+func questionHub(t *testing.T) (*Hub, string) {
+	t.Helper()
 	h, project, _ := fixtureHub(t)
 	fixture, err := filepath.Abs("testdata/question.ts")
 	if err != nil {
@@ -190,6 +192,48 @@ func TestOpenQuestionHandoff(t *testing.T) {
 	}
 	launch := h.command
 	h.command = func(args ...string) *exec.Cmd { return launch(append(args, "-e", fixture)...) }
+	return h, project
+}
+
+func TestExtensionPanels(t *testing.T) {
+	h, project := questionHub(t)
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	s := phone.wait("snapshot")
+	send := func(arg string) {
+		phone.send(wire.Request{Op: wire.Prompt, Session: s.Session.ID, Epoch: s.Epoch, Text: "/question " + arg})
+	}
+	send("panels")
+	want := []wire.Message{
+		{Role: "warning", Text: "Check output"},
+		{Role: "status", Text: "Ready"},
+		{Role: "widget", Text: "One\nTwo"},
+		{Role: "widget", Text: "Use the PC for the terminal widget: clock"},
+	}
+	var panels []wire.Message
+	for range 5 {
+		panels = phone.wait("panels").Panels
+	}
+	if !slices.Equal(panels, want) {
+		t.Fatalf("panels: %+v", panels)
+	}
+	observer := connect(t, h, false)
+	observer.send(wire.Request{Op: wire.Watch, Session: s.Session.ID})
+	if !slices.Equal(observer.wait("snapshot").Panels, want) {
+		t.Fatal("missing panels after reconnect")
+	}
+	send("clear")
+	for range 3 {
+		panels = observer.wait("panels").Panels
+	}
+	if !slices.Equal(panels, want[:1]) {
+		t.Fatal("stale panel")
+	}
+}
+
+func TestOpenQuestionHandoff(t *testing.T) {
+	h, project := questionHub(t)
 	pc, phone := connect(t, h, true), connect(t, h, false)
 	pc.send(wire.Request{Op: wire.Start, CWD: project})
 	id := pc.wait("snapshot").Session.ID
