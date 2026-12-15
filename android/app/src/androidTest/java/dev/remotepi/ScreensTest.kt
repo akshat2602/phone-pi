@@ -1,6 +1,18 @@
 package dev.remotepi
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -15,6 +27,46 @@ import org.junit.Test
 class ScreensTest {
     @get:Rule val compose = createComposeRule()
     private val session = Session("a", name = "Demo", cwd = "/work", live = true, busy = false, owner = "pc")
+
+    @Test fun largeTextKeepsTheBusyControlsUsable() {
+        val actions = mutableListOf<Action>()
+        val state = UiState(
+            paired = true, connected = true, ready = true, control = true, draft = session.id to "Next",
+            current = session.copy(busy = true, owner = "phone"), delta = "Partial text",
+        )
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                Screens(state) { actions.add(it) }
+            }
+        }
+        compose.onNodeWithText("Partial text").assertIsDisplayed()
+        compose.onNodeWithText("Release control").assertHasClickAction().assertIsDisplayed()
+        compose.onNodeWithText("Steer").assertHasClickAction().assertIsDisplayed()
+        compose.onNodeWithText("Queue").assertHasClickAction().assertIsDisplayed()
+        compose.onNodeWithText("Stop reply").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(listOf(Action.Abort), actions) }
+    }
+
+    @Test fun longTranscriptKeepsAccessibleControlsAndScrollPosition() {
+        val messages = List(2000) { Message("assistant", "Reply $it") }
+        val ui = mutableStateOf(UiState(
+            paired = true, connected = true, current = session, ready = true, messages = messages,
+        ))
+        compose.setContent { Screens(ui.value) {} }
+        compose.onNodeWithText("Reply 1999").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back to sessions").assertHasClickAction()
+        compose.onNodeWithText("Demo").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        compose.onNodeWithText("Read only · PC has control")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        val history = compose.onNode(hasScrollToIndexAction())
+        history.performScrollToIndex(messages.size)
+        compose.onNodeWithText("Reply 0").assertIsDisplayed()
+        compose.runOnIdle { ui.value = ui.value.copy(messages = messages + Message("assistant", "Latest")) }
+        compose.onNodeWithText("Reply 0").assertIsDisplayed()
+        compose.onNodeWithText("Take control").assertHasClickAction().assertIsDisplayed()
+        history.performScrollToIndex(0)
+        compose.onNodeWithText("Latest").assertIsDisplayed()
+    }
 
     @Test fun searchKeepsParentAndProjectActions() {
         val child = session.copy(id = "b", name = "Notes", cwd = "/work/Docs", parent = session.id)

@@ -6,7 +6,11 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 **Current:** M4, base `d608d20`. R1–R6, R10 and R11 cover session workflows. Exclude extension parity, release checks and physical tests.
 M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
 
-**Next:** Test parent and child control with the live Android app and image picker. Check long conversations and accessibility before the M4 review.
+**Next:** Handle the empty initial Bash progress event and verify recovery during tool output. Record the TalkBack limit before the M4 review.
+
+- R2, R10: `TestReconnectDuringToolOutput` failed before disconnect. Pi 1.10.0 sends `content: []` before Bash produces output. The test expected text on that event.
+- R1–R5: The disposable loopback `TestAndroidWorkflow` passed on Android 15. After approval, Compose started a parent and a child, opened the active child, stopped its reply, sent another prompt and returned to the parent. The system picker supplied a synthetic PNG to the provider. No PC input after approval.
+- R1, R10: The 2,000-message Compose test passed for stable scrolling, navigation labels and control announcements. At 200% font scale, the emulator displayed partial text, control transfer, Steer and Queue. Stop reply accepted a tap. The emulator has no TalkBack package. Actual screen reader navigation remains unverified.
 
 - R3–R5: `TestChildLinks` passed with real Pi and race detection. A new child appeared without a list request. The client stopped a live reply, returned to the parent without control and could not reuse the old lease.
   `startSubtaskAndFollowLiveLinks` passed with synthetic Compose state. The test runner stopped the emulator after the test.
