@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
@@ -124,7 +125,7 @@ class ScreensTest {
         val actions = mutableListOf<Action>()
         val ui = mutableStateOf(UiState(paired = true, connected = true, current = session, ready = true, control = true))
         val points = Frame("forkPoints", session = session, control = true, messages = listOf(
-            Message("user", "First", "a"), Message("assistant", "Reply", "b"),
+            Message("assistant", "Reply", "b"), Message("assistant", "Earlier", "c", inactive = true),
         ))
         compose.setContent {
             Screens(ui.value) {
@@ -132,14 +133,16 @@ class ScreensTest {
                 if (it == Action.ForkPoints) ui.value = ui.value.applyFrame(points)
             }
         }
-        compose.onNodeWithText("Fork").performClick()
-        compose.onNodeWithText("assistant: Reply").performClick()
+        compose.onNodeWithText("Tree").performClick()
+        compose.onNodeWithText("Fork here").performClick()
+        compose.onNodeWithText("Other branch").assertExists()
+        compose.onAllNodesWithText("Open")[1].performClick()
         compose.runOnIdle {
-            assertEquals(listOf(Action.ForkPoints, Action.Fork("b")), actions)
+            assertEquals(listOf(Action.ForkPoints, Action.Fork("b"), Action.Navigate("c")), actions)
             ui.value = ui.value.applyFrame(Frame("control", session = session, epoch = 1))
         }
-        compose.onNodeWithText("Fork session").assertDoesNotExist()
-        compose.onNodeWithText("Fork").assertDoesNotExist()
+        compose.onNodeWithText("Session tree").assertDoesNotExist()
+        compose.onNodeWithText("Tree").assertDoesNotExist()
     }
 
     @Test fun renameAfterSearchAndResume() {

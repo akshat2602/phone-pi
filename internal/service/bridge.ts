@@ -5,7 +5,7 @@ import { getSupportedThinkingLevels } from "@earendil-works/pi-ai/compat";
 import { Type } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-type Action = { op: "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
+type Action = { op: "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
   | { op: "result"; ticket: string; error?: string; text: string };
 
 type Message = { role: string; toolName?: string; isError?: boolean; content?: string | { type: string; text?: string; name?: string }[]; errorMessage?: string };
@@ -76,24 +76,25 @@ export default function remote(pi: ExtensionAPI) {
   pi.on("thinking_level_select", (_, ctx) => publishOptions(ctx));
 
   function commands() {
-    return pi.getCommands().filter(c => c.name !== "remote-fork" && !/\s/.test(c.name))
+    return pi.getCommands().filter(c => c.name !== "remote-fork" && c.name !== "remote-tree" && !/\s/.test(c.name))
       .map(({ name, source }) => ({ name, source }));
   }
 
-  function snapshot(ctx: ExtensionContext) {
+  function snapshot(ctx: ExtensionContext, branchChanged = false) {
     const sessions = ctx.sessionManager;
     const messages = sessions.getBranch().flatMap(entry => entry.type === "message" ? [display(entry.message)] : []);
-    emit("ready", { options: options(ctx), commands: commands(), piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
+    emit("ready", { branchChanged, options: options(ctx), commands: commands(), piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
       name: sessions.getSessionName(), messages: messages.filter(m => m.text), busy: !ctx.isIdle() });
   }
 
   function forkPoints(ctx: ExtensionContext) {
-    return ctx.sessionManager.getBranch().flatMap(entry => {
+    const active = new Set(ctx.sessionManager.getBranch().map(entry => entry.id));
+    return ctx.sessionManager.getEntries().flatMap(entry => {
       if (entry.type !== "message") return [];
       const message = entry.message;
       if (message.role !== "user" && (message.role !== "assistant" || message.stopReason !== "stop")) return [];
       const { role, text } = display(message);
-      return [{ entryId: entry.id, role, text: text.slice(0, 160) }];
+      return [{ entryId: entry.id, inactive: !active.has(entry.id), role, text: text.slice(0, 160) }];
     });
   }
 
@@ -123,17 +124,22 @@ export default function remote(pi: ExtensionAPI) {
           case "redraw": redraw(); break;
           case "abort": ctx.abort(); break;
           case "forkPoints": emit("forkPoints", { piId: action.piId, messages: forkPoints(ctx) }); break;
-          case "fork":
-            if (!ctx.isIdle() || !forkPoints(ctx).some(point => point.entryId === action.text)) {
+          case "navigate":
+          case "fork": {
+            const navigate = action.op === "navigate";
+            const command = navigate ? "remote-tree" : "remote-fork";
+            const point = forkPoints(ctx).find(p => p.entryId === action.text);
+            if (!ctx.isIdle() || !point || (navigate ? point.role !== "assistant" : point.inactive)) {
               emit("error", { text: "This message is not on the active branch." });
               break;
             }
-            if (!pi.getCommands().some(cmd => cmd.name === "remote-fork" && cmd.source === "extension")) {
-              emit("error", { text: "Fork command unavailable." });
+            if (!pi.getCommands().some(cmd => cmd.name === command && cmd.source === "extension")) {
+              emit("error", { text: "Session command unavailable." });
               break;
             }
-            pi.sendUserMessage("/remote-fork " + encodeURIComponent(action.text), { expandPromptTemplates: true });
+            pi.sendUserMessage("/" + command + " " + encodeURIComponent(action.text), { expandPromptTemplates: true });
             break;
+          }
           case "model": {
             const model = ctx.modelRegistry.getAvailable().find(m => modelName(m) === action.text);
             if (!model || !ctx.isIdle()) {
@@ -178,7 +184,7 @@ export default function remote(pi: ExtensionAPI) {
       return { cancel: true };
     }
   });
-  pi.on("session_tree", (_, ctx) => snapshot(ctx));
+  pi.on("session_tree", (_, ctx) => { if (!switching) snapshot(ctx, true); });
   pi.on("session_info_changed", event => { emit("name", { name: event.name }); });
   pi.on("agent_start", () => { emit("busy"); });
   const tools = new Map<string, { role: string; text: string }>();
@@ -209,12 +215,34 @@ export default function remote(pi: ExtensionAPI) {
     emit("dialog", { dialog: { id: randomUUID(), kind: event.kind, title: event.title ?? "" } });
   });
   pi.on("ui_prompt_end", () => { emit("dismiss"); });
+  pi.registerCommand("remote-tree", {
+    description: "Return to a completed reply in this session.",
+    handler: async (args, ctx) => {
+      const entry = decodeURIComponent(args);
+      if (!ctx.isIdle() || !forkPoints(ctx).some(p => p.entryId === entry && p.role === "assistant")) {
+        emit("error", { text: "Reply unavailable." });
+        return;
+      }
+      switching = true;
+      let error = "";
+      try {
+        await request("switch", "");
+        const result = await ctx.navigateTree(entry);
+        if (result.cancelled) error = "Pi canceled navigation.";
+      } catch (err) { error = String(err); }
+      finally {
+        switching = false;
+        snapshot(ctx);
+        if (error) emit("error", { text: error });
+      }
+    },
+  });
   pi.registerCommand("remote-fork", {
     description: "Fork the active session at a message.",
     handler: async (args, ctx) => {
       try {
         const entry = decodeURIComponent(args);
-        if (!ctx.isIdle() || !forkPoints(ctx).some(point => point.entryId === entry)) {
+        if (!ctx.isIdle() || !forkPoints(ctx).some(point => !point.inactive && point.entryId === entry)) {
           emit("error", { text: "This message is not on the active branch." });
           return;
         }

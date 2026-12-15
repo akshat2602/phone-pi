@@ -13,6 +13,49 @@ import (
 	"remote-pi/internal/wire"
 )
 
+func TestPhoneTree(t *testing.T) {
+	h, project, resume := fixtureHub(t)
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	ready := phone.wait("snapshot")
+	send := func(op wire.Op, text string) {
+		phone.send(wire.Request{Op: op, Session: ready.Session.ID, Epoch: ready.Epoch, Text: text})
+	}
+	prompt := func(text string) {
+		resume <- struct{}{}
+		send(wire.Prompt, text)
+		phone.wait("idle")
+	}
+	prompt("base")
+	prompt("original")
+	send(wire.ForkPoints, "")
+	points := phone.wait("forkPoints").Messages
+	send(wire.Navigate, points[0].EntryID)
+	phone.wait("error")
+	send(wire.Navigate, points[1].EntryID)
+	base := phone.wait("snapshot")
+	if base.Session.PiID != ready.Session.PiID || base.Epoch <= ready.Epoch || len(base.Messages) != 2 {
+		t.Fatal("wrong navigation target or epoch")
+	}
+	send(wire.Prompt, "stale")
+	phone.wait("error")
+	ready = base
+	prompt("alternative")
+	send(wire.ForkPoints, "")
+	tree := phone.wait("forkPoints").Messages
+	if len(tree) != 6 || !tree[3].Inactive || tree[5].Inactive {
+		t.Fatal("missing alternate branch")
+	}
+	send(wire.Fork, tree[3].EntryID)
+	phone.wait("error")
+	send(wire.Navigate, tree[3].EntryID)
+	back := phone.wait("snapshot")
+	if back.Session.PiID != base.Session.PiID || back.Epoch <= base.Epoch || len(back.Messages) != 4 || back.Messages[2].Text != "original" {
+		t.Fatal("did not restore original branch")
+	}
+}
+
 func TestPhoneFork(t *testing.T) {
 	h, project, resume := fixtureHub(t)
 	phone := connect(t, h, false)

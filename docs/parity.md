@@ -23,8 +23,8 @@ A command in a list is not proof that it works on Android. Android tests start a
 | /resume | `switch_session` needs a path, not a picker | Untested |
 | /name | `set_session_name` | Untested |
 | /session | `get_state`, `get_session_stats` | Untested |
-| /tree | `get_tree` reads but does not navigate | Blocked in RPC |
-| /fork | `get_fork_messages`, `fork` | Untested |
+| /tree | `get_tree` reads but does not navigate | `TestPhoneTree` restored another branch at a completed reply without a new session |
+| /fork | `get_fork_messages`, `fork` | `TestPhoneFork` verified a new Pi ID and the selected history |
 | /clone | `clone` | Untested |
 | /compact | `compact` | Untested |
 | /import | No equivalent import command | Blocked in RPC |

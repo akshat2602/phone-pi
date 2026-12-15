@@ -35,7 +35,7 @@ internal class Pc private constructor(val address: String, val certificate: Stri
 internal val protocol = Json { ignoreUnknownKeys = true }
 
 @Serializable
-internal enum class Op { list, watch, start, resume, take, release, model, thinking, rename, forkPoints, fork, child, prompt, steer, queue, abort }
+internal enum class Op { list, watch, start, resume, take, release, model, thinking, rename, forkPoints, fork, navigate, child, prompt, steer, queue, abort }
 
 @Serializable
 internal data class RequestFrame(

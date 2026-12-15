@@ -226,8 +226,14 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
             is Action.Send -> send(Op.prompt, text = action.text)
             Action.ForkPoints -> send(Op.forkPoints)
             Action.DismissFork -> updates.value = state.value.copy(forkPoints = null)
+            is Action.Navigate -> {
+                if (state.value.forkPoints?.any { it.entryId == action.entryId && it.role == "assistant" } == true) {
+                    updates.value = state.value.copy(forkPoints = null)
+                    send(Op.navigate, text = action.entryId)
+                }
+            }
             is Action.Fork -> {
-                if (state.value.forkPoints?.any { it.entryId == action.entryId } == true) {
+                if (state.value.forkPoints?.any { !it.inactive && it.entryId == action.entryId } == true) {
                     updates.value = state.value.copy(forkPoints = null)
                     send(Op.fork, text = action.entryId)
                 }

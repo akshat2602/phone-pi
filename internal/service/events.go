@@ -17,7 +17,7 @@ import (
 
 type event struct {
 	Type, PiID, Path, CWD, Name, Text, Ticket string
-	Busy                                      bool
+	Busy, BranchChanged                       bool
 	Options                                   *wire.Options
 	Commands                                  []wire.Command
 	Messages                                  []wire.Message
@@ -115,7 +115,7 @@ func (h *Hub) event(s *session, e event) {
 			s.proc.Stop()
 			return
 		}
-		changed := s.switching || s.ready && s.info.PiID != e.PiID
+		changed := e.BranchChanged || s.switching || s.ready && s.info.PiID != e.PiID
 		s.info.PiID, s.info.CWD, s.info.Name, s.info.Busy = e.PiID, e.CWD, e.Name, e.Busy
 		s.switching = false
 		if changed {

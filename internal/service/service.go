@@ -318,7 +318,7 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			}
 			// A terminal selector can move independently. Do not infer the selected answer.
 			return errors.New("answer this question on the PC")
-		case wire.Model, wire.Thinking, wire.Prompt, wire.Steer, wire.Queue, wire.Abort, wire.Rename, wire.ForkPoints, wire.Fork, wire.Child:
+		case wire.Model, wire.Thinking, wire.Prompt, wire.Steer, wire.Queue, wire.Abort, wire.Rename, wire.ForkPoints, wire.Fork, wire.Navigate, wire.Child:
 			if !s.ready {
 				return errors.New("Pi is not ready")
 			}
@@ -334,7 +334,7 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 					return errors.New("unknown model or thinking level")
 				}
 			}
-			if (r.Op == wire.Fork || r.Op == wire.ForkPoints) && s.info.Busy {
+			if (r.Op == wire.Navigate || r.Op == wire.Fork || r.Op == wire.ForkPoints) && s.info.Busy {
 				return errors.New("Pi is busy. Wait for the reply.")
 			}
 			if (r.Op == wire.Steer || r.Op == wire.Queue) && !s.info.Busy {

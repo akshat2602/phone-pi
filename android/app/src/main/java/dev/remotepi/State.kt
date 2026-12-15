@@ -27,7 +27,7 @@ data class ModelOptions(
 data class Command(val name: String, val source: String)
 
 @Serializable
-data class Message(val role: String, val text: String, val entryId: String = "")
+data class Message(val role: String, val text: String, val entryId: String = "", val inactive: Boolean = false)
 
 @Serializable
 data class Attachment(val mimeType: String, val data: String)
@@ -67,6 +67,7 @@ sealed interface Action {
     data class Send(val text: String) : Action
     data object ForkPoints : Action
     data object DismissFork : Action
+    data class Navigate(val entryId: String) : Action
     data class Fork(val entryId: String) : Action
     data class Model(val name: String) : Action
     data class Thinking(val level: String) : Action

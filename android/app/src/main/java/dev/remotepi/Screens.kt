@@ -97,7 +97,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                             if (state.options != null) {
                                 TextButton(onClick = { showModels = true }) { Text("Model") }
                             }
-                            TextButton(onClick = { dispatch(Action.ForkPoints) }) { Text("Fork") }
+                            TextButton(onClick = { dispatch(Action.ForkPoints) }) { Text("Tree") }
                         }
                         TextButton(onClick = { rename = true }) { Text("Rename") }
                     }
@@ -164,15 +164,24 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
             val dismiss = { dispatch(Action.DismissFork) }
             AlertDialog(
                 onDismissRequest = dismiss,
-                title = { Text("Fork session") },
+                title = { Text("Session tree") },
                 text = {
                     LazyColumn(Modifier.fillMaxWidth()) {
                         item {
-                            Text(if (state.forkPoints.isEmpty()) "No messages to fork." else "Choose the last message for the new session.")
+                            Text(if (state.forkPoints.isEmpty()) "No messages." else "Open a reply here or fork a new session.")
                         }
                         items(state.forkPoints, key = { it.entryId }) { point ->
-                            TextButton(onClick = { dispatch(Action.Fork(point.entryId)) }) {
+                            Column {
+                                if (point.inactive) Text("Other branch")
                                 Text("${point.role}: ${point.text}")
+                                Row {
+                                    if (point.role == "assistant") {
+                                        TextButton(onClick = { dispatch(Action.Navigate(point.entryId)) }) { Text("Open") }
+                                    }
+                                    if (!point.inactive) {
+                                        TextButton(onClick = { dispatch(Action.Fork(point.entryId)) }) { Text("Fork here") }
+                                    }
+                                }
                             }
                         }
                     }

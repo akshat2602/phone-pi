@@ -29,6 +29,7 @@ const (
 	Model      Op = "model"
 	Thinking   Op = "thinking"
 	ForkPoints Op = "forkPoints"
+	Navigate   Op = "navigate"
 	Fork       Op = "fork"
 	Rename     Op = "rename"
 	Child      Op = "child"
@@ -86,7 +87,7 @@ func (r Request) Validate(local bool) error {
 		if r.Session != "" {
 			return nil
 		}
-	case Fork:
+	case Fork, Navigate:
 		if r.Text != "" && len(r.Text) <= 128 && strings.IndexFunc(r.Text, unicode.IsControl) < 0 {
 			return nil
 		}
@@ -133,9 +134,10 @@ type Session struct {
 }
 
 type Message struct {
-	EntryID string `json:"entryId,omitempty"`
-	Role    string `json:"role"`
-	Text    string `json:"text"`
+	Inactive bool   `json:"inactive,omitempty"`
+	EntryID  string `json:"entryId,omitempty"`
+	Role     string `json:"role"`
+	Text     string `json:"text"`
 }
 
 type Dialog struct {
