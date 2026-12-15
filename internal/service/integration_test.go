@@ -97,6 +97,43 @@ func TestChildLinks(t *testing.T) {
 	phone.wait("error")
 }
 
+func TestReconnectDuringToolOutput(t *testing.T) {
+	var called atomic.Bool
+	h, project, resume := providerHub(t, func(w http.ResponseWriter, _ *http.Request) bool {
+		if called.Swap(true) {
+			return false
+		}
+		fmt.Fprint(w, `data: {"choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"bash","arguments":"{\"command\":\"echo partial; until test -e done; do sleep 0.05; done; echo complete\",\"timeout\":10}"}}]},"finish_reason":"tool_calls"}]}`+"\n\ndata: [DONE]\n\n")
+		return true
+	})
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	ready := phone.wait("snapshot")
+	phone.send(wire.Request{Op: wire.Prompt, Session: ready.Session.ID, Epoch: ready.Epoch, Text: "show progress"})
+	phone.wait("tools")
+	partial := phone.wait("tools").Tools
+	if len(partial) != 1 || !strings.Contains(partial[0].Text, "partial") {
+		t.Fatal("missing partial tool output")
+	}
+	phone.conn.Close()
+	phone = connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Watch, Session: ready.Session.ID})
+	snapshot := phone.wait("snapshot")
+	if snapshot.Control || len(snapshot.Tools) != 1 || snapshot.Tools[0] != partial[0] {
+		t.Fatal("wrong tool snapshot after reconnect")
+	}
+	if err := os.WriteFile(filepath.Join(project, "done"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	result := phone.wait("message").Messages
+	if len(result) != 1 || result[0].Role != "toolResult" || !strings.Contains(result[0].Text, "partial\ncomplete") {
+		t.Fatal("missing final tool output")
+	}
+	resume <- struct{}{}
+	phone.wait("idle")
+}
+
 func TestPhoneToolResults(t *testing.T) {
 	var calls atomic.Int32
 	h, project, resume := providerHub(t, func(w http.ResponseWriter, _ *http.Request) bool {

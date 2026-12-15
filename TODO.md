@@ -6,9 +6,9 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 **Current:** M4, base `d608d20`. R1–R6, R10 and R11 cover session workflows. Exclude extension parity, release checks and physical tests.
 M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
 
-**Next:** Handle the empty initial Bash progress event and verify recovery during tool output. Record the TalkBack limit before the M4 review.
+**Next:** Review M4 against `d608d20`. Keep TalkBack navigation open for the final phone test because the emulator lacks TalkBack.
 
-- R2, R10: `TestReconnectDuringToolOutput` failed before disconnect. Pi 1.10.0 sends `content: []` before Bash produces output. The test expected text on that event.
+- R2, R10: `TestReconnectDuringToolOutput` failed before disconnect. Pi 1.10.0 sends `content: []` before Bash produces output. The bridge now skips empty updates. The race test passed for partial output, read-only recovery and the complete result.
 - R1–R5: The disposable loopback `TestAndroidWorkflow` passed on Android 15. After approval, Compose started a parent and a child, opened the active child, stopped its reply, sent another prompt and returned to the parent. The system picker supplied a synthetic PNG to the provider. No PC input after approval.
 - R1, R10: The 2,000-message Compose test passed for stable scrolling, navigation labels and control announcements. At 200% font scale, the emulator displayed partial text, control transfer, Steer and Queue. Stop reply accepted a tap. The emulator has no TalkBack package. Actual screen reader navigation remains unverified.
 
@@ -108,7 +108,7 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 ## M6: Release (R1–R11)
 
 - [ ] Verify clean builds, Go race tests, Android unit tests, lint, Compose, and device tests.
-- [ ] Get approval for the physical test and network changes after all other checks. Test the [physical handoff](docs/pairing.md) over separate networks.
+- [ ] Get approval for the physical test and network changes after all other checks. Test the [physical handoff](docs/pairing.md) over separate networks and check TalkBack navigation.
 - [ ] Repeat handoff, child workflow, revocation, privacy, restart, and direct and relayed Tailscale checks.
 - [ ] Document setup, recovery, removal, and limitations. Check history for private data.
 - [ ] Review all requirements with evidence. Deliver the local product and instructions. Do not publish without permission.

@@ -148,6 +148,7 @@ export default function remote(pi: ExtensionAPI) {
     const result = event.partialResult;
     if (!tools.has(event.toolCallId) || !Array.isArray(result?.content)) return;
     const text = display({ role: "tool", content: result.content }).text.slice(-2048);
+    if (!text) return;
     tools.set(event.toolCallId, { role: "tool", text: event.toolName + "\n" + text });
     progress();
   });
