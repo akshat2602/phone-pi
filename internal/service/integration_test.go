@@ -12,6 +12,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -23,15 +25,15 @@ func fixtureHub(t *testing.T) (*Hub, string, chan struct{}) {
 	return providerHub(t, nil)
 }
 
-func providerHub(t *testing.T, inspect func(*http.Request)) (*Hub, string, chan struct{}) {
+func providerHub(t *testing.T, respond func(http.ResponseWriter, *http.Request) bool) (*Hub, string, chan struct{}) {
 	t.Helper()
 	home, project := t.TempDir(), t.TempDir()
 	resume := make(chan struct{}, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if inspect != nil {
-			inspect(r)
-		}
 		w.Header().Set("Content-Type", "text/event-stream")
+		if respond != nil && respond(w, r) {
+			return
+		}
 		fmt.Fprint(w, `data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"one"}}]}`+"\n\n")
 		w.(http.Flusher).Flush()
 		select {
@@ -62,17 +64,60 @@ func providerHub(t *testing.T, inspect func(*http.Request)) (*Hub, string, chan 
 	return h, project, resume
 }
 
+func TestPhoneToolResults(t *testing.T) {
+	var calls atomic.Int32
+	h, project, resume := providerHub(t, func(w http.ResponseWriter, _ *http.Request) bool {
+		n := calls.Add(1)
+		if n > 2 {
+			return false
+		}
+		file := "fixture.txt"
+		if n == 2 {
+			file = "missing.txt"
+		}
+		fmt.Fprintf(w, `data: {"choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"call_%d","type":"function","function":{"name":"read","arguments":"{\"path\":\"%s\"}"}}]},"finish_reason":"tool_calls"}]}`+"\n\ndata: [DONE]\n\n", n, file)
+		return true
+	})
+	if err := os.WriteFile(filepath.Join(project, "fixture.txt"), []byte("sample result"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	ready := phone.wait("snapshot")
+	phone.send(wire.Request{Op: wire.Prompt, Session: ready.Session.ID, Epoch: ready.Epoch, Text: "read fixtures"})
+	for _, role := range []string{"toolResult", "toolError"} {
+		if tools := phone.wait("tools").Tools; len(tools) != 1 || tools[0].Text != "read" {
+			t.Fatal("missing read progress")
+		}
+		if len(phone.wait("tools").Tools) != 0 {
+			t.Fatal("completed tool still active")
+		}
+		messages := phone.wait("message").Messages
+		if len(messages) != 1 || messages[0].Role != role || !strings.HasPrefix(messages[0].Text, "read\n") {
+			t.Fatalf("missing %s", role)
+		}
+		if role == "toolResult" && !strings.Contains(messages[0].Text, "sample result") {
+			t.Fatal("missing file content")
+		}
+	}
+	phone.wait("delta")
+	resume <- struct{}{}
+	phone.wait("idle")
+}
+
 func TestImagePrompt(t *testing.T) {
 	const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
 	data, err := base64.StdEncoding.DecodeString(png)
 	if err != nil {
 		t.Fatal(err)
 	}
-	h, project, resume := providerHub(t, func(r *http.Request) {
+	h, project, resume := providerHub(t, func(_ http.ResponseWriter, r *http.Request) bool {
 		body, err := io.ReadAll(r.Body)
 		if err != nil || !bytes.Contains(body, []byte("data:image/png;base64,"+png)) || !bytes.Contains(body, []byte("describe fixture")) {
 			t.Error("provider did not receive the image and prompt")
 		}
+		return false
 	})
 	phone := connect(t, h, false)
 	phone.send(wire.Request{Op: wire.Start, CWD: project})

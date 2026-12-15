@@ -60,6 +60,7 @@ internal data class Frame(
     val control: Boolean = false,
     val ready: Boolean = false,
     val messages: List<Message> = emptyList(),
+    val tools: List<Message> = emptyList(),
     val delta: String = "",
     val dialog: Dialog? = null,
 )
@@ -73,7 +74,7 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         "error" -> return copy(error = frame.error, pendingPrompt = pendingPrompt?.takeUnless { it == frame.id })
         "snapshot" -> return copy(
             image = image?.takeIf { current?.id == frame.session?.id && current?.piId == frame.session?.piId },
-            current = requireNotNull(frame.session), messages = frame.messages, delta = frame.delta,
+            current = requireNotNull(frame.session), messages = frame.messages, tools = frame.tools, delta = frame.delta,
             epoch = frame.epoch, control = frame.control, ready = frame.ready,
             error = null, dialogOpen = frame.dialog != null, forkPoints = null,
         )
@@ -90,11 +91,13 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
     )
     return when (frame.type) {
         "forkPoints" -> if (frame.control && !session.busy) next.copy(forkPoints = frame.messages) else next
+        "tools" -> next.copy(tools = frame.tools)
+        "idle" -> next.copy(tools = emptyList())
         "delta" -> next.copy(delta = delta + frame.delta)
         "message" -> next.copy(messages = messages + frame.messages, delta = "")
         "dialog" -> next.copy(dialogOpen = true)
         "dismiss" -> next.copy(dialogOpen = false)
-        "exit" -> next.copy(ready = false, control = false, error = frame.error.ifBlank { null })
+        "exit" -> next.copy(tools = emptyList(), ready = false, control = false, error = frame.error.ifBlank { null })
         "control" -> next.copy(error = null)
         else -> next
     }

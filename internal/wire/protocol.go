@@ -149,6 +149,7 @@ type Frame struct {
 	Ready    bool      `json:"ready"`
 	Data     []byte    `json:"data,omitempty"`
 	Messages []Message `json:"messages,omitempty"`
+	Tools    []Message `json:"tools,omitempty"`
 	Delta    string    `json:"delta,omitempty"`
 	Dialog   *Dialog   `json:"dialog,omitempty"`
 }

@@ -8,6 +8,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProtocolTest {
+    @Test fun reconnectRestoresActiveToolsAndRetainsFinalErrors() {
+        val live = Session("a", cwd = "/p", live = true, busy = true)
+        val active = listOf(Message("tool", "read"), Message("tool", "bash\npartial"))
+        val restored = UiState().applyFrame(Frame("snapshot", session = live, tools = active))
+        assertEquals(active, restored.tools)
+        val updated = restored.applyFrame(Frame("tools", session = live, tools = active.takeLast(1)))
+        assertEquals(active.takeLast(1), updated.tools)
+        val failure = Message("toolError", "read\nMissing file")
+        val idle = updated.applyFrame(Frame("message", session = live, messages = listOf(failure)))
+            .applyFrame(Frame("idle", session = live.copy(busy = false)))
+        assertTrue(idle.tools.isEmpty())
+        assertEquals(listOf(failure), idle.messages)
+    }
+
     @Test fun imageStaysWithItsOriginalPiSessionUntilAcknowledged() {
         val png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
         val image = readImage(java.util.Base64.getDecoder().decode(png).inputStream())

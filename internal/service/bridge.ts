@@ -7,7 +7,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 type Action = { op: "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
   | { op: "result"; ticket: string; error?: string; text: string };
 
-type Message = { role: string; content?: string | { type: string; text?: string; name?: string }[]; errorMessage?: string };
+type Message = { role: string; toolName?: string; isError?: boolean; content?: string | { type: string; text?: string; name?: string }[]; errorMessage?: string };
 
 function display(message: Message) {
   const content = message.content;
@@ -16,7 +16,10 @@ function display(message: Message) {
     if (part.type === "toolCall") return part.name;
     if (part.type === "image") return "[Image]";
   }).filter(Boolean).join("\n");
-  return { role: message.role, text: text || message.errorMessage || "" };
+  if (message.role === "toolResult") {
+    return { role: message.isError ? "toolError" : "toolResult", text: [message.toolName, text].filter(Boolean).join("\n") };
+  }
+  return { role: message.role, text: [text, message.errorMessage].filter(Boolean).join("\n") };
 }
 
 // Pi reloads the extension on session changes. Keep one reader for the inherited socket.
@@ -133,7 +136,25 @@ export default function remote(pi: ExtensionAPI) {
   pi.on("session_tree", (_, ctx) => snapshot(ctx));
   pi.on("session_info_changed", event => { emit("name", { name: event.name }); });
   pi.on("agent_start", () => { emit("busy"); });
-  pi.on("agent_settled", () => { emit("idle"); });
+  const tools = new Map<string, { role: string; text: string }>();
+  function progress() {
+    emit("tools", { messages: [...tools.values()] });
+  }
+  pi.on("tool_execution_start", event => {
+    tools.set(event.toolCallId, { role: "tool", text: event.toolName });
+    progress();
+  });
+  pi.on("tool_execution_update", event => {
+    const result = event.partialResult;
+    if (!tools.has(event.toolCallId) || !Array.isArray(result?.content)) return;
+    const text = display({ role: "tool", content: result.content }).text.slice(-2048);
+    tools.set(event.toolCallId, { role: "tool", text: event.toolName + "\n" + text });
+    progress();
+  });
+  pi.on("tool_execution_end", event => {
+    if (tools.delete(event.toolCallId)) progress();
+  });
+  pi.on("agent_settled", () => { tools.clear(); emit("idle"); });
   pi.on("message_update", ({ assistantMessageEvent: event }) => {
     if (event.type === "text_delta") emit("delta", { text: event.delta });
   });

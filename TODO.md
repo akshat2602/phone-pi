@@ -6,7 +6,9 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 **Current:** M4, base `d608d20`. R1–R6, R10 and R11 cover session workflows. Exclude extension parity, release checks and physical tests.
 M3 passed for emulator handoff. See the [review](PLAN.md#m3-review-pass-for-emulator-handoff).
 
-**Next:** Show live tool activity, results and failures. Test the Android image picker with a live session before the M4 review.
+**Next:** Add a native subtask action and automatic child discovery. Test the Android image picker with a live session before the M4 review.
+
+- R2, R10: `TestPhoneToolResults` passed with race detection. Real Pi read a synthetic file and reported a missing file. The Android unit test restored two active tools and kept the final error after idle.
 
 - R2: The first image test read an empty message event. `TestImagePrompt` now checks the first visible message and the original PNG at the synthetic provider. It passed with `TestAttachmentLimits` under race detection.
   The Android unit test passed for image size, encoding, session isolation and acknowledgment. One regular prompt accepts one PNG or JPEG up to 4 MiB and 16 megapixels.

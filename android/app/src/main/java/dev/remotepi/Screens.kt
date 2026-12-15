@@ -418,6 +418,9 @@ private fun Transcript(
             reverseLayout = true,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            items(state.tools) { tool ->
+                TranscriptMessage(tool.role, tool.text, if (state.connected) "In progress" else "Last update")
+            }
             // Keep the latest position stable when a live reply becomes a complete message.
             item(key = "latest") {
                 if (state.delta.isNotEmpty()) {
@@ -516,6 +519,8 @@ private fun TranscriptMessage(role: String, text: String, replyStatus: String? =
                     text = when (role) {
                         "user" -> "You"
                         "assistant" -> if (replyStatus == null) "Pi" else "Pi · $replyStatus"
+                        "tool" -> "Tool · $replyStatus"
+                        "toolError" -> "Tool failed"
                         "toolResult" -> "Tool result"
                         else -> "Session update"
                     },

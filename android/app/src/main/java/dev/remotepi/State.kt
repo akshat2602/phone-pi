@@ -30,6 +30,7 @@ data class UiState(
     val current: Session? = null,
     val control: Boolean = false,
     val messages: List<Message> = emptyList(),
+    val tools: List<Message> = emptyList(),
     val delta: String = "",
     val ready: Boolean = false,
     val epoch: Long = 0,

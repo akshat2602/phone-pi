@@ -50,6 +50,7 @@ type session struct {
 	viewers           map[*peer]bool
 	screen            []byte
 	messages          []wire.Message
+	tools             []wire.Message
 	delta             strings.Builder
 	dialog            *wire.Dialog
 }
@@ -169,6 +170,7 @@ func (s *session) snapshot(p *peer, id uint64) {
 		f.Data = bytes.Clone(s.screen)
 	} else {
 		f.Messages = slices.Clone(s.messages)
+		f.Tools = s.tools
 		f.Delta = s.delta.String()
 		f.Dialog = s.dialog
 	}

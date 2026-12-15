@@ -121,6 +121,7 @@ func (h *Hub) event(s *session, e event) {
 		s.ready, s.path, s.claim = true, e.Path, ""
 		s.screen = nil
 		s.messages = e.Messages
+		s.tools = nil
 		s.delta.Reset()
 		s.dialog = nil
 		for p := range s.viewers {
@@ -175,6 +176,10 @@ func (h *Hub) event(s *session, e event) {
 		s.info.Busy = true
 	case "idle":
 		s.info.Busy = false
+		s.tools = nil
+	case "tools":
+		s.tools = e.Messages
+		f.Tools = e.Messages
 	case "delta":
 		s.delta.WriteString(e.Text)
 		f.Delta = e.Text
@@ -202,6 +207,7 @@ func (h *Hub) event(s *session, e event) {
 			continue
 		}
 		frame := s.frame(p, f.Type)
+		frame.Tools = f.Tools
 		frame.Messages, frame.Delta, frame.Dialog, frame.Error = f.Messages, f.Delta, f.Dialog, f.Error
 		p.send(frame)
 	}
