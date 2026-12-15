@@ -6,6 +6,9 @@ Continue after each successful review. Stop for a concrete blocker or an unappro
 
 ## Owner decisions
 
+- The owner explicitly approves routine local development and emulator checks through M6, including temporary local ADB tunnels and retries. Do not ask again for these actions.
+  Remove each tunnel after its test and stop the emulator after tests. Get separate approval for physical device tests, other network changes, installations, licenses, publication or scope changes.
+
 - The owner moved physical phone tests to the final proof of concept. Do not block implementation on phone access. Emulator results do not prove physical device or Tailscale behavior.
 
 - [R1–R11](README.md#release-requirements) define the initial product. Use the Linux PC for all Pi execution.
