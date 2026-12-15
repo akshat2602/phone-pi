@@ -18,6 +18,7 @@ import (
 type event struct {
 	Type, PiID, Path, CWD, Name, Text, Ticket string
 	Busy                                      bool
+	Commands                                  []wire.Command
 	Messages                                  []wire.Message
 	Message                                   wire.Message
 	Dialog                                    *wire.Dialog
@@ -121,6 +122,7 @@ func (h *Hub) event(s *session, e event) {
 		}
 		s.ready, s.path, s.claim = true, e.Path, ""
 		s.screen = nil
+		s.commands = e.Commands
 		s.messages = e.Messages
 		s.tools = nil
 		s.delta.Reset()

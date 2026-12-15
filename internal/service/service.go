@@ -49,6 +49,7 @@ type session struct {
 	owner             *peer
 	viewers           map[*peer]bool
 	screen            []byte
+	commands          []wire.Command
 	messages          []wire.Message
 	tools             []wire.Message
 	delta             strings.Builder
@@ -193,6 +194,7 @@ func (h *Hub) snapshot(s *session, p *peer, id uint64) {
 	if p.local {
 		f.Data = bytes.Clone(s.screen)
 	} else {
+		f.Commands = s.commands
 		f.Sessions = h.related(s)
 		f.Messages = slices.Clone(s.messages)
 		f.Tools = s.tools
@@ -326,6 +328,12 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			}
 			if s.dialog != nil && r.Op != wire.Abort {
 				return errors.New("answer the open question first")
+			}
+			if (r.Op == wire.Prompt || r.Op == wire.Steer || r.Op == wire.Queue || r.Op == wire.Child) && strings.HasPrefix(strings.TrimSpace(r.Text), "/") {
+				token, _, _ := strings.Cut(r.Text, " ")
+				if r.Op != wire.Prompt || s.info.Busy || !slices.ContainsFunc(s.commands, func(c wire.Command) bool { return token == "/"+c.Name }) {
+					return errors.New("command unavailable here. Type / in an idle session to list commands")
+				}
 			}
 			if r.Op == wire.Child {
 				_, err := h.launch(history.Saved{CWD: s.info.CWD}, s.info.ID, r.Text)

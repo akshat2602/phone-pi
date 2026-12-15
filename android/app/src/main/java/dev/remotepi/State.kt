@@ -16,6 +16,9 @@ data class Session(
 )
 
 @Serializable
+data class Command(val name: String, val source: String)
+
+@Serializable
 data class Message(val role: String, val text: String, val entryId: String = "")
 
 @Serializable
@@ -27,6 +30,7 @@ data class UiState(
     val pendingFingerprint: String? = null,
     val error: String? = null,
     val sessions: List<Session> = emptyList(),
+    val commands: List<Command> = emptyList(),
     val related: List<Session> = emptyList(),
     val current: Session? = null,
     val control: Boolean = false,

@@ -476,6 +476,17 @@ private fun Transcript(
                         }
                     }
                 }
+                if (canEdit && !session.busy && state.image == null && draft.startsWith("/") && ' ' !in draft) {
+                    val matches = state.commands.filter { it.name.startsWith(draft.drop(1), ignoreCase = true) }
+                    if (matches.isEmpty()) Text("No matching commands.")
+                    LazyRow(Modifier.fillMaxWidth()) {
+                        items(matches) { command ->
+                            TextButton(onClick = { onDraftChange("/${command.name} ") }) {
+                                Text("/${command.name} · ${command.source}")
+                            }
+                        }
+                    }
+                }
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.Bottom,

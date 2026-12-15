@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -62,6 +63,58 @@ func providerHub(t *testing.T, respond func(http.ResponseWriter, *http.Request) 
 	}
 	t.Cleanup(h.Close)
 	return h, project, resume
+}
+
+func TestProjectCommands(t *testing.T) {
+	body := make(chan []byte, 1)
+	h, project, resume := providerHub(t, func(_ http.ResponseWriter, r *http.Request) bool {
+		data, _ := io.ReadAll(r.Body)
+		body <- data
+		return false
+	})
+	// Trust only the synthetic project for this test.
+	command := h.command
+	h.command = func(args ...string) *exec.Cmd {
+		return command(append([]string{"--approve"}, args...)...)
+	}
+	for name, content := range map[string]string{
+		"prompts/check.md":       "template-marker $1",
+		"skills/sample/SKILL.md": "---\nname: sample\ndescription: Example\n---\nskill-marker",
+	} {
+		path := filepath.Join(project, ".pi", name)
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	s := phone.wait("snapshot")
+	for _, c := range []wire.Command{{Name: "check", Source: "prompt"}, {Name: "skill:sample", Source: "skill"}, {Name: "remote-child", Source: "extension"}} {
+		if !slices.Contains(s.Commands, c) {
+			t.Fatalf("missing %v in %v", c, s.Commands)
+		}
+	}
+	req := wire.Request{Op: wire.Prompt, Session: s.Session.ID, Epoch: s.Epoch}
+	for _, req.Text = range []string{"/unknown secret", "/check\tsecret", "/remote-fork hidden", " /check secret"} {
+		phone.send(req)
+		if !strings.Contains(phone.wait("error").Error, "command unavailable") {
+			t.Fatal("unexpected rejection")
+		}
+	}
+	for command, marker := range map[string]string{"/check value": "template-marker value", "/skill:sample": "skill-marker"} {
+		req.Text = command
+		resume <- struct{}{}
+		phone.send(req)
+		phone.wait("idle")
+		data := <-body
+		if !bytes.Contains(data, []byte(marker)) || bytes.Contains(data, []byte("secret")) {
+			t.Fatal("wrong command expansion")
+		}
+	}
 }
 
 func TestChildLinks(t *testing.T) {

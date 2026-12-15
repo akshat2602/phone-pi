@@ -56,10 +56,15 @@ export default function remote(pi: ExtensionAPI) {
     });
   }
 
+  function commands() {
+    return pi.getCommands().filter(c => c.name !== "remote-fork" && !/\s/.test(c.name))
+      .map(({ name, source }) => ({ name, source }));
+  }
+
   function snapshot(ctx: ExtensionContext) {
     const sessions = ctx.sessionManager;
     const messages = sessions.getBranch().flatMap(entry => entry.type === "message" ? [display(entry.message)] : []);
-    emit("ready", { piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
+    emit("ready", { commands: commands(), piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
       name: sessions.getSessionName(), messages: messages.filter(m => m.text), busy: !ctx.isIdle() });
   }
 
@@ -112,6 +117,10 @@ export default function remote(pi: ExtensionAPI) {
             break;
           case "rename": pi.setSessionName(action.text.trim()); break;
           case "prompt":
+            if (action.text.trimStart().startsWith("/") && !commands().some(c => "/" + c.name === action.text.split(" ", 1)[0])) {
+              emit("error", { text: "Command unavailable in this project." });
+              break;
+            }
             if (action.image) {
               pi.sendUserMessage([{ type: "text", text: action.text }, { type: "image", ...action.image }]);
             } else {

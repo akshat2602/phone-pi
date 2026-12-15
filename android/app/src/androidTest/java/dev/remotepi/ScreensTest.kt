@@ -198,6 +198,25 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Steer("Next"), Action.Queue("Next")), actions) }
     }
 
+    @Test fun selectProjectCommandBeforeSend() {
+        val actions = mutableListOf<Action>()
+        val ui = mutableStateOf(UiState(
+            paired = true, connected = true, current = session.copy(owner = "phone"),
+            control = true, ready = true, commands = listOf(Command("check", "prompt")),
+        ))
+        compose.setContent {
+            Screens(ui.value) {
+                if (it is Action.Edit) ui.value = ui.value.copy(draft = session.id to it.text)
+                else actions.add(it)
+            }
+        }
+        compose.onNodeWithText("Message").performTextInput("/ch")
+        compose.onNodeWithText("/check · prompt").performClick()
+        compose.runOnIdle { assertEquals(session.id to "/check ", ui.value.draft) }
+        compose.onNodeWithText("Send").performClick()
+        compose.runOnIdle { assertEquals(listOf(Action.Send("/check ")), actions) }
+    }
+
     @Test fun ownerSendsOnePrompt() {
         val actions = mutableListOf<Action>()
         val ui = mutableStateOf(UiState(

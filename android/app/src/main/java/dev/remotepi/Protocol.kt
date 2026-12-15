@@ -60,6 +60,7 @@ internal data class Frame(
     val control: Boolean = false,
     val ready: Boolean = false,
     val messages: List<Message> = emptyList(),
+    val commands: List<Command> = emptyList(),
     val tools: List<Message> = emptyList(),
     val delta: String = "",
     val dialog: Dialog? = null,
@@ -74,7 +75,7 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         "error" -> return copy(error = frame.error, pendingPrompt = pendingPrompt?.takeUnless { it == frame.id })
         "snapshot" -> return copy(
             image = image?.takeIf { current?.id == frame.session?.id && current?.piId == frame.session?.piId },
-            related = frame.sessions,
+            commands = frame.commands, related = frame.sessions,
             current = requireNotNull(frame.session), messages = frame.messages, tools = frame.tools, delta = frame.delta,
             epoch = frame.epoch, control = frame.control, ready = frame.ready,
             error = null, dialogOpen = frame.dialog != null, forkPoints = null,

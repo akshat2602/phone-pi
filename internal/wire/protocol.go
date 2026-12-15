@@ -139,7 +139,13 @@ type Dialog struct {
 }
 
 // The stream starts with a snapshot. A dropped connection needs a new snapshot.
+type Command struct {
+	Name   string `json:"name"`
+	Source string `json:"source"`
+}
+
 type Frame struct {
+	Commands []Command `json:"commands,omitempty"`
 	Type     string    `json:"type"`
 	ID       uint64    `json:"id,omitempty"`
 	Error    string    `json:"error,omitempty"`
