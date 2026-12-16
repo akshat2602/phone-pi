@@ -7,7 +7,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Build from a clean checkout. Run Go race tests, Android unit tests and lint before device checks.
+**Next:** Check Android build, unit tests, lint and APK signature before the 21 emulator tests.
 The owner approved all five PC-only groups for this release, plus shell control and independent queue removal.
 
 1. Provider login, logout and project trust.
@@ -179,6 +179,12 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 - [x] Record the review and any open gaps. M5 passed in `b15ab9b` for the approved scope.
 
 ## M6: Release (R1–R11)
+
+- Clean checkout `e9ab129`: Go 1.27.3 on Linux built `build/m6/remote-pi` with `go build -trimpath`.
+  All eight packages passed `go test -count=1 -race -tags integration -timeout 5m ./...` with the Go proxy off. `go vet -tags integration ./...` also passed.
+  SHA-256: `693dd9624f32d0f0fcd8a05a4936d8eef261a8cfd0aa5cc3d248b5506ca2f6b1`.
+- R9: The history check covered 84 commits through `e9ab129`. Filename and patch patterns found no private paths, logs, keys or real pairing data.
+  Address and UUID matches were validation code and synthetic fixtures. Pattern checks cannot exclude all secrets. Check later commits before publication.
 
 - [ ] Verify clean builds, Go race tests, Android unit tests, lint, Compose, and device tests.
 - [ ] Get approval for the physical test and network changes after all other checks. Test the [physical handoff](docs/pairing.md) over separate networks and check TalkBack navigation.
