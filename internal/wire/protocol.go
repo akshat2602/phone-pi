@@ -17,6 +17,8 @@ const MaxRequest = 8 << 20
 
 type Op string
 
+const Button Op = "button"
+
 const (
 	List         Op = "list"
 	Start        Op = "start"
@@ -102,7 +104,7 @@ func (r Request) Validate(local bool) error {
 		if local && r.Cols > 0 && r.Cols <= 1000 && r.Rows > 0 && r.Rows <= 1000 {
 			return nil
 		}
-	case Model, Thinking:
+	case Button, Model, Thinking:
 		if r.Text != "" && len(r.Text) <= 512 && strings.IndexFunc(r.Text, unicode.IsControl) < 0 {
 			return nil
 		}
@@ -157,6 +159,7 @@ type Dialog struct {
 
 // The stream starts with a snapshot. A dropped connection needs a new snapshot.
 type Command struct {
+	Button string `json:"button,omitempty"`
 	Name   string `json:"name"`
 	Source string `json:"source"`
 }

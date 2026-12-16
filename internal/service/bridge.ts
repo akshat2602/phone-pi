@@ -6,7 +6,7 @@ import { getSupportedThinkingLevels } from "@earendil-works/pi-ai/compat";
 import { Type } from "@earendil-works/pi-ai";
 import { ExtensionEditorComponent, type ExtensionAPI, type ExtensionContext, type ExtensionUIDialogOptions } from "@earendil-works/pi-coding-agent";
 
-type Action = { op: "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
+type Action = { op: "button" | "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
   | { op: "answer" | "cancelDialog"; ticket: string; piId: string; text: string }
   | { op: "result"; ticket: string; error?: string; text: string };
 
@@ -77,9 +77,24 @@ export default function remote(pi: ExtensionAPI) {
   pi.on("model_select", (_, ctx) => publishOptions(ctx));
   pi.on("thinking_level_select", (_, ctx) => publishOptions(ctx));
 
+  const buttons = new Map<string, string>();
+  function discoverButtons() {
+    buttons.clear();
+    const registered = new Set(commands().filter(c => c.source === "extension").map(c => c.name));
+    // Extensions supply data synchronously. Only a registered command can receive a click.
+    pi.events.emit("remote-pi:buttons:v1", (definition: unknown) => {
+      if (!definition || typeof definition !== "object" || buttons.size >= 16) return;
+      const { command, label } = definition as Record<string, unknown>;
+      if (Object.keys(definition).length !== 2 || typeof command !== "string" || typeof label !== "string" ||
+          !/^[a-z][a-z0-9-]{0,47}$/.test(command) || !registered.has(command) || buttons.has(command) ||
+          !/^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._-]{0,47}$/u.test(label)) return;
+      buttons.set(command, label);
+    });
+  }
+
   function commands() {
     return pi.getCommands().filter(c => c.name !== "remote-fork" && c.name !== "remote-tree" && !/\s/.test(c.name))
-      .map(({ name, source }) => ({ name, source }));
+      .map(({ name, source }) => ({ name, source, button: source === "extension" ? buttons.get(name) : undefined }));
   }
 
   function snapshot(ctx: ExtensionContext, branchChanged = false) {
@@ -116,6 +131,7 @@ export default function remote(pi: ExtensionAPI) {
       return { render: () => [], invalidate() {} };
     });
     ctx.ui.setWidget("remote-pi-redraw", undefined);
+    discoverButtons();
     installUI(ctx);
     link.close = () => ctx.shutdown();
     link.receive = action => {
@@ -151,6 +167,13 @@ export default function remote(pi: ExtensionAPI) {
             pi.sendUserMessage("/" + command + " " + encodeURIComponent(action.text), { expandPromptTemplates: true });
             break;
           }
+          case "button":
+            if (!ctx.isIdle() || !commands().some(c => c.name === action.text && c.button)) {
+              emit("error", { text: "Extension action unavailable." });
+              break;
+            }
+            pi.sendUserMessage("/" + action.text, { expandPromptTemplates: true });
+            break;
           case "model": {
             const model = ctx.modelRegistry.getAvailable().find(m => modelName(m) === action.text);
             if (!model || !ctx.isIdle()) {

@@ -509,8 +509,17 @@ private fun Transcript(
                 )
             }
         }
-        if (state.related.isNotEmpty()) {
+        val buttons = remember(state.commands) {
+            state.commands.filter { it.source == "extension" && it.button.isNotBlank() }
+        }
+        if (state.related.isNotEmpty() || buttons.isNotEmpty()) {
             LazyRow(Modifier.fillMaxWidth()) {
+                items(buttons) { command ->
+                    TextButton(
+                        enabled = canEdit && !session.busy,
+                        onClick = { dispatch(Action.Press(command.name, state.epoch)) },
+                    ) { Text("${command.button} · /${command.name}") }
+                }
                 items(state.related, key = { it.id }) { other ->
                     val label = if (other.id == session.parent) "Parent" else "Child"
                     TextButton(

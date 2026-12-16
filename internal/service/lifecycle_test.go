@@ -195,6 +195,46 @@ func questionHub(t *testing.T) (*Hub, string) {
 	return h, project
 }
 
+func TestExtensionButton(t *testing.T) {
+	h, project := questionHub(t)
+	pc, phone := connect(t, h, true), connect(t, h, false)
+	pc.send(wire.Request{Op: wire.Start, CWD: project})
+	id := pc.wait("snapshot").Session.ID
+	ready := pc.wait("control")
+	phone.send(wire.Request{Op: wire.Watch, Session: id})
+	s := phone.wait("snapshot")
+	want := wire.Command{Name: "mark-ready", Source: "extension", Button: "Mark ready"}
+	if !slices.Contains(s.Commands, want) {
+		t.Fatal("missing native button")
+	}
+	for _, c := range s.Commands {
+		if c.Button != "" && c != want {
+			t.Fatal("invalid button definition")
+		}
+	}
+	req := wire.Request{Op: wire.Button, Session: id, Epoch: ready.Epoch, Text: want.Name}
+	phone.send(req)
+	phone.wait("error")
+	pc.send(wire.Request{Op: wire.Keys, Session: id, Epoch: ready.Epoch, Data: []byte("/mark-ready\r")})
+	if phone.wait("name").Session.Name != "Ready" {
+		t.Fatal("PC command failed")
+	}
+	phone.send(wire.Request{Op: wire.Take, Session: id, Epoch: ready.Epoch})
+	req.Epoch = phone.wait("control").Epoch
+	phone.send(wire.Request{Op: wire.Rename, Session: id, Epoch: req.Epoch, Text: "Before"})
+	phone.wait("name")
+	for _, name := range []string{"missing", "question", "mark-ready extra"} {
+		req.Text = name
+		phone.send(req)
+		phone.wait("error")
+	}
+	req.Text = want.Name
+	phone.send(req)
+	if phone.wait("name").Session.Name != "Ready" {
+		t.Fatal("button failed")
+	}
+}
+
 func TestExtensionPanels(t *testing.T) {
 	h, project := questionHub(t)
 	phone := connect(t, h, false)

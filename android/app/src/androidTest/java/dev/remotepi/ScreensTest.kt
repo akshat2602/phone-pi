@@ -241,6 +241,24 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Send("/check ")), actions) }
     }
 
+    @Test fun nativeButtonNeedsControl() {
+        val actions = mutableListOf<Action>()
+        val ui = mutableStateOf(UiState(
+            paired = true, connected = true, current = session, ready = true,
+            commands = listOf(Command("mark-ready", "extension", "Mark ready")),
+        ))
+        compose.setContent { Screens(ui.value) { actions.add(it) } }
+        val button = compose.onNodeWithText("Mark ready · /mark-ready")
+        button.assertIsNotEnabled()
+        compose.runOnIdle { ui.value = ui.value.copy(control = true, epoch = 3) }
+        button.performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(Action.Press("mark-ready", 3)), actions)
+            ui.value = ui.value.copy(current = session.copy(busy = true))
+        }
+        button.assertIsNotEnabled()
+    }
+
     @Test fun extensionUpdatesInReadOnlyMode() {
         val ui = mutableStateOf(UiState(paired = true, connected = true, current = session, ready = true))
         val panels = listOf(Message("warning", "Check output"), Message("status", "Ready"), Message("widget", "One\nTwo"))

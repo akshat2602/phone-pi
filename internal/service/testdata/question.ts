@@ -1,6 +1,17 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 export default function question(pi: ExtensionAPI) {
+  pi.registerCommand("mark-ready", {
+    handler: async () => { pi.setSessionName("Ready"); },
+  });
+  pi.events.on("remote-pi:buttons:v1", register => {
+    if (typeof register !== "function") return;
+    register({ command: "question", label: "Bad", script: "ignored" });
+    register({ command: "question", label: "<script>" });
+    register({ command: "question", label: "x".repeat(49) });
+    register({ command: "missing", label: "Missing" });
+    register({ command: "mark-ready", label: "Mark ready" });
+  });
   pi.registerCommand("question", {
     handler: async (kind, ctx) => {
       if (kind === "panels") {

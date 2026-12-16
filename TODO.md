@@ -5,7 +5,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M5, base `9b806b7`. R2, R3, R6–R8 and R11 cover command parity and native extensions. Exclude physical tests, release checks and R12.
 
-**Next:** Bind native buttons to registered PC extension commands. Reject malformed definitions and unknown actions. Compare each action with [the laptop baseline](docs/parity.md).
+**Next:** Check native session details and effective settings. Compare each action with [the laptop baseline](docs/parity.md).
 
 M4 passed the [session review](PLAN.md#m4-review-pass-for-emulator-session-workflows). The final `TestAndroidHistory` run verified both projects, the second Pi ID, directory, active branch and rename. The runner removed the tunnel and stopped the emulator. Keep TalkBack navigation open for M6.
 
@@ -106,6 +106,12 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 ## M5: Parity and extensions (R2, R3, R6–R8, R11)
 
+- R7, R8: `TestAndroidButtons` passed with Android 15, Pi 1.10.0 and Go race detection. The first pair used the native Mark ready button.
+  The test revoked the key, cleared app data and approved a distinct key on the same emulator without an APK change.
+  The replacement opened the live session without control, took control, renamed the session and used the same PC-defined button.
+  The disposable test used loopback and mutual TLS, not Tailscale. The runner removed the tunnel and stopped the emulator.
+- R6, R7: `TestExtensionButton` passed with Go race detection. The PC terminal and remote client ran the same registered action. Invalid labels and a script field did not create buttons.
+  The service rejected an unknown action, a command without a button, arguments and read-only input. Android 15 passed `nativeButtonNeedsControl` with synthetic state. The runner stopped the emulator.
 - R6, R7: `TestExtensionPanels` passed under Go race detection. A synthetic extension sent a warning, status changes, a text widget and a custom terminal component.
   A new observer received the current entries and saw removal. The clock component stayed on the PC.
   Android 15 passed `extensionUpdatesInReadOnlyMode` with synthetic state. The runner stopped the emulator. Early startup updates and live Android delivery remain unverified.
@@ -131,7 +137,7 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 - [ ] Complete the laptop parity table. Map built-ins, slash commands, skills, templates, models, and settings.
 - [ ] Cover dialogs, timeouts, notifications, widgets, editor requests, and unsupported capabilities.
-- [ ] Test a Pi-authored control on both devices. Restore it after replacement pairing from PC-local data.
+- [x] Test a Pi-authored control on both devices. Restore it after replacement pairing from PC-local data.
 - [ ] Reject scripts, malformed definitions, and unknown actions. Record the review and any open gaps.
 
 ## M6: Release (R1–R11)

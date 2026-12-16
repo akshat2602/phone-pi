@@ -54,6 +54,30 @@ It did not test provider credentials, global defaults or scoped model settings.
 
 The tests did not cover simultaneous questions, transfer of unsent edits or the external editor shortcut.
 
+## Native command buttons
+
+A trusted Linux extension can add a button to the Android session. Register the command and the event listener when Pi loads the extension.
+
+```ts
+pi.registerCommand("mark-ready", {
+  handler: async () => { pi.setSessionName("Ready"); },
+});
+pi.events.on("remote-pi:buttons:v1", register => {
+  if (typeof register === "function") {
+    register({ command: "mark-ready", label: "Mark ready" });
+  }
+});
+```
+
+Pi requests definitions at session start. Register them synchronously. Keep the definition on Linux.
+The bridge accepts up to 16 buttons. Each definition has only two fields:
+
+- `command`: Use a registered extension command without the slash or arguments. Start with a lowercase ASCII letter. Use up to 48 lowercase ASCII letters, digits or hyphens.
+- `label`: Start with a letter or digit. Use up to 48 letters, digits, combining marks, spaces, periods, underscores or hyphens.
+
+Android shows the label and command name. Only the controller can use the button in an idle session without an open dialog.
+The service checks the command against the session inventory. The bridge checks the current Pi registration before dispatch.
+
 ## Extension updates
 
 `TestExtensionPanels` verified a warning, status replacement, a multiline widget and removal with Pi 1.10.0.

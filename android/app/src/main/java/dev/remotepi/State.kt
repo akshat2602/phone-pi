@@ -24,7 +24,7 @@ data class ModelOptions(
 )
 
 @Serializable
-data class Command(val name: String, val source: String)
+data class Command(val name: String, val source: String, val button: String = "")
 
 @Serializable
 data class Message(val role: String, val text: String, val entryId: String = "", val inactive: Boolean = false)
@@ -73,6 +73,7 @@ sealed interface Action {
     data object DismissFork : Action
     data class Navigate(val entryId: String) : Action
     data class Fork(val entryId: String) : Action
+    data class Press(val command: String, val epoch: Long) : Action
     data class Model(val name: String) : Action
     data class Thinking(val level: String) : Action
     data class Rename(val name: String) : Action

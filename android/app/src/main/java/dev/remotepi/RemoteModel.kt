@@ -244,6 +244,12 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
                     send(Op.fork, text = action.entryId)
                 }
             }
+            is Action.Press -> {
+                val ui = state.value
+                if (ui.control && ui.epoch == action.epoch && ui.current?.busy == false && !ui.dialogOpen) {
+                    send(Op.button, text = action.command)
+                }
+            }
             is Action.Model -> send(Op.model, text = action.name)
             is Action.Thinking -> send(Op.thinking, text = action.level)
             is Action.Rename -> send(Op.rename, text = action.name)
