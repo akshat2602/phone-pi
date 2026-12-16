@@ -7,8 +7,8 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Get the owner’s decision on the five proposed PC-only groups in [the laptop baseline](docs/parity.md).
-M5 cannot pass until each gap has evidence or explicit approval. Only shell control and independent queue removal have approval.
+**Next:** Review the M5 diff and [laptop parity evidence](docs/parity.md) against `9b806b7`.
+The owner approved all five PC-only groups for this release, plus shell control and independent queue removal.
 
 1. Provider login, logout and project trust.
 2. General settings changes and model scope changes.
@@ -172,10 +172,11 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 - R2, R6: Android 15 passed `selectProjectCommandBeforeSend` with a synthetic command list. Selection changed the draft. Only Send dispatched the command.
   The runner stopped the emulator.
 
-- [ ] Complete the laptop parity table. Map built-ins, slash commands, skills, templates, models, and settings.
-- [ ] Cover dialogs, timeouts, notifications, widgets, editor requests, and unsupported capabilities.
+- [x] Complete the laptop parity table. Map built-ins, slash commands, skills, templates, models, and settings.
+- [x] Cover dialogs, timeouts, notifications, widgets, editor requests, and unsupported capabilities.
 - [x] Test a Pi-authored control on both devices. Restore it after replacement pairing from PC-local data.
-- [ ] Reject scripts, malformed definitions, and unknown actions. Record the review and any open gaps.
+- [x] Reject scripts, malformed definitions, and unknown actions.
+- [ ] Record the review and any open gaps.
 
 ## M6: Release (R1–R11)
 

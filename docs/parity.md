@@ -3,6 +3,15 @@
 Baseline: Pi 1.10.0 on Linux. The reference is the laptop interface, not the RPC command list.
 A command in a list is not proof that it works on Android. Android tests start at M3.
 
+## Initial release decisions
+
+The owner approved PC-only shell control and independent queue removal.
+Provider login, logout, project trust, general settings changes and model scope changes stay on the PC.
+Session import, export, sharing and bug reports also stay on the PC.
+
+Use the PC for custom terminal dialogs and widgets, including the full llama.cpp and MCP managers.
+Terminal hotkeys, external editor shortcuts and the Pi changelog stay on the PC.
+
 ## Core laptop actions
 
 | Action | RPC evidence or gap | Native action status |
@@ -16,8 +25,8 @@ A command in a list is not proof that it works on Android. Android tests start a
 | /model | `get_available_models`, `set_model` | `TestModelOptions` verified the selected model in the provider request |
 | /thinking | `set_thinking_level` | `TestModelOptions` verified high in a new observer snapshot |
 | /scoped-models | No equivalent picker | Session details show the scope. Scope changes need the PC. |
-| /login | No provider login dialog | Blocked in RPC |
-| /logout | No provider logout command | Blocked in RPC |
+| /login | No provider login dialog | PC only |
+| /logout | No provider logout command | PC only. |
 | /llama | Listed by the extension inventory | `TestBuiltinExtensionWarnings` received the setup warning. The configured model manager remains unverified. |
 | /new | `new_session` | `TestAndroidWorkflow` started parent and child sessions. |
 | /resume | `switch_session` needs a path, not a picker | `TestAndroidHistory` restored both projects and the active branch. |
@@ -27,16 +36,16 @@ A command in a list is not proof that it works on Android. Android tests start a
 | /fork | `get_fork_messages`, `fork` | `TestPhoneFork` verified a new Pi ID and the selected history |
 | /clone | `clone` | `TestCloneAndReload` verified the current branch tip and a new Pi ID. |
 | /compact | `compact` | `TestPhoneCompaction` verified cancellation and completion. Tap the session title to compact without custom instructions. |
-| /import | No equivalent import command | Blocked in RPC |
+| /import | No equivalent import command | PC only |
 | /copy | `get_last_assistant_text` plus local clipboard | Tap the session title to copy the last reply. The app marks the clip as sensitive. |
-| /export | `export_html` alone does not cover JSONL | Untested |
-| /share | No equivalent share command | Blocked in RPC |
-| /bug | No equivalent report command | Blocked in RPC |
-| /trust | No equivalent trust dialog | Blocked in RPC |
+| /export | `export_html` alone does not cover JSONL | PC only. |
+| /share | No equivalent share command | PC only. |
+| /bug | No equivalent report command | PC only |
+| /trust | No equivalent trust dialog | PC only. |
 | /mcp | Listed by the extension inventory | `TestBuiltinExtensionWarnings` received the warning for `/mcp reconnect` without servers. The manager and real connections remain unverified. |
 | /reload | No built-in reload command | `TestCloneAndReload` found a new template without a session ID change. |
-| /hotkeys | No terminal keybinding screen | Blocked in RPC |
-| /changelog | No equivalent screen | Blocked in RPC |
+| /hotkeys | No terminal keybinding screen | PC only |
+| /changelog | No equivalent screen | PC only. |
 | /quit | Close child input for orderly shutdown | `TestResumeBranch` verified normal Pi shutdown and file retention. `TestModelOptions` rejected Quit during a reply. |
 
 The service uses Pi extension events, not RPC. The model test used Pi 1.10.0 and a synthetic provider.
