@@ -194,3 +194,26 @@ R1–R4, R6 and R10 remain partial for release. M4 did not test R7 or repeat R8 
 Native extension questions, model controls and full command parity remain open for M5.
 
 **Decision:** M4 passes the parent and child exit check. Start M5. Keep physical and network checks in M6.
+
+## M5 review: Pass for the approved parity scope
+
+**Scope:** `9b806b7..0690bf0`. Product changes ended at `82dc2e9`. The last integration test change was `2acd6c0`.
+The 16 files cover the Pi bridge, service, wire types, Compose client, tests, tracker and [parity table](docs/parity.md).
+
+**Evidence:** See [M5 results](TODO.md#m5-parity-and-extensions-r2-r3-r6r8-r11) for focused runs and retries.
+The service tests used `go test -race -tags integration -run <test> ./internal/service` with Pi 1.10.0 and synthetic data.
+Android 15 ran Compose tests via `adb shell am instrument` on RemotePi35.
+
+- R2, R3 partial: `TestOpenQuestionHandoff` covered takeover, deadlines, cancellation and multiline answers. `TestDialogBoundaries` checked overlapping questions and custom dialogs.
+  `answerAfterTakeover` and `editMultilineQuestion` used synthetic state. They did not test live Android answers.
+- R6 verified for the approved milestone scope: `TestProjectCommands`, `TestModelOptions`, `TestSessionDetails` and `TestPhoneTree` covered discovery, expansion, model controls, settings and branch navigation.
+  `TestCloneAndReload`, `TestPhoneCompaction` and `TestResumeBranch` checked session actions. `copyOnlyCompletedReplies` checked clip metadata, not system paste.
+- R7 verified on the emulator: `TestExtensionPanels` and `TestExtensionButton` covered updates, registered commands and invalid definitions.
+  `TestAndroidButtons` used the same APK and PC definition before and after replacement pairing. The test used a disposable loopback build with mutual TLS.
+- R8 partial: the replacement used a new key on the same emulator. R11 verified by source review. The TypeScript changes implement Pi integration and its fixture.
+- R1, R4, R5, R9 and R10 had no separate M5 acceptance run. M6 must check the complete product.
+
+**Drift:** No new dependency, unrelated change or known regression. The owner accepted the PC-only actions in `b756f8e` and `0690bf0` for this release.
+Installed resource rows cover discovery, not execution of every third-party workflow. Tests did not cover early startup notices or transfer of unsent editor text.
+
+**Decision:** M5 passes. Start M6 with clean local builds. Keep the physical phone and separate networks for the final trial after approval.
