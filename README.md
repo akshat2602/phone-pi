@@ -4,6 +4,9 @@ Remote Pi will let you control [Pi](https://github.com/earendil-works/pi) on Lin
 The same Pi process will keep its tools, files, and conversation on the PC when you switch devices.
 
 **Status: Linux and emulator handoff passed. Physical phone verification remains open.** See the [Linux test guide](docs/linux.md) and [pairing test](docs/pairing.md).
+**Pair:** Run `./install.sh` on Linux. Scan the private QR code in the Android app.
+The service starts at login. Run `remote-pi pair` for a new code.
+
 Download the [Android test APK](https://github.com/akshat2602/phone-pi/releases) from a prerelease.
 See [installation, recovery and removal](docs/installation.md) and [local release evidence](docs/release-checks.md).
 The [goal](GOAL.md) and [work tracker](TODO.md) define the remaining work.
@@ -22,7 +25,7 @@ These are acceptance criteria, not a list of available features.
 | R5 | Ask Pi from the phone to start a separate subtask. See the child automatically and interact with it while the parent remains available. |
 | R6 | Keep the laptop Pi workflow. Discover slash commands, skills, templates, and extensions on Android. Use equivalent controls for laptop actions, including model and session controls. |
 | R7 | Let Pi add native controls through PC-side extensions and local UI definitions. Restore them on a new pair without an APK change. Never execute downloaded code on Android. |
-| R8 | Pair one Android device with one Linux PC. Approve on the PC, revoke access, and pair a replacement. Reject a second active pair on either side. |
+| R8 | Pair one Android device with one Linux PC. Approve one QR scan on the PC, revoke access, and pair a replacement. Reject a second active pair on either side. |
 | R9 | Encrypt all device traffic. Keep conversations out of relay storage, logs, and backups. Any relay may retain only necessary routing metadata. |
 | R10 | Disconnect or change networks without stopping Pi. Reconnect to the same work without duplicate prompts, missing output, or automatic takeover. |
 | R11 | Support Android and Linux only. Use strongly typed Kotlin and Go. No Python. Limit TypeScript to Pi integration that needs it. |

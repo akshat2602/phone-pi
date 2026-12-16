@@ -48,7 +48,7 @@ Disposable Go overlays connected the emulator through temporary ADB tunnels with
 ## Physical trial gate
 
 Wait for separate permission before device access, installation, network changes or a PC restart. Use only synthetic content.
-Follow the [pairing procedure](pairing.md). Compare the matching code privately. Never record an invitation or a real session in a test report.
+Follow the [pairing procedure](pairing.md). Keep the QR code private. The first valid scan grants access. Never record an invitation or a real session in a test report.
 
 - Verify the actual APK hash. Test the phone and PC on different networks without an ADB tunnel.
 - Check the active path with `tailscale status` during traffic. Record only the path type and outcome, not peer details.

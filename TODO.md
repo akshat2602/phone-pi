@@ -3,11 +3,11 @@
 Read [the goal](GOAL.md), [requirements](README.md), [plan](PLAN.md), and [design](docs/design.md) after each context reset.
 Check Git status and recent commits before you continue. Keep one milestone active. Update this file with evidence and the next action.
 
-**Current:** M6, base `b15ab9b`. Verify R1–R11 for release. Exclude new features and R12. The owner approved the GitHub push and test APK workflow.
+**Current:** M6, base `b15ab9b`. Verify R1–R11 for release. Include the requested R8 QR and systemd changes. Exclude R12. The owner approved the GitHub push and test APK workflow.
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Check GitHub Actions registration and the Android build on main. The owner will download the APK for the [physical trial](docs/release-checks.md#physical-trial-gate).
+**Next:** Verify the QR upgrade download. The owner will scan the code for the [physical trial](docs/release-checks.md#physical-trial-gate).
 Do not access the phone, change network settings or restart the PC without explicit approval.
 The owner approved all five PC-only groups for this release, plus shell control and independent queue removal.
 
@@ -181,6 +181,14 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 ## M6: Release (R1–R11)
 
+- R1, R8, R9: The owner requested a systemd user service and one QR scan. The PC command grants one use for two minutes.
+  Anyone with the QR and network access can claim the invitation. Keep the terminal private.
+  The installed service uses the existing Pi and starts at login. It cannot adopt a standalone Pi process.
+- The initial Go command included ignored fixture packages under `build/` without their overlays.
+  All eight source packages passed race tests and vet with `./cmd/... ./internal/...`. The offline installer test passed after its fixture included `cat`.
+  The actual user unit passed verification. It was active and enabled. Session listing worked. Only the Tailscale interface and address listened on port 8443.
+- A synthetic terminal QR round trip passed. All seven JVM tests and the emulator `pairWithCamera` screen test passed. Lint found no errors and seven warnings.
+  The local APK signer matches RC 1. Camera capture and real phone pairing remain open. The earlier workflow on main passed in 4 minutes 33 seconds.
 - GitHub listed no workflow after the first tag push. I created the `v0.1.0-rc.1` prerelease with the tested Tailscale APK and checksum.
   The authenticated download matched the local candidate byte for byte. The repository now needs sign-in. I did not change its visibility.
 - Version tags trigger a test prerelease with a temporary debug key. Only the publication job can write release assets.

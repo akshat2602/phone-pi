@@ -8,6 +8,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
+class PairScanner : com.journeyapps.barcodescanner.CaptureActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        super.onCreate(savedInstanceState)
+    }
+}
+
 class MainActivity : ComponentActivity() {
     private val model by viewModels<RemoteModel>()
 

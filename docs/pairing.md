@@ -26,18 +26,11 @@ The Go test uses a synthetic client on loopback. It does not test Android Keysto
 
 ## Pair
 
-1. Install the test APK on your own phone.
-2. Check that your tailnet rules restrict access. Run the next command only if you want to open the phone endpoint.
-3. From the repository root, start the service in a private interactive terminal:
+1. Run `remote-pi pair` in a private terminal. This command approves the first valid scan for two minutes.
+2. Select **Scan QR code** in Remote Pi on your phone. Scan the entire code.
 
-```sh
-./build/remote-pi serve --phone "$(tailscale ip -4):8443"
-```
-
-4. Type `pair` in that terminal. Transfer the invitation to the phone over a trusted private channel within two minutes.
-5. Paste the invitation into the app and select **Request pairing**.
-6. Compare the fingerprint on both devices. If the fingerprints match, type `approve CODE` on Linux with the displayed code.
-7. If they differ, do not approve. Type `revoke` on Linux. Discard the invitation.
+If the code wraps, reduce the terminal font size and run the command again. A new code cancels the old code.
+Anyone who can reach the service and copy the code can claim the pair. Keep the screen private.
 
 Do not share the invitation in a bug report, screenshot, shell command, or public clipboard.
 The PC retains its private identity and the approved phone key hash in the user configuration directory.
@@ -50,7 +43,7 @@ The app stores the PC certificate and address outside Android backup storage. Th
 - Rotate and lock the phone. Change from Wi-Fi to mobile data. Verify that the reply continues and the app does not submit the prompt again.
 - Interrupt the connection after approval. Select **Reconnect** to check access with the same key.
 - If the PC denies access, revoke the pair on Linux. Select **Forget PC** and request a new invitation.
-- Type `revoke` on the PC during a live connection. Verify that the app loses access and cannot reconnect with its old key.
+- Run `remote-pi revoke` on the PC during a live connection. Verify that the app loses access and cannot reconnect with its old key.
 - Select **Forget PC** on the phone. This clears the local pair. It does not revoke access on Linux.
 - Pair a replacement and verify that the first phone cannot connect.
 

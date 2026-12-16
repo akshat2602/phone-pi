@@ -48,6 +48,7 @@ type Pair struct {
 	state         identity
 	file, address string
 	token         string
+	qr            bool
 	expiry        time.Time
 	pending       *approval
 	active        map[*websocket.Conn]chan struct{}
@@ -164,13 +165,19 @@ func (p *Pair) save(phone string) error {
 	return nil
 }
 
-func (p *Pair) Invite() (string, error) {
+func (p *Pair) Invite() (string, error) { return p.invite(false) }
+
+// InviteQR grants one scan from the private PC terminal without a second prompt.
+func (p *Pair) InviteQR() (string, error) { return p.invite(true) }
+
+func (p *Pair) invite(qr bool) (string, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.closed || p.state.Phone != "" {
 		return "", errors.New("revoke the current pair first")
 	}
 	p.reject()
+	p.qr = qr
 	p.token = rand.Text()
 	p.expiry = time.Now().Add(lifetime)
 	return strings.Join([]string{"rp1", p.address, base64.RawURLEncoding.EncodeToString(p.state.Certificate), p.token}, "|"), nil
@@ -229,8 +236,13 @@ func (p *Pair) request(ctx context.Context, key, token string) bool {
 		p.mu.Unlock()
 		return false
 	}
-	a := &approval{key: key, done: make(chan bool, 1)}
 	p.token = ""
+	if p.qr {
+		err := p.save(key)
+		p.mu.Unlock()
+		return err == nil
+	}
+	a := &approval{key: key, done: make(chan bool, 1)}
 	p.pending = a
 	remaining := time.Until(p.expiry)
 	p.mu.Unlock()

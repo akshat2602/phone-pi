@@ -1,71 +1,46 @@
-# Remote Pi test candidate
+# Install Remote Pi
 
-The physical trial and separate network checks remain open. Use synthetic data until those checks pass.
-The APK uses a debug signature. Do not install it on a shared device.
+Use your normal Pi account on Linux with systemd, Go, `qrencode` and a private `XDG_RUNTIME_DIR`.
+Use the [Android test APK](https://github.com/akshat2602/phone-pi/releases) with QR support on Android 10 or later. The first candidate, RC 1, does not support QR codes.
+Both devices need Tailscale for pairing. Restrict tailnet access to your phone.
 
-## GitHub test APK
+## Install and pair
 
-The [prereleases](https://github.com/akshat2602/phone-pi/releases) contain the Android test APK and its checksum.
-Download `remote-pi-debug.apk` and `remote-pi-debug.apk.sha256` from the same release. In the download directory, run:
+1. Run `./install.sh` from the repository in a private terminal. It enables the user service and shows a QR code.
+2. Open Remote Pi on the phone and select **Scan QR code**. Scan the code within two minutes.
 
-```sh
-sha256sum -c remote-pi-debug.apk.sha256
-```
+The first valid scan grants access to Pi with your account permissions. Keep the code private.
+The service starts at login and uses your installed Pi. It does not need a terminal.
+If Tailscale is missing or offline, installation finishes with a warning. The service checks again every 15 seconds.
 
-Stop if verification fails. The first prerelease, `v0.1.0-rc.1`, uses the locally tested APK. Later workflow builds use temporary signing keys and have different checksums.
-If Android rejects an update because the signer changed, revoke the old pair on Linux first.
-Uninstalling the old app deletes its local pairing key. Install the new APK and pair again.
+## Commands
 
-Use the Linux service from the same tag. See [the Linux build steps](linux.md#start-a-managed-session).
-For a GitHub APK, skip the local APK hash in step 1 below. Use your Linux build path in step 3.
+- `remote-pi pair` shows a new code and cancels the old invitation.
+- `remote-pi list` shows live and saved sessions.
+- `remote-pi revoke` closes phone access and cancels any invitation.
 
-## Install
+These commands report an error without a connected tailnet. The installer puts the executable in `~/.local/bin`.
+Use `remote-pi` in a project to start a managed session with your usual Pi. See [Linux controls](linux.md#switch-clients).
+The service cannot adopt an existing standalone process. Close it before you resume its saved session.
 
-Use Linux with Pi 1.10.0, a private `XDG_RUNTIME_DIR` and a configured provider. The phone needs Android 10 or later.
-Both devices need Tailscale. Use a private tailnet policy that limits the service port to your phone.
+## Verify and recover
 
-1. Check the SHA-256 values against [the M6 record](../TODO.md#m6-release-r1r11) from the repository root.
-
-```sh
-sha256sum build/m6/remote-pi build/m6/clean/android/app/build/outputs/apk/debug/app-debug.apk
-```
-
-2. Stop if a value differs. Do not install an APK from `loop` or a test APK.
-3. Check that the destination does not contain another program. Install the Linux binary under your account, not as root.
-
-```sh
-install -d "$HOME/.local/bin"
-install -m 700 build/m6/remote-pi "$HOME/.local/bin/remote-pi"
-```
-
-4. After device approval, transfer the verified APK privately. Use the Android package installer and remove the temporary installer permission afterward.
-5. Start the service in a private terminal after network approval. Do not redirect its output to a log.
-
-```sh
-rp="$HOME/.local/bin/remote-pi"
-"$rp" serve --phone "$(tailscale ip -4):8443"
-```
-
-6. Follow [Pair](pairing.md#pair) from step 4. Keep the service terminal open.
-7. Use [the Linux controls](linux.md#switch-clients) to watch or take control. Review the [PC-only actions](parity.md#initial-release-decisions).
-
-## Recover
-
-- After connection loss, check Tailscale on both devices. Select **Reconnect**. Check the latest reply before you resend anything.
-- After a service or PC restart, start the same service with the same Linux account and address. Resume the saved session in its original project.
-  A restart stops live Pi processes. Saved history cannot restore an unfinished tool or unsent draft. Check project files before you repeat a task.
-- If the address or identity changes, revoke the old pair. Select **Forget PC** and pair again. Never bypass the certificate check.
-- If you lose the phone, type `revoke` on the PC immediately. Do not rely on Android app removal to revoke access.
+- Download `remote-pi-debug.apk` and `remote-pi-debug.apk.sha256` from the same release. Run `sha256sum -c remote-pi-debug.apk.sha256` before installation. Stop if verification fails.
+- Use the debug APK only for tests. Never install the loopback fixture on your phone. Physical verification remains open.
+- GitHub Actions uses temporary signing keys. If Android rejects an update, revoke the old pair before you uninstall the old app. Uninstallation deletes the local pairing key.
+- After connection loss, check Tailscale and select **Reconnect**. Check the latest reply before you resend anything.
+- After a PC restart, sign in with the same account and keep the same Tailscale address. Resume the saved session in its original project. A restart stops live Pi processes and cannot restore an unfinished tool or unsent draft.
+- If you lose the phone, run `remote-pi revoke` immediately. If offline, stop the service before reconnection. Remove the pairing file before you restart the service.
+- If the PC address changes, stop the service and remove its pairing file. Start the service, select **Forget PC** on Android and pair again. Never bypass the certificate check.
 
 ## Remove
 
-1. Type `revoke` in the service terminal. On the phone, select **Forget PC** and uninstall Remote Pi (`dev.remotepi`).
-2. Finish active work. Press **Ctrl+C** in the service terminal. Confirm that the service stopped.
-3. Remove only the installed executable and its private pairing file. Deleting `pair.json` removes the PC identity and forces new pairing.
+Revoke phone access while online. Select **Forget PC** on Android and uninstall the app.
+Finish active work before you stop the service. These commands preserve Pi history and project files.
 
 ```sh
-rm -i "$HOME/.local/bin/remote-pi" "${XDG_CONFIG_HOME:-$HOME/.config}/remote-pi/pair.json"
+systemctl --user disable --now remote-pi.service
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+rm -i "$HOME/.local/bin/remote-pi" "$config/systemd/user/remote-pi.service" "$config/remote-pi/pair.json"
+systemctl --user daemon-reload
 ```
-
-4. Remove any APK copies. Remove only the tailnet rules you added for Remote Pi.
-5. Keep Pi history and project files. These steps do not remove Pi, Tailscale or provider credentials.

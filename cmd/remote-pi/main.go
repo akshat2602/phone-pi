@@ -54,6 +54,19 @@ func run(args []string) error {
 		defer cancel()
 		return serve(ctx, dir, path, roots, *phone)
 	}
+	if len(args) == 1 {
+		switch args[0] {
+		case "pair", "revoke":
+			return phoneCommand(dir, args[0])
+		case "check-tailnet":
+			_, err := tailnet(context.Background())
+			return err
+		case "list":
+			if _, err := tailnet(context.Background()); err != nil {
+				return err
+			}
+		}
+	}
 	r, err := request(args)
 	if err != nil {
 		return err
@@ -82,7 +95,7 @@ func request(args []string) (wire.Request, error) {
 	case len(args) == 2 && args[0] == "resume":
 		r.Op, r.Session = wire.Resume, args[1]
 	default:
-		return r, errors.New("usage: remote-pi [serve [--phone IP:port] [session-dir ...] | new | list | attach ID | resume ID]")
+		return r, errors.New("usage: remote-pi [serve [--phone IP:port] [session-dir ...] | pair | revoke | new | list | attach ID | resume ID]")
 	}
 	return r, nil
 }
@@ -129,7 +142,13 @@ func serve(ctx context.Context, dir, path string, roots []string, phone string) 
 		return err
 	}
 	defer h.Close()
-	if phone != "" {
+	if phone == "auto" {
+		stop, err := managePhone(ctx, dir, h)
+		if err != nil {
+			return err
+		}
+		defer stop()
+	} else if phone != "" {
 		closePhone, err := startPhone(ctx, phone, h)
 		if err != nil {
 			return err

@@ -49,7 +49,7 @@ The initial proposal used Tailscale Serve. M3 uses [mutual TLS directly on the T
 This lets the Linux service verify the phone certificate itself. Do not use a public endpoint.
 Restrict tailnet access to the intended devices. Use a user-only Unix socket for local control.
 
-- Authenticate the app separately from tailnet membership. Show a short-lived, single-use pairing invitation on the PC. Verify the peer and confirm locally.
+- Authenticate the app separately from tailnet membership. The local `remote-pi pair` command approves one QR scan for two minutes. The first valid client certificate claims the invitation.
 - Bind the pair to a device key in [Android Keystore](https://developer.android.com/privacy-and-security/keystore). Use standard authenticated protocols, not custom encryption.
 - Reject expired or reused invitations. Revocation must close active streams and invalidate credentials before replacement.
 - Follow [OWASP guidance](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html) for secure streams. Check authorization per message, validate input, and bound size and rate.

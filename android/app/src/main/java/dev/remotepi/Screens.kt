@@ -53,7 +53,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -61,7 +60,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -346,12 +346,12 @@ private fun PairingScreen(fingerprint: String?, error: String?, onPair: (String)
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            if (fingerprint == null) "Pair with your PC" else "Compare fingerprints",
+            if (fingerprint == null) "Pair with your PC" else "Connect to PC",
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
         if (fingerprint != null) {
-            Text("Compare this fingerprint with the fingerprint on your PC. Approve on the PC only if they match.")
+            Text("For a manual PC prompt, approve only if the fingerprints match.")
             Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
                 Text(
                     text = fingerprint,
@@ -361,24 +361,24 @@ private fun PairingScreen(fingerprint: String?, error: String?, onPair: (String)
                 )
             }
         } else {
-            var invitation by remember { mutableStateOf("") }
-            val focus = LocalFocusManager.current
-            Text("Paste the private pairing invitation from your PC.")
-            OutlinedTextField(
-                value = invitation,
-                onValueChange = { invitation = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Private invitation") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            )
-            Button(enabled = invitation.isNotBlank(), onClick = {
-                val text = invitation.trim()
-                invitation = ""
-                focus.clearFocus()
-                onPair(text)
-            }) { Text("Request pairing") }
+            var scanError by remember { mutableStateOf(false) }
+            val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
+                val text = result.contents
+                if (text != null && runCatching { Pc.invitation(text) }.isSuccess) {
+                    onPair(text)
+                } else if (result.originalIntent != null) {
+                    scanError = true
+                }
+            }
+            Text("Run remote-pi pair on your PC. Scan the QR code within two minutes.")
+            Button(onClick = {
+                scanError = false
+                scanner.launch(ScanOptions().setCaptureActivity(PairScanner::class.java)
+                    .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                    .setBeepEnabled(false).setBarcodeImageEnabled(false)
+                    .setPrompt("Scan the code on your PC"))
+            }) { Text("Scan QR code") }
+            if (scanError) ErrorText("Check camera access and scan a Remote Pi code.")
         }
         error?.takeIf { it.isNotBlank() }?.let { ErrorText(it) }
     }

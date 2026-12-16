@@ -29,6 +29,12 @@ class ScreensTest {
     @get:Rule val compose = createComposeRule()
     private val session = Session("a", name = "Demo", cwd = "/work", live = true, busy = false, owner = "pc")
 
+    @Test fun pairWithCamera() {
+        compose.setContent { Screens(UiState()) {} }
+        compose.onNodeWithText("Scan QR code").assertHasClickAction().assertIsDisplayed()
+        compose.onNodeWithText("Private invitation").assertDoesNotExist()
+    }
+
     @Test fun largeTextKeepsTheBusyControlsUsable() {
         val actions = mutableListOf<Action>()
         val state = UiState(

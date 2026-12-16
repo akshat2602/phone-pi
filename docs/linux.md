@@ -1,6 +1,7 @@
 # Linux test guide
 
-This guide covers local Linux sessions only. See the [private pairing test](pairing.md) for M3.
+For normal use, [install the user service](installation.md) and run `remote-pi` from your project.
+The foreground commands below are only for local tests without systemd. Do not start two services.
 
 ## Start a managed session
 
@@ -30,7 +31,7 @@ Use `/remote-child <task>` to start a separate managed session. Pi can also use 
 ## Switch clients
 
 - Press **Ctrl+]** then **d** to detach without stopping Pi.
-- Use `"$rp" list` to see live and saved sessions.
+- With Tailscale online, use `"$rp" list` to see live and saved sessions.
 - Use `"$rp" attach ID` to watch a live session. Press **Ctrl+]** then **t** to take control.
 - Use `"$rp" resume ID` to open saved history in its original project. Do not open the same file in unmanaged Pi.
 - Use `/quit` in Pi to close the current process.

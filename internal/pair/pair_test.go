@@ -173,4 +173,34 @@ func TestPair(t *testing.T) {
 		t.Fatal("replacement refused")
 	}
 	denied(phone)
+	if err := pc.Close(true); err != nil {
+		t.Fatal(err)
+	}
+	qr, err := pc.InviteQR()
+	if err != nil {
+		t.Fatal(err)
+	}
+	token = strings.Split(qr, "|")[3]
+	if post(other, "invalid") != 403 || post(phone, token) != 204 || post(other, token) != 403 {
+		t.Fatal("QR must grant access only once")
+	}
+	if _, err := pc.InviteQR(); err == nil {
+		t.Fatal("second QR accepted")
+	}
+	if err := pc.Close(true); err != nil {
+		t.Fatal(err)
+	}
+	if post(phone, token) != 403 {
+		t.Fatal("QR replay after revocation")
+	}
+	qr, err = pc.InviteQR()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pc.mu.Lock()
+	pc.expiry = time.Now().Add(-time.Minute)
+	pc.mu.Unlock()
+	if post(other, strings.Split(qr, "|")[3]) != 403 {
+		t.Fatal("expired QR accepted")
+	}
 }

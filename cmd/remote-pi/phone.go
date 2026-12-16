@@ -9,6 +9,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -36,6 +37,25 @@ func startPhone(ctx context.Context, address string, h *service.Hub) (func(), er
 	notify := func(code string) {
 		fmt.Fprintf(tty, "Compare this code with the phone: %s\nIf it matches, type approve %s\n", code, code)
 	}
+	p, stop, err := listenPhone(ctx, dir, addr, notify, h)
+	if err != nil {
+		tty.Close()
+		return nil, err
+	}
+	go func() {
+		fmt.Fprintln(tty, "Type pair for a two-minute invitation or revoke to remove phone access.")
+		lines := bufio.NewScanner(tty)
+		for lines.Scan() {
+			if err := console(p, tty, strings.Fields(lines.Text())); err != nil {
+				fmt.Fprintln(tty, err)
+			}
+		}
+		stop()
+	}()
+	return func() { stop(); tty.Close() }, nil
+}
+
+func listenPhone(ctx context.Context, dir string, addr netip.AddrPort, notify func(string), h *service.Hub) (*pair.Pair, func(), error) {
 	// The address range alone does not prove that packets came from Tailscale.
 	config := net.ListenConfig{Control: func(_, _ string, raw syscall.RawConn) error {
 		var bindErr error
@@ -46,34 +66,21 @@ func startPhone(ctx context.Context, address string, h *service.Hub) (func(), er
 	}}
 	listener, err := config.Listen(ctx, "tcp4", addr.String())
 	if err != nil {
-		tty.Close()
-		return nil, err
+		return nil, nil, err
 	}
 	p, tlsConfig, err := pair.Open(filepath.Join(dir, "remote-pi"), addr, notify, func(c net.Conn) { h.Serve(c, false) })
 	if err != nil {
 		listener.Close()
-		tty.Close()
-		return nil, err
+		return nil, nil, err
 	}
 	server := &http.Server{Handler: p, TLSConfig: tlsConfig, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192, ErrorLog: log.New(io.Discard, "", 0)}
 	go func() {
 		if err := server.ServeTLS(listener, "", ""); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			fmt.Fprintln(tty, "Phone access stopped.")
+			fmt.Fprintln(os.Stderr, "Phone access stopped.")
 			p.Close(false)
 		}
 	}()
-	go func() {
-		fmt.Fprintln(tty, "Type pair for a two-minute invitation or revoke to remove phone access.")
-		lines := bufio.NewScanner(tty)
-		for lines.Scan() {
-			if err := console(p, tty, strings.Fields(lines.Text())); err != nil {
-				fmt.Fprintln(tty, err)
-			}
-		}
-		p.Close(false)
-		server.Close()
-	}()
-	return func() { server.Close(); p.Close(false); tty.Close() }, nil
+	return p, func() { server.Close(); p.Close(false) }, nil
 }
 
 func console(p *pair.Pair, out io.Writer, args []string) error {
