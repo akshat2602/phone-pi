@@ -7,7 +7,10 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Verify the QR upgrade download. The owner will scan the code for the [physical trial](docs/release-checks.md#physical-trial-gate).
+**Next:** The owner will scan the code for the [physical trial](docs/release-checks.md#physical-trial-gate).
+The authenticated [QR upgrade](https://github.com/akshat2602/phone-pi/releases/tag/qr-rc.2) download matched the local APK byte for byte at `da5aedf`.
+SHA-256: `167f8369589e3d2a93174652de3d82916e26d97142a8d0f68ed9039d86ee4d59`.
+The user service remained active and answered `remote-pi list`. The service cannot attach to this standalone chat.
 Do not access the phone, change network settings or restart the PC without explicit approval.
 The owner approved all five PC-only groups for this release, plus shell control and independent queue removal.
 
