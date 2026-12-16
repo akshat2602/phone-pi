@@ -4,6 +4,7 @@ Remote Pi will let you control [Pi](https://github.com/earendil-works/pi) on Lin
 The same Pi process will keep its tools, files, and conversation on the PC when you switch devices.
 
 **Status: Linux and emulator handoff passed. Physical phone verification remains open.** See the [Linux test guide](docs/linux.md) and [pairing test](docs/pairing.md).
+See [installation, recovery and removal](docs/installation.md) for the local release candidate.
 The [goal](GOAL.md) and [work tracker](TODO.md) define the remaining work.
 See the [delivery plan](PLAN.md) and [design notes](docs/design.md).
 

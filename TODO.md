@@ -7,7 +7,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Check Android build, unit tests, lint and APK signature before the 21 emulator tests.
+**Next:** Run the five live loopback tests with the refreshed fixture and clean Go checkout.
 The owner approved all five PC-only groups for this release, plus shell control and independent queue removal.
 
 1. Provider login, logout and project trust.
@@ -180,6 +180,13 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 ## M6: Release (R1–R11)
 
+- R1–R3, R6, R7: Android 15 on RemotePi35 passed all 21 Compose tests with the clean APK. The runner stopped the emulator.
+  The separate loopback fixture compiled. Its app source differs only in the address check. It does not prove Tailscale access.
+- [Installation, recovery and removal](docs/installation.md) covers the local build. Physical steps remain unverified.
+- R1, R11: Clean checkout `e9ab129` built both debug APKs offline without the Gradle build cache.
+  All seven JVM tests passed without skips. `lintDebug` reported zero errors and one warning: `MissingApplicationIcon`.
+  `apksigner verify --verbose` verified one v2 signer. This is a debug APK, not a store release.
+  SHA-256: `7478f9889e3e054ec174914d327621494215e97dc284b44e8e8bbb7f1b3d4eec`.
 - Clean checkout `e9ab129`: Go 1.27.3 on Linux built `build/m6/remote-pi` with `go build -trimpath`.
   All eight packages passed `go test -count=1 -race -tags integration -timeout 5m ./...` with the Go proxy off. `go vet -tags integration ./...` also passed.
   SHA-256: `693dd9624f32d0f0fcd8a05a4936d8eef261a8cfd0aa5cc3d248b5506ca2f6b1`.
