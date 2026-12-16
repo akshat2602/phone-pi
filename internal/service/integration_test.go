@@ -234,7 +234,7 @@ func TestProjectCommands(t *testing.T) {
 		}
 	}
 	req := wire.Request{Op: wire.Prompt, Session: s.Session.ID, Epoch: s.Epoch}
-	for _, req.Text = range []string{"/unknown secret", "/check\tsecret", "/remote-fork hidden", " /check secret"} {
+	for _, req.Text = range []string{"/unknown secret", "/check\tsecret", "/remote-fork hidden", "/remote-session reload", " /check secret", "!echo secret", " !!echo secret"} {
 		phone.send(req)
 		if !strings.Contains(phone.wait("error").Error, "command unavailable") {
 			t.Fatal("unexpected rejection")

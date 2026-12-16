@@ -7,7 +7,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Check shell execution and cancellation. Compare each action with [the laptop baseline](docs/parity.md).
+**Next:** Resolve the PC-only shell and queue gaps with the owner. Compare each action with [the laptop baseline](docs/parity.md).
 
 M4 passed the [session review](PLAN.md#m4-review-pass-for-emulator-session-workflows). The final `TestAndroidHistory` run verified both projects, the second Pi ID, directory, active branch and rename. The runner removed the tunnel and stopped the emulator. Keep TalkBack navigation open for M6.
 
@@ -108,6 +108,9 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 ## M5: Parity and extensions (R2, R3, R6–R8, R11)
 
+- R6: Pi 1.10.0 handles `!` and `!!` in its interactive editor. The extension API does not expose that handler or Bash cancellation.
+  A separate shell would bypass Pi's `user_bash` extension checks. Do not send shell input as model prompts. The Go race test `TestProjectCommands` verified rejection of both prefixes and the internal reload command.
+  Shell execution and cancellation still need the PC. M5 needs an owner decision on this gap and independent queue removal.
 - R2, R6: `TestStopRestoresQueueToPC` passed under Go race detection. Stop reply restored the queued text to the PC editor.
   After takeover, Enter alone sent the original text. Pi exposes no independent queue removal method to extensions. Keep this gap open.
 - R6: `TestCloneAndReload` passed with Pi and Go race detection. Clone kept both messages under a new Pi ID.

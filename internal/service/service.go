@@ -387,7 +387,11 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			if s.dialog != nil && r.Op != wire.Abort {
 				return errors.New("answer the open question first")
 			}
-			if (r.Op == wire.Prompt || r.Op == wire.Steer || r.Op == wire.Queue || r.Op == wire.Child) && strings.HasPrefix(strings.TrimSpace(r.Text), "/") {
+			isInput := r.Op == wire.Prompt || r.Op == wire.Steer || r.Op == wire.Queue || r.Op == wire.Child
+			if isInput && strings.HasPrefix(strings.TrimSpace(r.Text), "!") {
+				return errors.New("shell command unavailable here. Use Pi on the PC")
+			}
+			if isInput && strings.HasPrefix(strings.TrimSpace(r.Text), "/") {
 				token, _, _ := strings.Cut(r.Text, " ")
 				if r.Op != wire.Prompt || s.info.Busy || !slices.ContainsFunc(s.commands, func(c wire.Command) bool { return token == "/"+c.Name }) {
 					return errors.New("command unavailable here. Type / in an idle session to list commands")

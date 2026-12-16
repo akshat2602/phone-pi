@@ -11,7 +11,7 @@ A command in a list is not proof that it works on Android. Android tests start a
 | Steer | `steer` | `TestBusyInput` verified delivery to Pi and rejection while idle. |
 | Queue or clear follow-up | `follow_up`, `clear_queue` | `TestBusyInput` verified Queue. `TestStopRestoresQueueToPC` verified that Stop reply restores queued text to the PC editor. Independent removal needs the PC. |
 | Interrupt | `abort` | `TestAndroidWorkflow` canceled a reply and sent another prompt. |
-| Shell and cancel | `bash`, `abort_bash` | Untested |
+| Shell and cancel | `bash`, `abort_bash` | PC only. `TestProjectCommands` verified rejection of `!` and `!!` before model dispatch. Shell execution and cancellation remain open. |
 | /settings | No general settings dialog | Tap the title to read Steer, Queue, compaction and retry settings. Change them on the PC. |
 | /model | `get_available_models`, `set_model` | `TestModelOptions` verified the selected model in the provider request |
 | /thinking | `set_thinking_level` | `TestModelOptions` verified high in a new observer snapshot |
