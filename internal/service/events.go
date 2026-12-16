@@ -118,6 +118,7 @@ func (h *Hub) event(s *session, e event) {
 		}
 		changed := e.BranchChanged || s.switching || s.ready && s.info.PiID != e.PiID
 		s.info.PiID, s.info.CWD, s.info.Name, s.info.Busy = e.PiID, e.CWD, e.Name, e.Busy
+		s.info.Compacting = false
 		s.switching = false
 		if changed {
 			s.grant(s.owner)
@@ -195,10 +196,12 @@ func (h *Hub) event(s *session, e event) {
 	case "name":
 		s.info.Name = e.Name
 		h.notifyFamily(s)
+	case "compacting":
+		s.info.Busy, s.info.Compacting = true, true
 	case "busy":
 		s.info.Busy = true
 	case "idle":
-		s.info.Busy = false
+		s.info.Busy, s.info.Compacting = false, false
 		s.tools = nil
 	case "tools":
 		s.tools = e.Messages

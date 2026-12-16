@@ -26,7 +26,7 @@ A command in a list is not proof that it works on Android. Android tests start a
 | /tree | `get_tree` reads but does not navigate | `TestPhoneTree` restored another branch at a completed reply without a new session |
 | /fork | `get_fork_messages`, `fork` | `TestPhoneFork` verified a new Pi ID and the selected history |
 | /clone | `clone` | Untested |
-| /compact | `compact` | Untested |
+| /compact | `compact` | `TestPhoneCompaction` verified cancellation and completion. Tap the session title to compact without custom instructions. |
 | /import | No equivalent import command | Blocked in RPC |
 | /copy | `get_last_assistant_text` plus local clipboard | Untested |
 | /export | `export_html` alone does not cover JSONL | Untested |

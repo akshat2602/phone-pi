@@ -65,6 +65,56 @@ func providerHub(t *testing.T, respond func(http.ResponseWriter, *http.Request) 
 	return h, project, resume
 }
 
+func TestPhoneCompaction(t *testing.T) {
+	requests := make(chan []byte, 8)
+	h, project, resume := providerHub(t, func(_ http.ResponseWriter, r *http.Request) bool {
+		data, _ := io.ReadAll(r.Body)
+		requests <- data
+		return false
+	})
+	settings := []byte(`{"compaction":{"keepRecentTokens":100}}`)
+	if err := os.WriteFile(filepath.Join(filepath.Dir(h.roots[0]), "settings.json"), settings, 0600); err != nil {
+		t.Fatal(err)
+	}
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	s := phone.wait("snapshot")
+	send := func(op wire.Op, text string) {
+		phone.send(wire.Request{Op: op, Session: s.Session.ID, Epoch: s.Epoch, Text: text})
+	}
+	for _, text := range []string{"first", strings.Repeat("second ", 160)} {
+		resume <- struct{}{}
+		send(wire.Prompt, text)
+		phone.wait("idle")
+		<-requests
+	}
+	send(wire.Compact, "")
+	if !phone.wait("compacting").Session.Compacting {
+		t.Fatal("missing compaction status")
+	}
+	select {
+	case <-requests:
+	case <-time.After(4 * time.Second):
+		t.Fatal("no summary request", phone.wait("error").Error)
+	}
+	send(wire.Steer, "blocked")
+	phone.wait("error")
+	send(wire.Abort, "")
+	phone.wait("idle")
+	if msg := strings.ToLower(phone.wait("error").Error); !strings.Contains(msg, "cancel") && !strings.Contains(msg, "abort") {
+		t.Fatal("missing cancellation", msg)
+	}
+	resume <- struct{}{}
+	send(wire.Compact, "")
+	phone.wait("compacting")
+	phone.wait("idle")
+	<-requests
+	if phone.wait("panels").Panels[0].Text != "Session compacted." {
+		t.Fatal("missing result")
+	}
+}
+
 func TestSessionDetails(t *testing.T) {
 	h, project, _ := providerHub(t, func(w http.ResponseWriter, _ *http.Request) bool {
 		fmt.Fprint(w, `data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":17,"completion_tokens":3,"total_tokens":20}}`+"\n\ndata: [DONE]\n\n")

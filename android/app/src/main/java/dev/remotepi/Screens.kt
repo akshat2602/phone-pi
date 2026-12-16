@@ -158,6 +158,10 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                         if (state.details.isEmpty()) item { Text(state.error ?: "Waiting for Pi…") }
                         items(state.details) { detail -> Text("${detail.role}: ${detail.text}") }
                         item { Text("Change these settings on the PC.") }
+                        if (canManage && !session.busy) item {
+                            Text("Pi uses the model to summarize older messages. This can cost money.")
+                            TextButton(onClick = { dismiss(); dispatch(Action.Compact) }) { Text("Compact session") }
+                        }
                     }
                 },
                 confirmButton = { TextButton(onClick = dismiss) { Text("Close") } },
@@ -508,7 +512,7 @@ private fun Transcript(
     val canChangeControl = state.connected && session.live
     val hasControl = canChangeControl && state.control
     val canWrite = hasControl && state.ready
-    val canEdit = canWrite && !state.dialogOpen && state.pendingPrompt == null && !state.readingImage
+    val canEdit = canWrite && !session.compacting && !state.dialogOpen && state.pendingPrompt == null && !state.readingImage
     val canSubmit = canEdit && draft.isNotBlank() && (!session.busy || state.image == null)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) dispatch(Action.Attach(uri))
@@ -593,6 +597,7 @@ private fun Transcript(
                             !hasControl && session.owner == "pc" -> "Read only · PC has control"
                             !hasControl -> "Read only"
                             !state.ready -> "Pi is not ready. Check the PC."
+                            session.compacting -> "Session compaction"
                             session.busy -> "Pi is busy"
                             else -> "You have control"
                         },
@@ -649,10 +654,12 @@ private fun Transcript(
                 }
                 if (canWrite && session.busy) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Button(enabled = canSubmit, onClick = { dispatch(Action.Steer(draft)) }) { Text("Steer") }
-                        TextButton(enabled = canSubmit, onClick = { dispatch(Action.Queue(draft)) }) { Text("Queue") }
+                        if (!session.compacting) {
+                            Button(enabled = canSubmit, onClick = { dispatch(Action.Steer(draft)) }) { Text("Steer") }
+                            TextButton(enabled = canSubmit, onClick = { dispatch(Action.Queue(draft)) }) { Text("Queue") }
+                        }
                         TextButton(onClick = { dispatch(Action.Abort) }) {
-                            Text("Stop reply", color = MaterialTheme.colorScheme.error)
+                            Text(if (session.compacting) "Stop compaction" else "Stop reply", color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }

@@ -13,6 +13,7 @@ data class Session(
     val busy: Boolean,
     val owner: String = "",
     val parent: String = "",
+    val compacting: Boolean = false,
 )
 
 @Serializable
@@ -70,6 +71,7 @@ sealed interface Action {
     data class Edit(val text: String) : Action
     data class Child(val task: String) : Action
     data class Send(val text: String) : Action
+    data object Compact : Action
     data object Details : Action
     data object ForkPoints : Action
     data object DismissFork : Action

@@ -18,6 +18,7 @@ const MaxRequest = 8 << 20
 type Op string
 
 const (
+	Compact      Op = "compact"
 	Button       Op = "button"
 	Details      Op = "details"
 	List         Op = "list"
@@ -94,7 +95,7 @@ func (r Request) Validate(local bool) error {
 		if r.Text != "" && len(r.Text) <= 128 && strings.IndexFunc(r.Text, unicode.IsControl) < 0 {
 			return nil
 		}
-	case Take, Release, Abort, Stop, ForkPoints, Details:
+	case Take, Release, Abort, Stop, ForkPoints, Details, Compact:
 		return nil
 	case Keys:
 		if local && len(r.Data) > 0 && len(r.Data) <= 65536 {
@@ -129,15 +130,16 @@ func (r Request) Validate(local bool) error {
 }
 
 type Session struct {
-	ID      string `json:"id"`
-	PiID    string `json:"piId,omitempty"`
-	Parent  string `json:"parent,omitempty"`
-	CWD     string `json:"cwd"`
-	Name    string `json:"name"`
-	Live    bool   `json:"live"`
-	Busy    bool   `json:"busy"`
-	Owner   string `json:"owner,omitempty"`
-	Updated int64  `json:"updated"`
+	ID         string `json:"id"`
+	PiID       string `json:"piId,omitempty"`
+	Parent     string `json:"parent,omitempty"`
+	CWD        string `json:"cwd"`
+	Name       string `json:"name"`
+	Live       bool   `json:"live"`
+	Busy       bool   `json:"busy"`
+	Compacting bool   `json:"compacting,omitempty"`
+	Owner      string `json:"owner,omitempty"`
+	Updated    int64  `json:"updated"`
 }
 
 type Message struct {

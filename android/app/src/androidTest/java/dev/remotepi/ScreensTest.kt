@@ -241,6 +241,20 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Send("/check ")), actions) }
     }
 
+    @Test fun compactAndStop() {
+        val actions = mutableListOf<Action>()
+        val ui = mutableStateOf(UiState(paired = true, connected = true, current = session, ready = true, control = true))
+        compose.setContent { Screens(ui.value) { actions.add(it) } }
+        compose.onNodeWithText("Demo").performClick()
+        compose.onNodeWithText("Compact session").performClick()
+        compose.runOnIdle {
+            ui.value = ui.value.applyFrame(Frame("compacting", session = session.copy(busy = true, compacting = true), control = true))
+        }
+        compose.onNodeWithText("Steer").assertDoesNotExist()
+        compose.onNodeWithText("Stop compaction").performClick()
+        compose.runOnIdle { assertEquals(listOf(Action.Details, Action.Compact, Action.Abort), actions) }
+    }
+
     @Test fun readOnlySessionDetails() {
         val ui = mutableStateOf(UiState(paired = true, connected = true, current = session, ready = true))
         compose.setContent {

@@ -6,7 +6,7 @@ import { getSupportedThinkingLevels } from "@earendil-works/pi-ai/compat";
 import { Type } from "@earendil-works/pi-ai";
 import { ExtensionEditorComponent, type ExtensionAPI, type ExtensionContext, type ExtensionUIDialogOptions } from "@earendil-works/pi-coding-agent";
 
-type Action = { op: "details" | "button" | "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
+type Action = { op: "compact" | "details" | "button" | "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
   | { op: "answer" | "cancelDialog"; ticket: string; piId: string; text: string }
   | { op: "result"; ticket: string; error?: string; text: string };
 
@@ -151,6 +151,7 @@ export default function remote(pi: ExtensionAPI) {
     });
   }
 
+  let compacting = false;
   let switching = false;
   pi.on("session_shutdown", async event => {
     switching = true;
@@ -176,6 +177,10 @@ export default function remote(pi: ExtensionAPI) {
           emit("error", { text: "Pi session changed" });
           return;
         }
+        if (compacting && !["abort", "result", "redraw", "details", "answer", "cancelDialog"].includes(action.op)) {
+          emit("error", { text: "Wait for compaction." });
+          return;
+        }
         switch (action.op) {
           case "answer":
           case "cancelDialog":
@@ -186,6 +191,22 @@ export default function remote(pi: ExtensionAPI) {
           case "result": pending.get(action.ticket)?.(action); break;
           case "redraw": redraw(); break;
           case "abort": ctx.abort(); break;
+          case "compact": {
+            if (!ctx.isIdle() || ctx.hasPendingMessages()) {
+              emit("error", { text: "Wait for Pi to become idle." });
+              break;
+            }
+            compacting = true;
+            emit("compacting");
+            const finish = (error?: Error) => {
+              compacting = false;
+              emit("idle");
+              if (error) emit("error", { text: error.message });
+              else ctx.ui.notify("Session compacted.");
+            };
+            ctx.compact({ onComplete: () => finish(), onError: finish });
+            break;
+          }
           case "details": emit("details", { piId: action.piId, messages: details(ctx) }); break;
           case "forkPoints": emit("forkPoints", { piId: action.piId, messages: forkPoints(ctx) }); break;
           case "navigate":
