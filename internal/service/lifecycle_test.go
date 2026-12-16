@@ -57,6 +57,42 @@ func TestPhoneTree(t *testing.T) {
 	}
 }
 
+func TestCloneAndReload(t *testing.T) {
+	h, project, resume := fixtureHub(t)
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	s := phone.wait("snapshot")
+	send := func(op wire.Op, text string) {
+		phone.send(wire.Request{Op: op, Session: s.Session.ID, Epoch: s.Epoch, Text: text})
+	}
+	resume <- struct{}{}
+	send(wire.Prompt, "clone this")
+	phone.wait("idle")
+	send(wire.Clone, "")
+	clone := phone.wait("snapshot")
+	if clone.Session.PiID == s.Session.PiID || clone.Epoch <= s.Epoch || len(clone.Messages) != 2 || clone.Messages[1].Text != "onetwo" {
+		t.Fatal("wrong clone history or identity")
+	}
+	send(wire.Reload, "")
+	phone.wait("error")
+	s = clone
+	dir := filepath.Join(filepath.Dir(h.roots[0]), "prompts")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "fresh.md"), []byte("new template"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	send(wire.Reload, "")
+	updated := phone.wait("snapshot")
+	if updated.Session.PiID != s.Session.PiID || updated.Epoch <= s.Epoch || !slices.Equal(updated.Messages, s.Messages) || !slices.Contains(updated.Commands, wire.Command{Name: "fresh", Source: "prompt"}) {
+		t.Fatal("reload did not preserve identity and refresh commands")
+	}
+	send(wire.Clone, "")
+	phone.wait("error")
+}
+
 func TestPhoneFork(t *testing.T) {
 	h, project, resume := fixtureHub(t)
 	phone := connect(t, h, false)

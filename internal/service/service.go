@@ -351,14 +351,14 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			}
 			s.answered = d.ID
 			return nil
-		case wire.Stop, wire.Compact, wire.Button, wire.Model, wire.Thinking, wire.Prompt, wire.Steer, wire.Queue, wire.Abort, wire.Rename, wire.ForkPoints, wire.Fork, wire.Navigate, wire.Child:
+		case wire.Clone, wire.Reload, wire.Stop, wire.Compact, wire.Button, wire.Model, wire.Thinking, wire.Prompt, wire.Steer, wire.Queue, wire.Abort, wire.Rename, wire.ForkPoints, wire.Fork, wire.Navigate, wire.Child:
 			if !s.ready {
 				return errors.New("Pi is not ready")
 			}
 			if s.info.Compacting && r.Op != wire.Abort {
 				return errors.New("wait for compaction")
 			}
-			if (r.Op == wire.Compact || r.Op == wire.Stop) && s.info.Busy {
+			if (r.Op == wire.Clone || r.Op == wire.Reload || r.Op == wire.Compact || r.Op == wire.Stop) && s.info.Busy {
 				return errors.New("wait for Pi to become idle")
 			}
 			if r.Op == wire.Button && (s.info.Busy || !slices.ContainsFunc(s.commands, func(c wire.Command) bool {

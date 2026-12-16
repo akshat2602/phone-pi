@@ -6,7 +6,7 @@ import { getSupportedThinkingLevels } from "@earendil-works/pi-ai/compat";
 import { Type } from "@earendil-works/pi-ai";
 import { ExtensionEditorComponent, type ExtensionAPI, type ExtensionContext, type ExtensionUIDialogOptions } from "@earendil-works/pi-coding-agent";
 
-type Action = { op: "stop" | "compact" | "details" | "button" | "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
+type Action = { op: "clone" | "reload" | "stop" | "compact" | "details" | "button" | "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
   | { op: "answer" | "cancelDialog"; ticket: string; piId: string; text: string }
   | { op: "result"; ticket: string; error?: string; text: string };
 
@@ -93,7 +93,7 @@ export default function remote(pi: ExtensionAPI) {
   }
 
   function commands() {
-    return pi.getCommands().filter(c => c.name !== "remote-fork" && c.name !== "remote-tree" && !/\s/.test(c.name))
+    return pi.getCommands().filter(c => c.name !== "remote-fork" && c.name !== "remote-tree" && c.name !== "remote-session" && !/\s/.test(c.name))
       .map(({ name, source }) => ({ name, source, button: source === "extension" ? buttons.get(name) : undefined }));
   }
 
@@ -191,6 +191,14 @@ export default function remote(pi: ExtensionAPI) {
           case "result": pending.get(action.ticket)?.(action); break;
           case "redraw": redraw(); break;
           case "abort": ctx.abort(); break;
+          case "clone":
+          case "reload":
+            if (!ctx.isIdle() || !pi.getCommands().some(c => c.name === "remote-session" && c.source === "extension")) {
+              emit("error", { text: "Session command unavailable." });
+              break;
+            }
+            pi.sendUserMessage("/remote-session " + action.op, { expandPromptTemplates: true });
+            break;
           case "stop":
             if (!ctx.isIdle() || ctx.hasPendingMessages() || question) {
               emit("error", { text: "Wait for Pi to become idle." });
@@ -391,6 +399,20 @@ export default function remote(pi: ExtensionAPI) {
     emit("dialog", { dialog });
   });
   pi.on("ui_prompt_end", () => { emit("dismiss"); });
+  pi.registerCommand("remote-session", {
+    description: "Clone the current session or reload Pi resources.",
+    handler: async (operation, ctx) => {
+      try {
+        if (!ctx.isIdle() || ctx.hasPendingMessages()) throw new Error("Wait for Pi to become idle.");
+        if (operation === "reload") return await ctx.reload();
+        if (operation !== "clone") throw new Error("Unknown session action.");
+        const leaf = ctx.sessionManager.getLeafId();
+        if (!leaf) throw new Error("No session history to clone.");
+        const result = await ctx.fork(leaf, { position: "at" });
+        if (result.cancelled) emit("error", { text: "Pi canceled the clone." });
+      } catch (err) { emit("error", { text: String(err) }); }
+    },
+  });
   pi.registerCommand("remote-tree", {
     description: "Return to a completed reply in this session.",
     handler: async (args, ctx) => {

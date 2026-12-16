@@ -7,10 +7,10 @@ A command in a list is not proof that it works on Android. Android tests start a
 
 | Action | RPC evidence or gap | Native action status |
 | --- | --- | --- |
-| Prompt, attachments | `prompt` accepts text and images | Untested |
-| Steer | `steer` | Untested |
-| Queue or clear follow-up | `follow_up`, `clear_queue` | Untested |
-| Interrupt | `abort` | Untested |
+| Prompt, attachments | `prompt` accepts text and images | `TestAndroidWorkflow` sent a prompt and a PNG through the system picker. |
+| Steer | `steer` | `TestBusyInput` verified delivery to Pi and rejection while idle. |
+| Queue or clear follow-up | `follow_up`, `clear_queue` | `TestBusyInput` verified Queue. Clear remains open. |
+| Interrupt | `abort` | `TestAndroidWorkflow` canceled a reply and sent another prompt. |
 | Shell and cancel | `bash`, `abort_bash` | Untested |
 | /settings | No general settings dialog | Tap the title to read Steer, Queue, compaction and retry settings. Change them on the PC. |
 | /model | `get_available_models`, `set_model` | `TestModelOptions` verified the selected model in the provider request |
@@ -19,13 +19,13 @@ A command in a list is not proof that it works on Android. Android tests start a
 | /login | No provider login dialog | Blocked in RPC |
 | /logout | No provider logout command | Blocked in RPC |
 | /llama | Listed by the extension inventory | Untested |
-| /new | `new_session` | Untested |
-| /resume | `switch_session` needs a path, not a picker | Untested |
-| /name | `set_session_name` | Untested |
+| /new | `new_session` | `TestAndroidWorkflow` started parent and child sessions. |
+| /resume | `switch_session` needs a path, not a picker | `TestAndroidHistory` restored both projects and the active branch. |
+| /name | `set_session_name` | `TestAndroidHistory` renamed a saved session after resume. |
 | /session | `get_state`, `get_session_stats` | `TestSessionDetails` checked read-only access, message counts and omission of private settings |
 | /tree | `get_tree` reads but does not navigate | `TestPhoneTree` restored another branch at a completed reply without a new session |
 | /fork | `get_fork_messages`, `fork` | `TestPhoneFork` verified a new Pi ID and the selected history |
-| /clone | `clone` | Untested |
+| /clone | `clone` | `TestCloneAndReload` verified the current branch tip and a new Pi ID. |
 | /compact | `compact` | `TestPhoneCompaction` verified cancellation and completion. Tap the session title to compact without custom instructions. |
 | /import | No equivalent import command | Blocked in RPC |
 | /copy | `get_last_assistant_text` plus local clipboard | Tap the session title to copy the last reply. The app marks the clip as sensitive. |
@@ -34,7 +34,7 @@ A command in a list is not proof that it works on Android. Android tests start a
 | /bug | No equivalent report command | Blocked in RPC |
 | /trust | No equivalent trust dialog | Blocked in RPC |
 | /mcp | Listed by the extension inventory | Untested |
-| /reload | No built-in reload command | Blocked in RPC |
+| /reload | No built-in reload command | `TestCloneAndReload` found a new template without a session ID change. |
 | /hotkeys | No terminal keybinding screen | Blocked in RPC |
 | /changelog | No equivalent screen | Blocked in RPC |
 | /quit | Close child input for orderly shutdown | `TestResumeBranch` verified normal Pi shutdown and file retention. `TestModelOptions` rejected Quit during a reply. |

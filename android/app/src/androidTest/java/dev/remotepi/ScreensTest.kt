@@ -253,6 +253,17 @@ class ScreensTest {
         assertEquals(true, clip.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE"))
     }
 
+    @Test fun cloneAndReloadFromDetails() {
+        val actions = mutableListOf<Action>()
+        val ui = UiState(paired = true, connected = true, current = session, ready = true, control = true)
+        compose.setContent { Screens(ui) { actions.add(it) } }
+        for (choice in listOf("Clone session", "Reload Pi resources")) {
+            compose.onNodeWithText("Demo").performClick()
+            compose.onNodeWithText(choice).performClick()
+        }
+        compose.runOnIdle { assertEquals(listOf(Action.Details, Action.Clone, Action.Details, Action.Reload), actions) }
+    }
+
     @Test fun quitNeedsConfirmation() {
         val actions = mutableListOf<Action>()
         val ui = UiState(paired = true, connected = true, current = session, ready = true, control = true)

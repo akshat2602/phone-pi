@@ -176,10 +176,20 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                         if (state.details.isEmpty()) item { Text(state.error ?: "Waiting for Pi…") }
                         items(state.details) { detail -> Text("${detail.role}: ${detail.text}") }
                         item { Text("Change these settings on the PC.") }
-                        if (canManage && !session.busy) item {
-                            TextButton(onClick = { dismiss(); confirmQuit = true }) { Text("Quit session") }
-                            Text("Pi uses the model to summarize older messages. This can cost money.")
-                            TextButton(onClick = { dismiss(); dispatch(Action.Compact) }) { Text("Compact session") }
+                        if (canManage && !session.busy) {
+                            item {
+                                TextButton(onClick = { dismiss(); dispatch(Action.Clone) }) { Text("Clone session") }
+                            }
+                            item {
+                                TextButton(onClick = { dismiss(); dispatch(Action.Reload) }) { Text("Reload Pi resources") }
+                            }
+                            item {
+                                TextButton(onClick = { dismiss(); confirmQuit = true }) { Text("Quit session") }
+                            }
+                            item {
+                                Text("Pi uses the model to summarize older messages. This can cost money.")
+                                TextButton(onClick = { dismiss(); dispatch(Action.Compact) }) { Text("Compact session") }
+                            }
                         }
                     }
                 },
