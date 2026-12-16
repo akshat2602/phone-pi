@@ -9,7 +9,7 @@ A command in a list is not proof that it works on Android. Android tests start a
 | --- | --- | --- |
 | Prompt, attachments | `prompt` accepts text and images | `TestAndroidWorkflow` sent a prompt and a PNG through the system picker. |
 | Steer | `steer` | `TestBusyInput` verified delivery to Pi and rejection while idle. |
-| Queue or clear follow-up | `follow_up`, `clear_queue` | `TestBusyInput` verified Queue. Clear remains open. |
+| Queue or clear follow-up | `follow_up`, `clear_queue` | `TestBusyInput` verified Queue. `TestStopRestoresQueueToPC` verified that Stop reply restores queued text to the PC editor. Independent removal needs the PC. |
 | Interrupt | `abort` | `TestAndroidWorkflow` canceled a reply and sent another prompt. |
 | Shell and cancel | `bash`, `abort_bash` | Untested |
 | /settings | No general settings dialog | Tap the title to read Steer, Queue, compaction and retry settings. Change them on the PC. |

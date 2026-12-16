@@ -400,6 +400,32 @@ func TestImagePrompt(t *testing.T) {
 	phone.wait("idle")
 }
 
+func TestStopRestoresQueueToPC(t *testing.T) {
+	h, project, resume := fixtureHub(t)
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	s := phone.wait("snapshot")
+	id := s.Session.ID
+	phone.send(wire.Request{Op: wire.Prompt, Session: id, Epoch: s.Epoch, Text: "first"})
+	phone.wait("delta")
+	phone.send(wire.Request{Op: wire.Queue, Session: id, Epoch: s.Epoch, Text: "recover me"})
+	phone.wait("ack")
+	phone.send(wire.Request{Op: wire.Abort, Session: id, Epoch: s.Epoch})
+	phone.wait("idle")
+	pc := connect(t, h, true)
+	pc.send(wire.Request{Op: wire.Watch, Session: id})
+	pc.wait("snapshot")
+	pc.send(wire.Request{Op: wire.Take, Session: id, Epoch: s.Epoch})
+	owner := pc.wait("control")
+	pc.send(wire.Request{Op: wire.Keys, Session: id, Epoch: owner.Epoch, Data: []byte("\r")})
+	if messages := phone.wait("message").Messages; len(messages) != 1 || messages[0].Role != "user" || messages[0].Text != "recover me" {
+		t.Fatal("Enter did not submit the restored draft")
+	}
+	resume <- struct{}{}
+	phone.wait("idle")
+}
+
 func TestBusyInput(t *testing.T) {
 	for _, op := range []wire.Op{wire.Steer, wire.Queue} {
 		t.Run(string(op), func(t *testing.T) {
