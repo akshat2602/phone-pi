@@ -3,11 +3,11 @@
 Read [the goal](GOAL.md), [requirements](README.md), [plan](PLAN.md), and [design](docs/design.md) after each context reset.
 Check Git status and recent commits before you continue. Keep one milestone active. Update this file with evidence and the next action.
 
-**Current:** M5, base `9b806b7`. R2, R3, R6–R8 and R11 cover command parity and native extensions. Exclude physical tests, release checks and R12.
+**Current:** M6, base `b15ab9b`. Verify R1–R11 for release. Exclude new features, R12 and publication.
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Review the M5 diff and [laptop parity evidence](docs/parity.md) against `9b806b7`.
+**Next:** Build from a clean checkout. Run Go race tests, Android unit tests and lint before device checks.
 The owner approved all five PC-only groups for this release, plus shell control and independent queue removal.
 
 1. Provider login, logout and project trust.
@@ -176,7 +176,7 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 - [x] Cover dialogs, timeouts, notifications, widgets, editor requests, and unsupported capabilities.
 - [x] Test a Pi-authored control on both devices. Restore it after replacement pairing from PC-local data.
 - [x] Reject scripts, malformed definitions, and unknown actions.
-- [ ] Record the review and any open gaps.
+- [x] Record the review and any open gaps. M5 passed in `b15ab9b` for the approved scope.
 
 ## M6: Release (R1–R11)
 
