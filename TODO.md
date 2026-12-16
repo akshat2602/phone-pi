@@ -7,7 +7,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Run the five live loopback tests with the refreshed fixture and clean Go checkout.
+**Next:** Check Workflow, History and Buttons against the clean Go checkout. Verify live Android answers.
 The owner approved all five PC-only groups for this release, plus shell control and independent queue removal.
 
 1. Provider login, logout and project trust.
@@ -180,6 +180,14 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 ## M6: Release (R1–R11)
 
+- R4, R10: The first binary restart test timed out. Pi saved the synthetic name, but local terminal clients do not receive structured name events.
+  The revised test passed with the M6 Linux binary. It verified the live inventory before SIGTERM and the saved name after restart.
+  Both runs resumed the same Pi ID and directory with control. This tested a service restart, not a PC reboot.
+- R3, R8–R10: `TestAndroidM3` passed on loopback. `TestAndroidRecovery` stopped at `RecoveryTest.kt:78`.
+  Screen sleep disconnected the app, but Android did not report a locked keyguard within the test limit.
+  The emulator had its lock screen disabled. The retry enabled it with immediate lock.
+
+  Start, resume and replacement passed. Android rejected backup. The runner restored the emulator settings, checked tunnel removal and stopped the emulator.
 - R1–R3, R6, R7: Android 15 on RemotePi35 passed all 21 Compose tests with the clean APK. The runner stopped the emulator.
   The separate loopback fixture compiled. Its app source differs only in the address check. It does not prove Tailscale access.
 - [Installation, recovery and removal](docs/installation.md) covers the local build. Physical steps remain unverified.
