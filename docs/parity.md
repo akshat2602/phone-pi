@@ -28,7 +28,7 @@ A command in a list is not proof that it works on Android. Android tests start a
 | /clone | `clone` | Untested |
 | /compact | `compact` | `TestPhoneCompaction` verified cancellation and completion. Tap the session title to compact without custom instructions. |
 | /import | No equivalent import command | Blocked in RPC |
-| /copy | `get_last_assistant_text` plus local clipboard | Untested |
+| /copy | `get_last_assistant_text` plus local clipboard | Tap the session title to copy the last reply. The app marks the clip as sensitive. |
 | /export | `export_html` alone does not cover JSONL | Untested |
 | /share | No equivalent share command | Blocked in RPC |
 | /bug | No equivalent report command | Blocked in RPC |
@@ -41,6 +41,9 @@ A command in a list is not proof that it works on Android. Android tests start a
 
 The service uses Pi extension events, not RPC. The model test used Pi 1.10.0 and a synthetic provider.
 It did not test provider credentials, global defaults or scoped model settings.
+
+Android limits copying to 100,000 UTF-16 units. The sensitive flag requests preview protection. It does not prevent clipboard access or synchronization.
+Do not copy private content to a shared clipboard.
 
 ## Extension dialogs
 

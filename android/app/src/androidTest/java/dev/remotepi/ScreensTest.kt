@@ -241,6 +241,18 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Send("/check ")), actions) }
     }
 
+    @Test fun copyOnlyCompletedReplies() {
+        val ui = mutableStateOf(UiState(paired = true, connected = true, current = session, ready = true, delta = "partial"))
+        compose.setContent { Screens(ui.value) {} }
+        compose.onNodeWithText("Demo").performClick()
+        compose.onNodeWithText("Copy last reply to clipboard").assertDoesNotExist()
+        compose.runOnIdle { ui.value = ui.value.copy(messages = listOf(Message("assistant", "done"))) }
+        compose.onNodeWithText("Copy last reply to clipboard").assertHasClickAction()
+        val clip = replyClip("done")
+        assertEquals("done", clip.getItemAt(0).text)
+        assertEquals(true, clip.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE"))
+    }
+
     @Test fun quitNeedsConfirmation() {
         val actions = mutableListOf<Action>()
         val ui = UiState(paired = true, connected = true, current = session, ready = true, control = true)

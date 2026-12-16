@@ -1,5 +1,10 @@
 package dev.remotepi
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.PersistableBundle
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -149,6 +154,8 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
         }
         if (showDetails && session != null && state.ready && state.connected && !state.dialogOpen) {
             val dismiss = { showDetails = false }
+            val context = LocalContext.current
+            val reply = state.messages.lastOrNull { it.role == "assistant" && it.text.isNotBlank() }?.text
             AlertDialog(
                 onDismissRequest = dismiss,
                 title = { Text("Session details") },
@@ -156,6 +163,16 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         item { Text(session.cwd) }
                         item { Text("Pi ID: ${session.piId}") }
+                        if (reply != null) item {
+                            TextButton(onClick = {
+                                val copied = reply.length <= 100_000 && runCatching {
+                                    val clipboard = checkNotNull(context.getSystemService(ClipboardManager::class.java))
+                                    clipboard.setPrimaryClip(replyClip(reply))
+                                }.isSuccess
+                                val message = if (copied) "Reply copied." else "Cannot copy this reply."
+                                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                            }) { Text("Copy last reply to clipboard") }
+                        }
                         if (state.details.isEmpty()) item { Text(state.error ?: "Waiting for Pi…") }
                         items(state.details) { detail -> Text("${detail.role}: ${detail.text}") }
                         item { Text("Change these settings on the PC.") }
@@ -679,6 +696,10 @@ private fun Transcript(
             }
         }
     }
+}
+
+internal fun replyClip(text: String): ClipData = ClipData.newPlainText("Pi reply", text).apply {
+    description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
 }
 
 @Composable
