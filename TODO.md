@@ -7,7 +7,8 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Check Workflow, History and Buttons against the clean Go checkout. Verify live Android answers.
+**Next:** Get separate approval for the [physical trial](docs/release-checks.md#physical-trial-gate), APK installation and private network access.
+Do not access the phone, change network settings or restart the PC without explicit approval.
 The owner approved all five PC-only groups for this release, plus shell control and independent queue removal.
 
 1. Provider login, logout and project trust.
@@ -180,6 +181,13 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 ## M6: Release (R1–R11)
 
+- R2, R3, R6: `TestAndroidAnswers` passed on Android 15 with the clean Go checkout, loopback build and synthetic Pi extension.
+  Android answered a confirmation, selection, text input and multiline editor request. It canceled another input and selected the test model and high thinking.
+  The runner removed the tunnel and stopped the emulator. Both candidate hashes match. No product code changed since `e9ab129`.
+- R1–R8: The clean Go checkout passed `TestAndroidWorkflow`, `TestAndroidHistory` and `TestAndroidButtons` with race detection and the Android 15 loopback fixture.
+  Android controlled a child, returned to its parent, sent a PNG and restored both projects with the correct branch.
+  The same APK used the PC button before and after revocation and replacement. The two key fingerprints differed.
+  The runner checked tunnel removal after each test and stopped the emulator.
 - R4, R10: The first binary restart test timed out. Pi saved the synthetic name, but local terminal clients do not receive structured name events.
   The revised test passed with the M6 Linux binary. It verified the live inventory before SIGTERM and the saved name after restart.
   Both runs resumed the same Pi ID and directory with control. This tested a service restart, not a PC reboot.
@@ -201,10 +209,10 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 - R9: The history check covered 84 commits through `e9ab129`. Filename and patch patterns found no private paths, logs, keys or real pairing data.
   Address and UUID matches were validation code and synthetic fixtures. Pattern checks cannot exclude all secrets. Check later commits before publication.
 
-- [ ] Verify clean builds, Go race tests, Android unit tests, lint, Compose, and device tests.
+- [x] Verify clean builds, Go race tests, Android unit tests, lint, Compose and emulator tests. See [local evidence](docs/release-checks.md).
 - [ ] Get approval for the physical test and network changes after all other checks. Test the [physical handoff](docs/pairing.md) over separate networks and check TalkBack navigation.
 - [ ] Repeat handoff, child workflow, revocation, privacy, restart, and direct and relayed Tailscale checks.
-- [ ] Document setup, recovery, removal, and limitations. Check history for private data.
+- [x] Document setup, recovery, removal, and limitations. Check history for private data.
 - [ ] Review all requirements with evidence. Deliver the local product and instructions. Do not publish without permission.
 
 ## After the initial release (R12)
