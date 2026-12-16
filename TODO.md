@@ -7,7 +7,17 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Check the remaining settings and file actions. Compare each action with [the laptop baseline](docs/parity.md).
+**Next:** Get the owner’s decision on the five proposed PC-only groups in [the laptop baseline](docs/parity.md).
+M5 cannot pass until each gap has evidence or explicit approval. Only shell control and independent queue removal have approval.
+
+1. Provider login, logout and project trust.
+2. General settings changes and model scope changes.
+3. Session import, export, sharing and bug reports.
+4. Custom terminal dialogs and widgets, including the full llama.cpp and MCP managers.
+5. Terminal hotkeys, external editor shortcuts and the Pi changelog.
+
+Pi 1.10.0 exposes settings for reading. Its interactive interface handles file paths, replacement confirmation and publication actions.
+Do not treat RPC limitations as proof of Android support. Keep M6 and the phone trial open.
 
 M4 passed the [session review](PLAN.md#m4-review-pass-for-emulator-session-workflows). The final `TestAndroidHistory` run verified both projects, the second Pi ID, directory, active branch and rename. The runner removed the tunnel and stopped the emulator. Keep TalkBack navigation open for M6.
 
