@@ -54,7 +54,12 @@ func TestResumeBranch(t *testing.T) {
 		t.Fatal("duplicate inventory entry")
 	}
 	phone.send(wire.Request{Op: wire.Stop, Session: live.Session.ID, Epoch: live.Epoch})
-	phone.wait("exit")
+	if exit := phone.wait("exit"); exit.Error != "" || exit.Session.Live {
+		t.Fatalf("unclean shutdown: %s", exit.Error)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatal("quit lost the session file")
+	}
 	if err := os.RemoveAll(project); err != nil {
 		t.Fatal(err)
 	}

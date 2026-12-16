@@ -319,8 +319,6 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			return s.proc.WriteInput(r.Data)
 		case wire.Resize:
 			return s.proc.Resize(r.Cols, r.Rows)
-		case wire.Stop:
-			return s.proc.Stop()
 		case wire.Answer, wire.CancelDialog:
 			d := s.dialog
 			if d == nil || !d.Remote || r.Dialog != d.ID || s.answered == d.ID || (d.Deadline > 0 && time.Now().UnixMilli() >= d.Deadline) {
@@ -353,14 +351,14 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			}
 			s.answered = d.ID
 			return nil
-		case wire.Compact, wire.Button, wire.Model, wire.Thinking, wire.Prompt, wire.Steer, wire.Queue, wire.Abort, wire.Rename, wire.ForkPoints, wire.Fork, wire.Navigate, wire.Child:
+		case wire.Stop, wire.Compact, wire.Button, wire.Model, wire.Thinking, wire.Prompt, wire.Steer, wire.Queue, wire.Abort, wire.Rename, wire.ForkPoints, wire.Fork, wire.Navigate, wire.Child:
 			if !s.ready {
 				return errors.New("Pi is not ready")
 			}
 			if s.info.Compacting && r.Op != wire.Abort {
 				return errors.New("wait for compaction")
 			}
-			if r.Op == wire.Compact && s.info.Busy {
+			if (r.Op == wire.Compact || r.Op == wire.Stop) && s.info.Busy {
 				return errors.New("wait for Pi to become idle")
 			}
 			if r.Op == wire.Button && (s.info.Busy || !slices.ContainsFunc(s.commands, func(c wire.Command) bool {

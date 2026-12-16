@@ -67,6 +67,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
     val dark = isSystemInDarkTheme()
     val colors = remember(dark) { if (dark) darkColorScheme() else lightColorScheme() }
     var rename by remember(session?.id, session?.piId, state.epoch) { mutableStateOf(false) }
+    var confirmQuit by remember(session?.id, session?.piId, state.epoch, session?.busy) { mutableStateOf(false) }
     var showDetails by remember(session?.id, session?.piId, state.epoch) { mutableStateOf(false) }
     var showModels by remember(session?.id, session?.piId, state.epoch) { mutableStateOf(false) }
     val canManage = session?.live == true && state.connected && state.control && state.ready && !state.dialogOpen
@@ -159,12 +160,24 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                         items(state.details) { detail -> Text("${detail.role}: ${detail.text}") }
                         item { Text("Change these settings on the PC.") }
                         if (canManage && !session.busy) item {
+                            TextButton(onClick = { dismiss(); confirmQuit = true }) { Text("Quit session") }
                             Text("Pi uses the model to summarize older messages. This can cost money.")
                             TextButton(onClick = { dismiss(); dispatch(Action.Compact) }) { Text("Compact session") }
                         }
                     }
                 },
                 confirmButton = { TextButton(onClick = dismiss) { Text("Close") } },
+            )
+        }
+        if (confirmQuit && canManage && session?.busy == false) {
+            AlertDialog(
+                onDismissRequest = { confirmQuit = false },
+                title = { Text("Quit this session?") },
+                text = { Text("Pi will exit on the PC. Saved history stays on the PC.") },
+                confirmButton = {
+                    TextButton(onClick = { confirmQuit = false; dispatch(Action.Quit) }) { Text("Quit") }
+                },
+                dismissButton = { TextButton(onClick = { confirmQuit = false }) { Text("Cancel") } },
             )
         }
         val question = state.dialog

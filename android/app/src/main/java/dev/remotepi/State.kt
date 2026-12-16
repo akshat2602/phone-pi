@@ -71,6 +71,7 @@ sealed interface Action {
     data class Edit(val text: String) : Action
     data class Child(val task: String) : Action
     data class Send(val text: String) : Action
+    data object Quit : Action
     data object Compact : Action
     data object Details : Action
     data object ForkPoints : Action

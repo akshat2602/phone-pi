@@ -37,7 +37,7 @@ A command in a list is not proof that it works on Android. Android tests start a
 | /reload | No built-in reload command | Blocked in RPC |
 | /hotkeys | No terminal keybinding screen | Blocked in RPC |
 | /changelog | No equivalent screen | Blocked in RPC |
-| /quit | Close child input for orderly shutdown | Untested |
+| /quit | Close child input for orderly shutdown | `TestResumeBranch` verified normal Pi shutdown and file retention. `TestModelOptions` rejected Quit during a reply. |
 
 The service uses Pi extension events, not RPC. The model test used Pi 1.10.0 and a synthetic provider.
 It did not test provider credentials, global defaults or scoped model settings.

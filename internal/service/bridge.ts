@@ -6,7 +6,7 @@ import { getSupportedThinkingLevels } from "@earendil-works/pi-ai/compat";
 import { Type } from "@earendil-works/pi-ai";
 import { ExtensionEditorComponent, type ExtensionAPI, type ExtensionContext, type ExtensionUIDialogOptions } from "@earendil-works/pi-coding-agent";
 
-type Action = { op: "compact" | "details" | "button" | "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
+type Action = { op: "stop" | "compact" | "details" | "button" | "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
   | { op: "answer" | "cancelDialog"; ticket: string; piId: string; text: string }
   | { op: "result"; ticket: string; error?: string; text: string };
 
@@ -191,6 +191,13 @@ export default function remote(pi: ExtensionAPI) {
           case "result": pending.get(action.ticket)?.(action); break;
           case "redraw": redraw(); break;
           case "abort": ctx.abort(); break;
+          case "stop":
+            if (!ctx.isIdle() || ctx.hasPendingMessages() || question) {
+              emit("error", { text: "Wait for Pi to become idle." });
+              break;
+            }
+            ctx.shutdown();
+            break;
           case "compact": {
             if (!ctx.isIdle() || ctx.hasPendingMessages()) {
               emit("error", { text: "Wait for Pi to become idle." });

@@ -241,6 +241,18 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Send("/check ")), actions) }
     }
 
+    @Test fun quitNeedsConfirmation() {
+        val actions = mutableListOf<Action>()
+        val ui = UiState(paired = true, connected = true, current = session, ready = true, control = true)
+        compose.setContent { Screens(ui) { actions.add(it) } }
+        for (choice in listOf("Cancel", "Quit")) {
+            compose.onNodeWithText("Demo").performClick()
+            compose.onNodeWithText("Quit session").performClick()
+            compose.onNodeWithText(choice).performClick()
+        }
+        compose.runOnIdle { assertEquals(listOf(Action.Details, Action.Details, Action.Quit), actions) }
+    }
+
     @Test fun compactAndStop() {
         val actions = mutableListOf<Action>()
         val ui = mutableStateOf(UiState(paired = true, connected = true, current = session, ready = true, control = true))

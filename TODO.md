@@ -7,7 +7,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Check session shutdown and clipboard privacy. Compare each action with [the laptop baseline](docs/parity.md).
+**Next:** Check clipboard privacy. Compare each action with [the laptop baseline](docs/parity.md).
 
 M4 passed the [session review](PLAN.md#m4-review-pass-for-emulator-session-workflows). The final `TestAndroidHistory` run verified both projects, the second Pi ID, directory, active branch and rename. The runner removed the tunnel and stopped the emulator. Keep TalkBack navigation open for M6.
 
@@ -108,6 +108,9 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 ## M5: Parity and extensions (R2, R3, R6–R8, R11)
 
+- R6: `TestResumeBranch` and `TestModelOptions` passed with Go race detection. Quit uses Pi shutdown instead of a process kill.
+  Pi exited without an error and kept the session file. The service rejected Quit during a reply.
+  Android 15 passed `quitNeedsConfirmation` for Cancel and Quit with synthetic state. The runner stopped the emulator.
 - R6: Android 15 passed `compactAndStop` with synthetic state. The runner stopped the emulator. The first Pi test received no summary request.
   The default retention window covered both short turns. The retry uses a longer prompt and a 100-token window in the fixture only.
   `TestPhoneCompaction` passed with Pi 1.10.0 and Go race detection. Pi canceled the first summary and completed the next one. The service rejected Steer during compaction.

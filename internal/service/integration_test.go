@@ -194,6 +194,8 @@ func TestModelOptions(t *testing.T) {
 	}
 	send(wire.Model, "fixture/fake")
 	phone.wait("error")
+	send(wire.Stop, "")
+	phone.wait("error")
 	resume <- struct{}{}
 	phone.wait("idle")
 }
