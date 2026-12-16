@@ -17,9 +17,9 @@ const MaxRequest = 8 << 20
 
 type Op string
 
-const Button Op = "button"
-
 const (
+	Button       Op = "button"
+	Details      Op = "details"
 	List         Op = "list"
 	Start        Op = "start"
 	Resume       Op = "resume"
@@ -94,7 +94,7 @@ func (r Request) Validate(local bool) error {
 		if r.Text != "" && len(r.Text) <= 128 && strings.IndexFunc(r.Text, unicode.IsControl) < 0 {
 			return nil
 		}
-	case Take, Release, Abort, Stop, ForkPoints:
+	case Take, Release, Abort, Stop, ForkPoints, Details:
 		return nil
 	case Keys:
 		if local && len(r.Data) > 0 && len(r.Data) <= 65536 {

@@ -230,6 +230,10 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
             }
             is Action.Child -> send(Op.child, text = action.task)
             is Action.Send -> send(Op.prompt, text = action.text)
+            Action.Details -> {
+                updates.value = state.value.copy(details = emptyList())
+                send(Op.details)
+            }
             Action.ForkPoints -> send(Op.forkPoints)
             Action.DismissFork -> updates.value = state.value.copy(forkPoints = null)
             is Action.Navigate -> {

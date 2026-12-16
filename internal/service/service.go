@@ -296,6 +296,12 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 	if s == nil || s.switching || r.Session != s.info.ID || r.Epoch != s.epoch {
 		return control.ErrReadOnly
 	}
+	if r.Op == wire.Details {
+		if !s.ready {
+			return errors.New("Pi is not ready")
+		}
+		return s.write(action{Op: "details", PiID: s.info.PiID})
+	}
 	if r.Op == wire.Take {
 		s.grant(p)
 		return nil

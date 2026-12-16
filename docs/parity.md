@@ -12,17 +12,17 @@ A command in a list is not proof that it works on Android. Android tests start a
 | Queue or clear follow-up | `follow_up`, `clear_queue` | Untested |
 | Interrupt | `abort` | Untested |
 | Shell and cancel | `bash`, `abort_bash` | Untested |
-| /settings | No general settings dialog | Blocked in RPC |
+| /settings | No general settings dialog | Tap the title to read Steer, Queue, compaction and retry settings. Change them on the PC. |
 | /model | `get_available_models`, `set_model` | `TestModelOptions` verified the selected model in the provider request |
 | /thinking | `set_thinking_level` | `TestModelOptions` verified high in a new observer snapshot |
-| /scoped-models | No equivalent picker | Blocked in RPC |
+| /scoped-models | No equivalent picker | Session details show the scope. Scope changes need the PC. |
 | /login | No provider login dialog | Blocked in RPC |
 | /logout | No provider logout command | Blocked in RPC |
 | /llama | Listed by the extension inventory | Untested |
 | /new | `new_session` | Untested |
 | /resume | `switch_session` needs a path, not a picker | Untested |
 | /name | `set_session_name` | Untested |
-| /session | `get_state`, `get_session_stats` | Untested |
+| /session | `get_state`, `get_session_stats` | `TestSessionDetails` checked read-only access, message counts and omission of private settings |
 | /tree | `get_tree` reads but does not navigate | `TestPhoneTree` restored another branch at a completed reply without a new session |
 | /fork | `get_fork_messages`, `fork` | `TestPhoneFork` verified a new Pi ID and the selected history |
 | /clone | `clone` | Untested |

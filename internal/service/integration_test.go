@@ -65,6 +65,42 @@ func providerHub(t *testing.T, respond func(http.ResponseWriter, *http.Request) 
 	return h, project, resume
 }
 
+func TestSessionDetails(t *testing.T) {
+	h, project, _ := providerHub(t, func(w http.ResponseWriter, _ *http.Request) bool {
+		fmt.Fprint(w, `data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":17,"completion_tokens":3,"total_tokens":20}}`+"\n\ndata: [DONE]\n\n")
+		return true
+	})
+	home := filepath.Dir(h.roots[0])
+	settings := []byte(`{"steeringMode":"all","retry":{"enabled":false},"externalEditor":"private-marker","enabledModels":["fixture/fake"]}`)
+	if err := os.WriteFile(filepath.Join(home, "settings.json"), settings, 0600); err != nil {
+		t.Fatal(err)
+	}
+	owner := connect(t, h, false)
+	owner.send(wire.Request{Op: wire.Start, CWD: project})
+	owner.wait("snapshot")
+	s := owner.wait("snapshot")
+	owner.send(wire.Request{Op: wire.Prompt, Session: s.Session.ID, Epoch: s.Epoch, Text: "hello"})
+	owner.wait("idle")
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Watch, Session: s.Session.ID})
+	phone.wait("snapshot")
+	phone.send(wire.Request{Op: wire.Details, Session: s.Session.ID, Epoch: s.Epoch})
+	f := phone.wait("details")
+	if f.Control {
+		t.Fatal("details granted control")
+	}
+	values := map[string]string{}
+	for _, m := range f.Messages {
+		if strings.Contains(m.Text, "private-marker") {
+			t.Fatal("private setting in response")
+		}
+		values[m.Role] = m.Text
+	}
+	if values["Messages"] != "1 user · 1 assistant" || values["Steer"] != "all" || values["Automatic retry"] != "Off" || values["Scoped models"] != "fixture/fake" || values["Usage"] != "20 tokens · $0.0000" {
+		t.Fatalf("wrong details: %v", values)
+	}
+}
+
 func TestModelOptions(t *testing.T) {
 	body := make(chan []byte, 1)
 	h, project, resume := providerHub(t, func(_ http.ResponseWriter, r *http.Request) bool {

@@ -44,6 +44,7 @@ data class UiState(
     val current: Session? = null,
     val control: Boolean = false,
     val messages: List<Message> = emptyList(),
+    val details: List<Message> = emptyList(),
     val panels: List<Message> = emptyList(),
     val tools: List<Message> = emptyList(),
     val delta: String = "",
@@ -69,6 +70,7 @@ sealed interface Action {
     data class Edit(val text: String) : Action
     data class Child(val task: String) : Action
     data class Send(val text: String) : Action
+    data object Details : Action
     data object ForkPoints : Action
     data object DismissFork : Action
     data class Navigate(val entryId: String) : Action

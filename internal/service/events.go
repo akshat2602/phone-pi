@@ -177,6 +177,11 @@ func (h *Hub) event(s *session, e event) {
 			s.owner.send(frame)
 		}
 		return
+	case "details":
+		if !s.ready || s.switching || e.PiID != s.info.PiID {
+			return
+		}
+		f.Messages = e.Messages
 	case "panels":
 		if !s.ready || s.switching || e.PiID != s.info.PiID {
 			return

@@ -6,7 +6,7 @@ import { getSupportedThinkingLevels } from "@earendil-works/pi-ai/compat";
 import { Type } from "@earendil-works/pi-ai";
 import { ExtensionEditorComponent, type ExtensionAPI, type ExtensionContext, type ExtensionUIDialogOptions } from "@earendil-works/pi-coding-agent";
 
-type Action = { op: "button" | "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
+type Action = { op: "details" | "button" | "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
   | { op: "answer" | "cancelDialog"; ticket: string; piId: string; text: string }
   | { op: "result"; ticket: string; error?: string; text: string };
 
@@ -104,6 +104,42 @@ export default function remote(pi: ExtensionAPI) {
       name: sessions.getSessionName(), messages: messages.filter(m => m.text), busy: !ctx.isIdle() });
   }
 
+  function details(ctx: ExtensionContext) {
+    const settings = pi.getSettings();
+    const context = ctx.getContextUsage();
+    const scope = ctx.scopedModels.map(({ model }) => modelName(model));
+    let users = 0, replies = 0, calls = 0, results = 0, tokens = 0, cost = 0;
+    for (const entry of ctx.sessionManager.getEntries()) {
+      const message = entry.type === "message" ? entry.message : undefined;
+      if (message?.role === "user") users++;
+      if (message?.role === "toolResult") results++;
+      if (message?.role === "assistant") {
+        replies++;
+        calls += message.content.filter(part => part.type === "toolCall").length;
+      }
+      const usage = message?.role === "assistant" || message?.role === "toolResult" ? message.usage :
+        entry.type === "usage" || entry.type === "compaction" || entry.type === "branch_summary" ? entry.usage : undefined;
+      if (usage) {
+        tokens += usage.input + usage.output + usage.cacheRead + usage.cacheWrite;
+        cost += usage.cost.total;
+      }
+    }
+    // Only send named settings. The full configuration can include private values.
+    return [
+      { role: "Messages", text: users + " user · " + replies + " assistant" },
+      { role: "Tools", text: calls + " calls · " + results + " results" },
+      { role: "Usage", text: tokens + " tokens · $" + cost.toFixed(4) },
+      { role: "Context", text: context ? (context.tokens ?? "Unknown") + " / " + context.contextWindow : "Unknown" },
+      { role: "Model", text: ctx.model ? modelName(ctx.model) : "None" },
+      { role: "Thinking", text: pi.getThinkingLevel() },
+      { role: "Scoped models", text: scope.join("\n") || "All available models" },
+      { role: "Steer", text: settings.steeringMode ?? "one-at-a-time" },
+      { role: "Queue", text: settings.followUpMode ?? "one-at-a-time" },
+      { role: "Automatic compaction", text: settings.compaction?.enabled === false ? "Off" : "On" },
+      { role: "Automatic retry", text: settings.retry?.enabled === false ? "Off" : "On" },
+    ];
+  }
+
   function forkPoints(ctx: ExtensionContext) {
     const active = new Set(ctx.sessionManager.getBranch().map(entry => entry.id));
     return ctx.sessionManager.getEntries().flatMap(entry => {
@@ -150,6 +186,7 @@ export default function remote(pi: ExtensionAPI) {
           case "result": pending.get(action.ticket)?.(action); break;
           case "redraw": redraw(); break;
           case "abort": ctx.abort(); break;
+          case "details": emit("details", { piId: action.piId, messages: details(ctx) }); break;
           case "forkPoints": emit("forkPoints", { piId: action.piId, messages: forkPoints(ctx) }); break;
           case "navigate":
           case "fork": {

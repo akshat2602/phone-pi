@@ -241,6 +241,21 @@ class ScreensTest {
         compose.runOnIdle { assertEquals(listOf(Action.Send("/check ")), actions) }
     }
 
+    @Test fun readOnlySessionDetails() {
+        val ui = mutableStateOf(UiState(paired = true, connected = true, current = session, ready = true))
+        compose.setContent {
+            Screens(ui.value) {
+                assertEquals(Action.Details, it)
+                ui.value = ui.value.applyFrame(Frame("details", session = session,
+                    messages = listOf(Message("Automatic retry", "Off"))))
+            }
+        }
+        compose.onNodeWithText("Demo").performClick()
+        compose.onNodeWithText("Automatic retry: Off").assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithText("Take control").assertIsDisplayed()
+    }
+
     @Test fun nativeButtonNeedsControl() {
         val actions = mutableListOf<Action>()
         val ui = mutableStateOf(UiState(

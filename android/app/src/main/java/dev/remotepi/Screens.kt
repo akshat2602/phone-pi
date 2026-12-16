@@ -3,6 +3,7 @@ package dev.remotepi
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +67,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
     val dark = isSystemInDarkTheme()
     val colors = remember(dark) { if (dark) darkColorScheme() else lightColorScheme() }
     var rename by remember(session?.id, session?.piId, state.epoch) { mutableStateOf(false) }
+    var showDetails by remember(session?.id, session?.piId, state.epoch) { mutableStateOf(false) }
     var showModels by remember(session?.id, session?.piId, state.epoch) { mutableStateOf(false) }
     val canManage = session?.live == true && state.connected && state.control && state.ready && !state.dialogOpen
     var showForget by remember { mutableStateOf(false) }
@@ -77,7 +79,13 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                 title = {
                     val title = session?.displayName() ?: "Remote Pi"
                     val project = session?.projectName().orEmpty()
-                    Column {
+                    val details = if (session?.live == true && state.ready && state.connected) {
+                        Modifier.clickable(onClickLabel = "Session details") {
+                            showDetails = true
+                            dispatch(Action.Details)
+                        }
+                    } else Modifier
+                    Column(details) {
                         Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (project.isNotEmpty() && project != title) {
                             Text(project, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -137,6 +145,23 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                     }
                 }
             }
+        }
+        if (showDetails && session != null && state.ready && state.connected && !state.dialogOpen) {
+            val dismiss = { showDetails = false }
+            AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text("Session details") },
+                text = {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item { Text(session.cwd) }
+                        item { Text("Pi ID: ${session.piId}") }
+                        if (state.details.isEmpty()) item { Text(state.error ?: "Waiting for Pi…") }
+                        items(state.details) { detail -> Text("${detail.role}: ${detail.text}") }
+                        item { Text("Change these settings on the PC.") }
+                    }
+                },
+                confirmButton = { TextButton(onClick = dismiss) { Text("Close") } },
+            )
         }
         val question = state.dialog
         if (question?.remote == true && state.connected && state.control && state.ready) {
