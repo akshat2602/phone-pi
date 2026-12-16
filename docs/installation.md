@@ -1,7 +1,23 @@
-# Remote Pi local release candidate
+# Remote Pi test candidate
 
 The physical trial and separate network checks remain open. Use synthetic data until those checks pass.
-The APK uses a debug signature. Do not distribute it or install it on a shared device.
+The APK uses a debug signature. Do not install it on a shared device.
+
+## GitHub test APK
+
+The [prereleases](https://github.com/akshat2602/phone-pi/releases) contain the Android test APK and its checksum.
+Download `remote-pi-debug.apk` and `remote-pi-debug.apk.sha256` from the same release. In the download directory, run:
+
+```sh
+sha256sum -c remote-pi-debug.apk.sha256
+```
+
+Stop if verification fails. The GitHub build uses a temporary signing key. Its checksum differs from the local APK checksum.
+If Android rejects an update because the signer changed, revoke the old pair on Linux first.
+Uninstalling the old app deletes its local pairing key. Install the new APK and pair again.
+
+Use the Linux service from the same tag. See [the Linux build steps](linux.md#start-a-managed-session).
+For a GitHub APK, skip the local APK hash in step 1 below. Use your Linux build path in step 3.
 
 ## Install
 

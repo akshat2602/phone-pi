@@ -3,11 +3,11 @@
 Read [the goal](GOAL.md), [requirements](README.md), [plan](PLAN.md), and [design](docs/design.md) after each context reset.
 Check Git status and recent commits before you continue. Keep one milestone active. Update this file with evidence and the next action.
 
-**Current:** M6, base `b15ab9b`. Verify R1–R11 for release. Exclude new features, R12 and publication.
+**Current:** M6, base `b15ab9b`. Verify R1–R11 for release. Exclude new features and R12. The owner approved the GitHub push and test APK workflow.
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Get separate approval for the [physical trial](docs/release-checks.md#physical-trial-gate), APK installation and private network access.
+**Next:** Verify the GitHub prerelease APK and checksum. The owner will download the APK for the [physical trial](docs/release-checks.md#physical-trial-gate).
 Do not access the phone, change network settings or restart the PC without explicit approval.
 The owner approved all five PC-only groups for this release, plus shell control and independent queue removal.
 
@@ -181,6 +181,7 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 ## M6: Release (R1–R11)
 
+- Version tags trigger a test prerelease with a temporary debug key. Only the publication job can write release assets.
 - R2, R3, R6: `TestAndroidAnswers` passed on Android 15 with the clean Go checkout, loopback build and synthetic Pi extension.
   Android answered a confirmation, selection, text input and multiline editor request. It canceled another input and selected the test model and high thinking.
   The runner removed the tunnel and stopped the emulator. Both candidate hashes match. No product code changed since `e9ab129`.
