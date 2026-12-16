@@ -300,6 +300,42 @@ func TestBuiltinExtensionWarnings(t *testing.T) {
 	}
 }
 
+func TestDialogBoundaries(t *testing.T) {
+	h, project := questionHub(t)
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	s := phone.wait("snapshot")
+	id := s.Session.ID
+	phone.send(wire.Request{Op: wire.Prompt, Session: id, Epoch: s.Epoch, Text: "/question overlap"})
+	first := phone.wait("dialog").Dialog
+	if first == nil || first.Kind != "confirm" || first.Title != "First" {
+		t.Fatal("missing first question")
+	}
+	phone.send(wire.Request{Op: wire.Answer, Session: id, Epoch: s.Epoch, Dialog: first.ID, Text: "yes"})
+	phone.wait("dismiss")
+	if phone.wait("name").Session.Name != "First only" {
+		t.Fatal("overlapping input changed the answer")
+	}
+	phone.send(wire.Request{Op: wire.Prompt, Session: id, Epoch: s.Epoch, Text: "/question custom"})
+	custom := phone.wait("dialog").Dialog
+	if custom == nil || custom.Kind != "custom" {
+		t.Fatal("missing terminal dialog")
+	}
+	phone.send(wire.Request{Op: wire.Answer, Session: id, Epoch: s.Epoch, Dialog: custom.ID, Text: "yes"})
+	phone.wait("error")
+	pc := connect(t, h, true)
+	pc.send(wire.Request{Op: wire.Watch, Session: id})
+	pc.wait("snapshot")
+	pc.send(wire.Request{Op: wire.Take, Session: id, Epoch: s.Epoch})
+	owner := pc.wait("control")
+	pc.send(wire.Request{Op: wire.Keys, Session: id, Epoch: owner.Epoch, Data: []byte("\r")})
+	phone.wait("dismiss")
+	if phone.wait("name").Session.Name != "PC confirmed" {
+		t.Fatal("PC did not complete the custom dialog")
+	}
+}
+
 func TestExtensionPanels(t *testing.T) {
 	h, project := questionHub(t)
 	phone := connect(t, h, false)

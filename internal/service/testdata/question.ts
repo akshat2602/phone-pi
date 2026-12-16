@@ -14,6 +14,21 @@ export default function question(pi: ExtensionAPI) {
   });
   pi.registerCommand("question", {
     handler: async (kind, ctx) => {
+      if (kind === "overlap") {
+        const first = ctx.ui.confirm("First", "Continue?");
+        const second = await ctx.ui.input("Second");
+        pi.setSessionName(await first && second === undefined ? "First only" : "Unexpected");
+        return;
+      }
+      if (kind === "custom") {
+        await ctx.ui.custom<void>((_, __, ___, done) => ({
+          render: () => ["Press Enter"],
+          invalidate() {},
+          handleInput(data: string) { if (data === "\r") done(); },
+        }));
+        pi.setSessionName("PC confirmed");
+        return;
+      }
       if (kind === "panels") {
         ctx.ui.setStatus("test", "Starting");
         ctx.ui.setStatus("test", "\x1b[32mReady\x1b[0m");

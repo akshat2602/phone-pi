@@ -53,9 +53,10 @@ Do not copy private content to a shared clipboard.
 | Selection | The service rejected an unknown choice. A new observer saw the original ID and deadline. |
 | Input | Pi received text, cancellation and a timeout. The service rejected a late answer. |
 | Multiline editor | Pi received two lines and cancellation. After takeover, the PC submitted the original text. |
-| Custom terminal dialog | PC only. The phone cannot infer choices from terminal keys. |
+| Custom terminal dialog | `TestDialogBoundaries` rejected a remote answer. The PC completed the dialog after takeover. |
 
-The tests did not cover simultaneous questions, transfer of unsent edits or the external editor shortcut.
+`TestDialogBoundaries` verified that a second simultaneous input returns no value. The first confirmation still accepts an answer.
+The tests did not cover transfer of unsent edits or the external editor shortcut.
 
 ## Native command buttons
 
