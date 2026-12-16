@@ -1,8 +1,13 @@
 name: Android test release
 
 on:
+  workflow_dispatch:
   push:
+    branches: [main]
     tags: ['v*']
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-release.yml'
 
 permissions:
   contents: read
@@ -39,6 +44,7 @@ jobs:
           if-no-files-found: error
 
   publish:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 5

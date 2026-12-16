@@ -12,7 +12,7 @@ Download `remote-pi-debug.apk` and `remote-pi-debug.apk.sha256` from the same re
 sha256sum -c remote-pi-debug.apk.sha256
 ```
 
-Stop if verification fails. The GitHub build uses a temporary signing key. Its checksum differs from the local APK checksum.
+Stop if verification fails. The first prerelease, `v0.1.0-rc.1`, uses the locally tested APK. Later workflow builds use temporary signing keys and have different checksums.
 If Android rejects an update because the signer changed, revoke the old pair on Linux first.
 Uninstalling the old app deletes its local pairing key. Install the new APK and pair again.
 

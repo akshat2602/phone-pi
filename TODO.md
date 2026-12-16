@@ -7,7 +7,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Verify the GitHub prerelease APK and checksum. The owner will download the APK for the [physical trial](docs/release-checks.md#physical-trial-gate).
+**Next:** Check GitHub Actions registration and the Android build on main. The owner will download the APK for the [physical trial](docs/release-checks.md#physical-trial-gate).
 Do not access the phone, change network settings or restart the PC without explicit approval.
 The owner approved all five PC-only groups for this release, plus shell control and independent queue removal.
 
@@ -181,6 +181,8 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 ## M6: Release (R1–R11)
 
+- GitHub listed no workflow after the first tag push. I created the `v0.1.0-rc.1` prerelease with the tested Tailscale APK and checksum.
+  The authenticated download matched the local candidate byte for byte. The repository now needs sign-in. I did not change its visibility.
 - Version tags trigger a test prerelease with a temporary debug key. Only the publication job can write release assets.
 - R2, R3, R6: `TestAndroidAnswers` passed on Android 15 with the clean Go checkout, loopback build and synthetic Pi extension.
   Android answered a confirmation, selection, text input and multiline editor request. It canceled another input and selected the test model and high thinking.
