@@ -18,7 +18,7 @@ A command in a list is not proof that it works on Android. Android tests start a
 | /scoped-models | No equivalent picker | Session details show the scope. Scope changes need the PC. |
 | /login | No provider login dialog | Blocked in RPC |
 | /logout | No provider logout command | Blocked in RPC |
-| /llama | Listed by the extension inventory | Untested |
+| /llama | Listed by the extension inventory | `TestBuiltinExtensionWarnings` received the setup warning. The configured model manager remains unverified. |
 | /new | `new_session` | `TestAndroidWorkflow` started parent and child sessions. |
 | /resume | `switch_session` needs a path, not a picker | `TestAndroidHistory` restored both projects and the active branch. |
 | /name | `set_session_name` | `TestAndroidHistory` renamed a saved session after resume. |
@@ -33,7 +33,7 @@ A command in a list is not proof that it works on Android. Android tests start a
 | /share | No equivalent share command | Blocked in RPC |
 | /bug | No equivalent report command | Blocked in RPC |
 | /trust | No equivalent trust dialog | Blocked in RPC |
-| /mcp | Listed by the extension inventory | Untested |
+| /mcp | Listed by the extension inventory | `TestBuiltinExtensionWarnings` received the warning for `/mcp reconnect` without servers. The manager and real connections remain unverified. |
 | /reload | No built-in reload command | `TestCloneAndReload` found a new template without a session ID change. |
 | /hotkeys | No terminal keybinding screen | Blocked in RPC |
 | /changelog | No equivalent screen | Blocked in RPC |

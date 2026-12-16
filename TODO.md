@@ -7,7 +7,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Check the remaining built-in commands and extension actions. Compare each action with [the laptop baseline](docs/parity.md).
+**Next:** Check custom terminal dialogs and overlapping questions. Compare each action with [the laptop baseline](docs/parity.md).
 
 M4 passed the [session review](PLAN.md#m4-review-pass-for-emulator-session-workflows). The final `TestAndroidHistory` run verified both projects, the second Pi ID, directory, active branch and rename. The runner removed the tunnel and stopped the emulator. Keep TalkBack navigation open for M6.
 
@@ -108,6 +108,9 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 
 ## M5: Parity and extensions (R2, R3, R6–R8, R11)
 
+- R6: `TestBuiltinExtensionWarnings` received a command rejection instead of a panel. The synthetic Pi launcher still used `--no-extensions`.
+  The retry enabled extensions in the empty fixture. It passed under Go race detection for `/llama` and `/mcp reconnect`.
+  Pi listed both commands and sent the missing configuration warnings. Configured servers, authentication and custom managers remain unverified.
 - R6: Pi 1.10.0 handles `!` and `!!` in its interactive editor. The extension API does not expose that handler or Bash cancellation.
   A separate shell would bypass Pi's `user_bash` extension checks. Do not send shell input as model prompts. The Go race test `TestProjectCommands` verified rejection of both prefixes and the internal reload command.
   The owner approved PC-only shell execution, shell cancellation and independent queue removal for this release.

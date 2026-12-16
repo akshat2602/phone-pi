@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -268,6 +269,34 @@ func TestExtensionButton(t *testing.T) {
 	phone.send(req)
 	if phone.wait("name").Session.Name != "Ready" {
 		t.Fatal("button failed")
+	}
+}
+
+func TestBuiltinExtensionWarnings(t *testing.T) {
+	h, project, _ := fixtureHub(t)
+	launch := h.command
+	h.command = func(args ...string) *exec.Cmd {
+		cmd := launch(args...)
+		cmd.Args = slices.DeleteFunc(cmd.Args, func(arg string) bool { return arg == "--no-mcp" || arg == "--no-extensions" })
+		return cmd
+	}
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	s := phone.wait("snapshot")
+	for command, warning := range map[string]string{
+		"/llama":         "Configure llama.cpp",
+		"/mcp reconnect": "No enabled MCP server to reconnect",
+	} {
+		name := strings.Fields(command)[0][1:]
+		if !slices.ContainsFunc(s.Commands, func(c wire.Command) bool { return c.Name == name }) {
+			t.Fatalf("missing built-in command %s", name)
+		}
+		phone.send(wire.Request{Op: wire.Prompt, Session: s.Session.ID, Epoch: s.Epoch, Text: command})
+		panels := phone.wait("panels").Panels
+		if !slices.ContainsFunc(panels, func(m wire.Message) bool { return strings.Contains(m.Text, warning) }) {
+			t.Fatalf("missing warning for %s", command)
+		}
 	}
 }
 
