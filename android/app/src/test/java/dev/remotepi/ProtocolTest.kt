@@ -40,6 +40,74 @@ class ProtocolTest {
         assertThrows(IllegalArgumentException::class.java) { readImage(oversized.inputStream()) }
     }
 
+    @Test fun reconnectRetainsOnlyTheSameView() {
+        val live = Session("a", piId = "pi", cwd = "/p", live = true, busy = false, viewId = "base")
+        val sent = UiState(current = live, control = true, epoch = 2, pendingPrompt = 7,
+            draft = live.id to "text", image = Attachment("image/png", "fixture"))
+        val lost = sent.disconnected().disconnected()
+        val snapshot = Frame("snapshot", session = live.copy(name = "renamed"), epoch = 4, ready = true)
+        val restored = lost.applyFrame(snapshot)
+        assertFalse(restored.control)
+        assertEquals(null, restored.pendingPrompt)
+        assertEquals(sent.draft, restored.draft)
+        assertEquals(sent.image, restored.image)
+        assertEquals(live.id to live.piId, restored.uncertainSession)
+        assertEquals(restored, restored.applyFrame(Frame("ack", id = 7, receipt = "dispatched")))
+        for (target in listOf(live.copy(id = "other"), live.copy(piId = "fork"), live.copy(viewId = "tree"))) {
+            for (kind in listOf("control", "snapshot")) {
+                val pending = restored.copy(readingImage = true, pendingPrompt = 8)
+                val changed = pending.applyFrame(snapshot.copy(type = kind, session = target, epoch = 5))
+                if (kind == "control" && target.id != live.id) {
+                    assertEquals(pending, changed)
+                    continue
+                }
+                assertEquals(null, changed.draft)
+                assertEquals(null, changed.image)
+                assertFalse(changed.readingImage)
+                assertEquals(null, changed.uncertainSession)
+                assertEquals(null, changed.pendingPrompt)
+                val edited = changed.copy(draft = target.id to "new")
+                assertEquals(edited, edited.applyFrame(Frame("ack", id = 8)))
+                assertEquals(edited, edited.applyFrame(Frame("error", id = 8, receipt = "rejected")))
+            }
+        }
+        val legacy = live.copy(viewId = "")
+        val old = UiState(current = legacy, epoch = 1, draft = sent.draft)
+        assertEquals(null, old.applyFrame(snapshot.copy(session = legacy)).draft)
+    }
+
+    @Test fun bridgeFailureDoesNotClearInput() {
+        val live = Session("a", piId = "pi", cwd = "/p", live = true, busy = false, viewId = "base")
+        val sent = UiState(current = live, pendingPrompt = 7, draft = live.id to "text",
+            image = Attachment("image/png", "fixture"))
+        val rejected = sent.applyFrame(Frame("error", id = 7, error = "busy", receipt = "rejected"))
+        assertEquals(sent.copy(pendingPrompt = null, error = "busy"), rejected)
+        assertEquals(rejected, rejected.applyFrame(Frame("ack", id = 7)))
+        val unknown = sent.applyFrame(Frame("error", id = 7, receipt = "unknown"))
+        assertEquals(sent.draft, unknown.draft)
+        assertEquals(sent.image, unknown.image)
+        assertEquals(live.id to live.piId, unknown.uncertainSession)
+        assertEquals(null, unknown.pendingPrompt)
+        val accepted = sent.applyFrame(Frame("ack", id = 7, receipt = "dispatched"))
+        assertEquals(null, accepted.draft)
+        assertEquals(null, accepted.image)
+    }
+
+    @Test fun interleavedStreamMatchesSnapshot() {
+        val live = Session("a", cwd = "/p", live = true, busy = true)
+        val snapshot = Frame("snapshot", session = live, delta = "partial")
+        val tool = Message("toolResult", "result")
+        val stream = UiState().applyFrame(snapshot)
+            .applyFrame(Frame("message", session = live, messages = listOf(tool)))
+            .applyFrame(Frame("message", session = live))
+        val history = snapshot.copy(messages = listOf(tool))
+        assertEquals(UiState().applyFrame(history), stream)
+        val end = protocol.decodeFromString<Frame>(
+            """{"type":"message","session":{"id":"a","cwd":"/p","live":true,"busy":true},"resetDelta":true}"""
+        )
+        assertEquals(UiState().applyFrame(history.copy(delta = "")), stream.applyFrame(end))
+    }
+
     @Test fun invitationRejectsOtherDestinationsAndDropsToken() {
         val secret = "a".repeat(26)
         val (pc, token) = Pc.invitation("rp1|100.64.0.1:8443|Y2VydA|$secret")

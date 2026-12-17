@@ -6,7 +6,7 @@ import { getSupportedThinkingLevels } from "@earendil-works/pi-ai/compat";
 import { Type } from "@earendil-works/pi-ai";
 import { ExtensionEditorComponent, type ExtensionAPI, type ExtensionContext, type ExtensionUIDialogOptions } from "@earendil-works/pi-coding-agent";
 
-type Action = { op: "clone" | "reload" | "stop" | "compact" | "details" | "button" | "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; image?: { mimeType: string; data: string } }
+type Action = { op: "clone" | "reload" | "stop" | "compact" | "details" | "button" | "model" | "thinking" | "prompt" | "steer" | "queue" | "abort" | "redraw" | "rename" | "forkPoints" | "navigate" | "fork"; piId: string; text: string; viewId?: string; ticket?: string; image?: { mimeType: string; data: string } }
   | { op: "answer" | "cancelDialog"; ticket: string; piId: string; text: string }
   | { op: "result"; ticket: string; error?: string; text: string };
 
@@ -97,10 +97,12 @@ export default function remote(pi: ExtensionAPI) {
       .map(({ name, source }) => ({ name, source, button: source === "extension" ? buttons.get(name) : undefined }));
   }
 
+  let viewId = "";
   function snapshot(ctx: ExtensionContext, branchChanged = false) {
     const sessions = ctx.sessionManager;
     const messages = sessions.getBranch().flatMap(entry => entry.type === "message" ? [display(entry.message)] : []);
-    emit("ready", { panels: panels(), branchChanged, options: options(ctx), commands: commands(), piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
+    viewId = randomUUID();
+    emit("ready", { viewId, panels: panels(), branchChanged, options: options(ctx), commands: commands(), piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
       name: sessions.getSessionName(), messages: messages.filter(m => m.text), busy: !ctx.isIdle() });
   }
 
@@ -172,13 +174,16 @@ export default function remote(pi: ExtensionAPI) {
     installUI(ctx);
     link.close = () => ctx.shutdown();
     link.receive = action => {
+      const ticket = action.op === "prompt" || action.op === "steer" || action.op === "queue" ? action.ticket : undefined;
+      const reject = (text: string) => emit(ticket ? "receipt" : "error", { ticket, text });
       try {
-        if (action.op !== "result" && (switching || action.piId !== ctx.sessionManager.getSessionId())) {
-          emit("error", { text: "Pi session changed" });
+        if (action.op !== "result" && (switching || action.piId !== ctx.sessionManager.getSessionId() ||
+            ("viewId" in action && action.viewId !== viewId))) {
+          reject("Pi session changed");
           return;
         }
         if (compacting && !["abort", "result", "redraw", "details", "answer", "cancelDialog"].includes(action.op)) {
-          emit("error", { text: "Wait for compaction." });
+          reject("Wait for compaction.");
           return;
         }
         switch (action.op) {
@@ -266,9 +271,13 @@ export default function remote(pi: ExtensionAPI) {
           }
           case "rename": pi.setSessionName(action.text.trim()); break;
           case "prompt":
+            if (!ctx.isIdle()) {
+              reject("Pi is busy. Wait for the reply.");
+              return;
+            }
             if (action.text.trimStart().startsWith("/") && !commands().some(c => "/" + c.name === action.text.split(" ", 1)[0])) {
-              emit("error", { text: "Command unavailable in this project." });
-              break;
+              reject("Command unavailable in this project.");
+              return;
             }
             if (action.image) {
               pi.sendUserMessage([{ type: "text", text: action.text }, { type: "image", ...action.image }]);
@@ -276,10 +285,17 @@ export default function remote(pi: ExtensionAPI) {
               pi.sendUserMessage(action.text, { expandPromptTemplates: true });
             }
             break;
-          case "steer": pi.sendUserMessage(action.text, { deliverAs: "steer" }); break;
-          case "queue": pi.sendUserMessage(action.text, { deliverAs: "followUp" }); break;
+          case "steer":
+          case "queue":
+            if (ctx.isIdle()) {
+              reject("Pi is idle. Send a new prompt.");
+              return;
+            }
+            pi.sendUserMessage(action.text, { deliverAs: action.op === "steer" ? "steer" : "followUp" });
+            break;
         }
-      } catch (err) { emit("error", { text: String(err) }); }
+        if (ticket) emit("receipt", { ticket });
+      } catch (err) { reject(String(err)); }
     };
     snapshot(ctx);
   });

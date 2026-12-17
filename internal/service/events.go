@@ -16,17 +16,18 @@ import (
 )
 
 type event struct {
-	Panels                                    []wire.Message
-	Type, PiID, Path, CWD, Name, Text, Ticket string
-	Busy, BranchChanged                       bool
-	Options                                   *wire.Options
-	Commands                                  []wire.Command
-	Messages                                  []wire.Message
-	Message                                   wire.Message
-	Dialog                                    *wire.Dialog
+	Panels                                            []wire.Message
+	Type, PiID, ViewID, Path, CWD, Name, Text, Ticket string
+	Busy, BranchChanged                               bool
+	Options                                           *wire.Options
+	Commands                                          []wire.Command
+	Messages                                          []wire.Message
+	Message                                           wire.Message
+	Dialog                                            *wire.Dialog
 }
 
 type action struct {
+	ViewID string           `json:"viewId,omitempty"`
 	Op     string           `json:"op"`
 	Image  *wire.Attachment `json:"image,omitempty"`
 	PiID   string           `json:"piId,omitempty"`
@@ -103,6 +104,7 @@ func (h *Hub) run(s *session) {
 			f.Error = err.Error()
 		}
 		p.send(f)
+		p.pending = nil
 		p.watching = nil
 	}
 }
@@ -110,14 +112,28 @@ func (h *Hub) run(s *session) {
 func (h *Hub) event(s *session, e event) {
 	f := wire.Frame{Type: e.Type}
 	switch e.Type {
+	case "receipt":
+		for p := range s.viewers {
+			if id, ok := p.pending[e.Ticket]; ok {
+				delete(p.pending, e.Ticket)
+				if e.Text != "" {
+					p.send(wire.Frame{Type: "error", ID: id, Receipt: "rejected", Error: e.Text})
+				} else {
+					p.send(wire.Frame{Type: "ack", ID: id, Receipt: "dispatched"})
+				}
+				break
+			}
+		}
+		return
 	case "ready":
 		wrongResume := !s.ready && s.info.PiID != "" && s.info.PiID != e.PiID
 		if wrongResume || e.PiID == "" || h.conflict(s, e.Path, e.PiID) {
 			s.proc.Stop()
 			return
 		}
-		changed := e.BranchChanged || s.switching || s.ready && s.info.PiID != e.PiID
+		changed := e.BranchChanged || s.switching || s.ready && (s.info.PiID != e.PiID || s.info.ViewID != e.ViewID)
 		s.info.PiID, s.info.CWD, s.info.Name, s.info.Busy = e.PiID, e.CWD, e.Name, e.Busy
+		s.info.ViewID = e.ViewID
 		s.info.Compacting = false
 		s.switching = false
 		if changed {
@@ -211,6 +227,7 @@ func (h *Hub) event(s *session, e event) {
 		f.Delta = e.Text
 	case "message":
 		if e.Message.Role == "assistant" {
+			f.ResetDelta = true
 			s.delta.Reset()
 		}
 		if e.Message.Text != "" {
@@ -236,6 +253,7 @@ func (h *Hub) event(s *session, e event) {
 		frame.Panels = f.Panels
 		frame.Options = f.Options
 		frame.Tools = f.Tools
+		frame.ResetDelta = f.ResetDelta
 		frame.Messages, frame.Delta, frame.Dialog, frame.Error = f.Messages, f.Delta, f.Dialog, f.Error
 		p.send(frame)
 	}

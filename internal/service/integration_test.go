@@ -426,6 +426,27 @@ func TestStopRestoresQueueToPC(t *testing.T) {
 	phone.wait("idle")
 }
 
+func TestBridgeReceipts(t *testing.T) {
+	h, project, resume := fixtureHub(t)
+	phone := connect(t, h, false)
+	phone.send(wire.Request{Op: wire.Start, CWD: project})
+	phone.wait("snapshot")
+	s := phone.wait("snapshot")
+	prompt := wire.Request{Op: wire.Prompt, Session: s.Session.ID, Epoch: s.Epoch, Text: "first"}
+	phone.send(prompt)
+	if f := phone.wait("ack"); f.ID != phone.id || f.Receipt != "dispatched" {
+		t.Fatal("missing bridge dispatch")
+	}
+	phone.wait("delta")
+	prompt.Text = "busy"
+	phone.send(prompt)
+	if f := phone.wait("error"); f.ID != phone.id || !strings.Contains(f.Error, "busy") {
+		t.Fatal("uncorrelated rejection", f)
+	}
+	resume <- struct{}{}
+	phone.wait("idle")
+}
+
 func TestBusyInput(t *testing.T) {
 	for _, op := range []wire.Op{wire.Steer, wire.Queue} {
 		t.Run(string(op), func(t *testing.T) {
@@ -493,7 +514,7 @@ func TestServiceHandoff(t *testing.T) {
 	phone = connect(t, h, false)
 	phone.send(wire.Request{Op: wire.Watch, Session: id})
 	snapshot := phone.wait("snapshot")
-	if snapshot.Control || snapshot.Delta != "one" || snapshot.Session.PiID != ready.Session.PiID {
+	if snapshot.Session.ViewID == "" || snapshot.Session.ViewID != ready.Session.ViewID || snapshot.Control || snapshot.Delta != "one" || snapshot.Session.PiID != ready.Session.PiID {
 		t.Fatal("lost partial response")
 	}
 	resume <- struct{}{}

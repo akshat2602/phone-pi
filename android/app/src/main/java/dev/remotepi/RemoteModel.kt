@@ -147,17 +147,17 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
         if (op == Op.prompt || op == Op.steer || op == Op.queue || op == Op.child) {
             val ui = state.value
             if (!ui.ready || !ui.control || ui.dialogOpen || ui.pendingPrompt != null) return
-            if (text.isBlank() || ui.readingImage) return
+            if (text.isBlank() || ui.readingImage || ui.draft != (ui.current?.id to text)) return
             if (op != Op.child && ui.current?.busy != (op != Op.prompt)) return
             if (ui.image != null && op != Op.prompt) return
-            updates.value = ui.copy(pendingPrompt = request.id, uncertainSession = null)
+            updates.value = ui.copy(pendingPrompt = request.id)
         }
         // Never retry a command after a disconnect. Its effect on Pi is unknown.
         if (socket?.send(protocol.encodeToString(request) + "\n") != true) lost()
     }
 
     private fun attach(uri: Uri) {
-        val session = state.value.current ?: return
+        val key = state.value.current?.draftKey(state.value.epoch) ?: return
         if (state.value.readingImage || state.value.pendingPrompt != null) return
         updates.value = state.value.copy(readingImage = true)
         viewModelScope.launch {
@@ -173,13 +173,9 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
                 null
             }
             val ui = state.value
-            if (!ui.readingImage) return@launch
-            updates.value = if (ui.current?.id != session.id || ui.current.piId != session.piId) {
-                ui.copy(readingImage = false)
-            } else {
-                ui.copy(readingImage = false, image = image,
-                    error = if (image == null) "Select a PNG or JPEG image up to 4 MiB." else null)
-            }
+            if (!ui.readingImage || ui.draftKey != key) return@launch
+            updates.value = ui.copy(readingImage = false, image = image,
+                error = if (image == null) "Select a PNG or JPEG image up to 4 MiB." else null)
         }
     }
 
@@ -214,7 +210,7 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
                 disconnect()
                 saved.remove<String>("session")
                 updates.value = UiState(paired = true, sessions = state.value.sessions, draft = state.value.draft,
-                    uncertainSession = state.value.uncertainSession)
+                    uncertainSession = state.value.uncertainSession, draftKey = state.value.draftKey)
                 connect()
             }
             is Action.Open -> send(if (action.session.live) Op.watch else Op.resume, action.session.id)

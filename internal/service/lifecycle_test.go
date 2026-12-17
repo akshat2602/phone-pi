@@ -37,6 +37,9 @@ func TestPhoneTree(t *testing.T) {
 	phone.wait("error")
 	send(wire.Navigate, points[1].EntryID)
 	base := phone.wait("snapshot")
+	if ready.Session.ViewID == "" || base.Session.ViewID == "" || base.Session.ViewID == ready.Session.ViewID {
+		t.Fatal("navigation reused a view")
+	}
 	if base.Session.PiID != ready.Session.PiID || base.Epoch <= ready.Epoch || len(base.Messages) != 2 {
 		t.Fatal("wrong navigation target or epoch")
 	}
@@ -118,7 +121,7 @@ func TestPhoneFork(t *testing.T) {
 	phone.wait("error")
 	send(wire.Fork, points[1].EntryID)
 	fork := phone.wait("snapshot")
-	if fork.Session.PiID == ready.Session.PiID || fork.Epoch <= ready.Epoch || len(fork.Messages) != 2 || fork.Messages[0].Text != "keep" || fork.Messages[1].Text != "onetwo" {
+	if fork.Session.ViewID == ready.Session.ViewID || fork.Session.PiID == ready.Session.PiID || fork.Epoch <= ready.Epoch || len(fork.Messages) != 2 || fork.Messages[0].Text != "keep" || fork.Messages[1].Text != "onetwo" {
 		t.Fatal("wrong fork identity or branch")
 	}
 	send(wire.Fork, points[1].EntryID)

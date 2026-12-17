@@ -5,6 +5,20 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M6, base `b15ab9b`. Verify R1–R11 for release. Include the requested R8 QR and systemd changes. Exclude R12. The owner approved the GitHub push and test APK workflow.
 
+**M6 sync correction (R2, R3, R4, R10), base `440a239`.** Keep protocol v1, Linux control and full snapshots. Exclude UI changes, navigation and command replay.
+
+The bridge assigns a view ID when Pi replaces the branch. A new watch keeps that ID. Android clears local input on a view change.
+With an older service, an epoch change also clears input because Android cannot verify the branch.
+
+A prompt receipt confirms dispatch to the Pi API, not completion. A child receipt confirms launch only. The service does not store receipts for reconnects.
+
+Go race tests and vet passed for eight packages. The internal tests used the integration tag and synthetic data.
+The first JVM run exposed an incorrect test expectation. Android must ignore control events from other sessions.
+
+After the test correction, all 11 JVM tests passed offline. Android test sources compiled. Lint reported one icon warning and no errors.
+
+Next: Review the sync PR. Defer picker launch guards until mockup approval. No emulator or phone test for this change.
+
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
 **Physical trial (R8):** The owner scanned a QR code with [Android RC 3](https://github.com/akshat2602/phone-pi/releases/tag/android-rc.3). The PC did not receive the request.
