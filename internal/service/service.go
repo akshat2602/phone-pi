@@ -60,6 +60,7 @@ type session struct {
 }
 
 type peer struct {
+	pending  map[string]uint64
 	local    bool
 	watching *session
 	lease    *control.Lease
@@ -135,6 +136,7 @@ func (h *Hub) Serve(conn net.Conn, local bool) {
 func (p *peer) detach() {
 	if s := p.watching; s != nil {
 		delete(s.viewers, p)
+		p.pending = nil
 		if s.owner == p {
 			s.grant(nil)
 		}
@@ -316,6 +318,8 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 		s.grant(nil)
 		return nil
 	}
+	ack := wire.Frame{Type: "ack", ID: r.ID}
+	deferred := false
 	err := p.lease.Dispatch(func() error {
 		switch r.Op {
 		case wire.Keys:
@@ -401,15 +405,35 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 				}
 			}
 			if r.Op == wire.Child {
+				ack.Receipt = "launched"
 				_, err := h.launch(history.Saved{CWD: s.info.CWD}, s, r.Text)
 				return err
 			}
-			return s.write(action{Op: string(r.Op), PiID: s.info.PiID, Text: r.Text, Image: r.Image})
+			a := action{Op: string(r.Op), PiID: s.info.PiID, Text: r.Text, Image: r.Image}
+			if !isInput {
+				return s.write(a)
+			}
+			// The bridge can reject input after a successful write.
+			if len(p.pending) >= cap(p.out) {
+				p.conn.Close()
+				return net.ErrClosed
+			}
+			a.Ticket, a.ViewID = rand.Text(), s.info.ViewID
+			if err := s.write(a); err != nil {
+				ack.Type, ack.Receipt, ack.Error = "error", "unknown", err.Error()
+				return nil
+			}
+			if p.pending == nil {
+				p.pending = make(map[string]uint64)
+			}
+			p.pending[a.Ticket] = r.ID
+			deferred = true
+			return nil
 		}
 		return errors.New("invalid action")
 	})
-	if err == nil && r.Op != wire.Keys && r.Op != wire.Resize {
-		p.send(wire.Frame{Type: "ack", ID: r.ID})
+	if err == nil && !deferred && r.Op != wire.Keys && r.Op != wire.Resize {
+		p.send(ack)
 	}
 	return err
 }

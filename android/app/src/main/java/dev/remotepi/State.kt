@@ -14,7 +14,12 @@ data class Session(
     val owner: String = "",
     val parent: String = "",
     val compacting: Boolean = false,
-)
+    val viewId: String = "",
+) {
+    internal fun draftKey(epoch: Long) = DraftKey(id, piId, viewId, if (viewId.isEmpty()) epoch else 0)
+}
+
+data class DraftKey(val live: String, val pi: String, val view: String, val legacyEpoch: Long)
 
 @Serializable
 data class ModelOptions(
@@ -59,6 +64,7 @@ data class UiState(
     val image: Attachment? = null,
     val readingImage: Boolean = false,
     val draft: Pair<String, String>? = null,
+    val draftKey: DraftKey? = current?.draftKey(epoch),
 ) {
     val dialogOpen get() = dialog != null
 }

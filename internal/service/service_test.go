@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"remote-pi/internal/control"
+	"remote-pi/internal/terminal"
 	"remote-pi/internal/wire"
 )
 
@@ -58,6 +59,78 @@ func (c *testClient) wait(kind string) wire.Frame {
 			last = string(f.Data)
 		} else {
 			last = f.Type
+		}
+	}
+}
+
+func TestPromptWaitsForBridge(t *testing.T) {
+	host, bridge := net.Pipe()
+	defer host.Close()
+	defer bridge.Close()
+	h := &Hub{}
+	p := &peer{out: make(chan wire.Frame, 4)}
+	s := &session{info: wire.Session{ID: "live", ViewID: "view"}, ready: true,
+		proc: &terminal.Process{Bridge: host}, viewers: map[*peer]bool{p: true}}
+	p.watching = s
+	s.grant(p)
+	<-p.out
+	actions := make(chan action, 1)
+	go func() {
+		var a action
+		json.NewDecoder(bridge).Decode(&a)
+		actions <- a
+	}()
+	r := wire.Request{ID: 5, Op: wire.Prompt, Session: "live", Epoch: s.epoch, Text: "test"}
+	if err := h.handle(p, r); err != nil {
+		t.Fatal(err)
+	}
+	a := <-actions
+	if a.Ticket == "" || a.ViewID != "view" || len(p.out) != 0 {
+		t.Fatal("missing identity or premature acknowledgment")
+	}
+	h.event(s, event{Type: "receipt", Ticket: a.Ticket, Text: "busy"})
+	if len(p.out) != 1 {
+		t.Fatal("missing rejection")
+	}
+	if f := <-p.out; f.Type != "error" || f.Receipt != "rejected" || f.ID != r.ID {
+		t.Fatal(f)
+	}
+	bridge.Close()
+	r.ID++
+	if err := h.handle(p, r); err != nil || len(p.out) != 1 {
+		t.Fatal("missing write failure", err)
+	}
+	if f := <-p.out; f.Type != "error" || f.Receipt != "unknown" || f.ID != r.ID || len(p.pending) != 0 {
+		t.Fatal(f)
+	}
+}
+
+func TestReceiptAfterHandoff(t *testing.T) {
+	h := &Hub{}
+	sender := &peer{out: make(chan wire.Frame, 1), pending: map[string]uint64{"first": 7}}
+	owner := &peer{out: make(chan wire.Frame, 1), pending: map[string]uint64{"second": 7}}
+	s := &session{viewers: map[*peer]bool{sender: true, owner: true}, owner: owner}
+	h.event(s, event{Type: "receipt", Ticket: "first", Text: "rejected"})
+	h.event(s, event{Type: "receipt", Ticket: "first"})
+	if len(sender.out) != 1 || len(owner.out) != 0 || len(owner.pending) != 1 {
+		t.Fatal("receipt leaked or repeated")
+	}
+	if f := <-sender.out; f.Type != "error" || f.ID != 7 || f.Error != "rejected" {
+		t.Fatal(f)
+	}
+}
+
+func TestDeltaAcrossMessages(t *testing.T) {
+	h := &Hub{}
+	p := &peer{out: make(chan wire.Frame, 4)}
+	s := &session{viewers: map[*peer]bool{p: true}}
+	s.delta.WriteString("partial")
+	for _, role := range []string{"toolResult", "assistant"} {
+		h.event(s, event{Type: "message", Message: wire.Message{Role: role}})
+		h.snapshot(s, p, 0)
+		update, snapshot := <-p.out, <-p.out
+		if update.ResetDelta != (role == "assistant") || update.ResetDelta != (snapshot.Delta == "") {
+			t.Fatal("stream and snapshot differ", role)
 		}
 	}
 }

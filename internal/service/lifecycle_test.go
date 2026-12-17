@@ -17,6 +17,20 @@ import (
 
 func TestPhoneTree(t *testing.T) {
 	h, project, resume := fixtureHub(t)
+	fixture := filepath.Join(t.TempDir(), "cancel-first.ts")
+	if err := os.WriteFile(fixture, []byte(`export default function (pi) {
+		let first = true;
+		pi.on("session_before_tree", () => {
+			if (first) {
+				first = false;
+				return { cancel: true };
+			}
+		});
+	}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	launch := h.command
+	h.command = func(args ...string) *exec.Cmd { return launch(append(args, "-e", fixture)...) }
 	phone := connect(t, h, false)
 	phone.send(wire.Request{Op: wire.Start, CWD: project})
 	phone.wait("snapshot")
@@ -36,7 +50,19 @@ func TestPhoneTree(t *testing.T) {
 	send(wire.Navigate, points[0].EntryID)
 	phone.wait("error")
 	send(wire.Navigate, points[1].EntryID)
+	canceled := phone.wait("snapshot")
+	if canceled.Session.ViewID != ready.Session.ViewID || canceled.Epoch <= ready.Epoch || len(canceled.Messages) != 4 {
+		t.Fatal("canceled navigation changed the view or retained the lease")
+	}
+	if phone.wait("error").Error != "Pi canceled navigation." {
+		t.Fatal("missing cancellation")
+	}
+	ready = canceled
+	send(wire.Navigate, points[1].EntryID)
 	base := phone.wait("snapshot")
+	if ready.Session.ViewID == "" || base.Session.ViewID == "" || base.Session.ViewID == ready.Session.ViewID {
+		t.Fatal("navigation reused a view")
+	}
 	if base.Session.PiID != ready.Session.PiID || base.Epoch <= ready.Epoch || len(base.Messages) != 2 {
 		t.Fatal("wrong navigation target or epoch")
 	}
@@ -87,6 +113,9 @@ func TestCloneAndReload(t *testing.T) {
 	}
 	send(wire.Reload, "")
 	updated := phone.wait("snapshot")
+	if s.Session.ViewID == "" || updated.Session.ViewID != s.Session.ViewID {
+		t.Fatal("reload replaced the active view")
+	}
 	if updated.Session.PiID != s.Session.PiID || updated.Epoch <= s.Epoch || !slices.Equal(updated.Messages, s.Messages) || !slices.Contains(updated.Commands, wire.Command{Name: "fresh", Source: "prompt"}) {
 		t.Fatal("reload did not preserve identity and refresh commands")
 	}
@@ -118,7 +147,7 @@ func TestPhoneFork(t *testing.T) {
 	phone.wait("error")
 	send(wire.Fork, points[1].EntryID)
 	fork := phone.wait("snapshot")
-	if fork.Session.PiID == ready.Session.PiID || fork.Epoch <= ready.Epoch || len(fork.Messages) != 2 || fork.Messages[0].Text != "keep" || fork.Messages[1].Text != "onetwo" {
+	if fork.Session.ViewID == ready.Session.ViewID || fork.Session.PiID == ready.Session.PiID || fork.Epoch <= ready.Epoch || len(fork.Messages) != 2 || fork.Messages[0].Text != "keep" || fork.Messages[1].Text != "onetwo" {
 		t.Fatal("wrong fork identity or branch")
 	}
 	send(wire.Fork, points[1].EntryID)

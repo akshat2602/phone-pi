@@ -55,6 +55,8 @@ internal data class Frame(
     val type: String,
     val id: Long = 0,
     val error: String = "",
+    val receipt: String = "",
+    val resetDelta: Boolean = false,
     val sessions: List<Session> = emptyList(),
     val session: Session? = null,
     val epoch: Long = 0,
@@ -76,26 +78,36 @@ data class Dialog(
     val choices: List<String> = emptyList(), val deadline: Long = 0,
 )
 
+private fun UiState.enter(session: Session, epoch: Long): UiState {
+    val key = session.draftKey(epoch)
+    if (key == draftKey) return this
+    return copy(
+        draftKey = key, draft = null, uncertainSession = null,
+        image = null, readingImage = false, pendingPrompt = null,
+    )
+}
+
 internal fun UiState.applyFrame(frame: Frame): UiState {
     when (frame.type) {
         "sessions" -> return copy(sessions = frame.sessions)
-        "error" -> return copy(error = frame.error, pendingPrompt = pendingPrompt?.takeUnless { it == frame.id })
-        "snapshot" -> return copy(
-            image = image?.takeIf { current?.id == frame.session?.id && current?.piId == frame.session?.piId },
+        "error" -> return if (frame.id == pendingPrompt) {
+            copy(error = frame.error, pendingPrompt = null,
+                uncertainSession = if (frame.receipt == "unknown" && current != null) current.id to current.piId else uncertainSession)
+        } else if (frame.id == 0L || frame.receipt.isEmpty()) copy(error = frame.error) else this
+        "snapshot" -> return enter(requireNotNull(frame.session), frame.epoch).copy(
             details = emptyList(), panels = frame.panels, options = frame.options, commands = frame.commands, related = frame.sessions,
-            current = requireNotNull(frame.session), messages = frame.messages, tools = frame.tools, delta = frame.delta,
+            current = frame.session, messages = frame.messages, tools = frame.tools, delta = frame.delta,
             epoch = frame.epoch, control = frame.control, ready = frame.ready,
             error = null, dialog = frame.dialog, forkPoints = null,
         )
         "ack" -> return if (frame.id == pendingPrompt) {
-            copy(error = null, draft = null, image = null, pendingPrompt = null)
-        } else copy(error = null)
+            copy(error = null, draft = null, image = null, pendingPrompt = null, uncertainSession = null)
+        } else this
     }
     val session = frame.session ?: return this
     if (current?.id != session.id || frame.epoch < epoch) return this
-    val next = copy(
+    val next = enter(session, frame.epoch).copy(
         current = session, epoch = frame.epoch, control = frame.control,
-        image = image?.takeIf { current.piId == session.piId },
         forkPoints = forkPoints?.takeIf { frame.control && frame.epoch == epoch && !session.busy },
     )
     return when (frame.type) {
@@ -107,10 +119,15 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         "tools" -> next.copy(tools = frame.tools)
         "idle" -> next.copy(tools = emptyList())
         "delta" -> next.copy(delta = delta + frame.delta)
-        "message" -> next.copy(messages = messages + frame.messages, delta = "")
+        "message" -> {
+            val legacyEmpty = session.viewId.isEmpty() && frame.messages.isEmpty()
+            val reset = legacyEmpty || frame.resetDelta || frame.messages.any { it.role == "assistant" }
+            next.copy(messages = messages + frame.messages, delta = if (reset) "" else delta)
+        }
         "dialog" -> next.copy(dialog = frame.dialog, forkPoints = null)
         "dismiss" -> next.copy(dialog = null)
-        "exit" -> next.copy(panels = emptyList(), tools = emptyList(), ready = false, control = false, error = frame.error.ifBlank { null })
+        "exit" -> next.disconnected().copy(connected = connected, panels = emptyList(), tools = emptyList(),
+            error = frame.error.ifBlank { null })
         "control" -> next.copy(error = null)
         else -> next
     }
