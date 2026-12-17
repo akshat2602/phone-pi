@@ -59,7 +59,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.sp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -82,7 +81,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.journeyapps.barcodescanner.ScanContract
@@ -104,7 +102,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
     var showForget by remember { mutableStateOf(false) }
     BackHandler(enabled = session != null) { dispatch(Action.Back) }
 
-    MaterialTheme(colorScheme = colors) {
+    MaterialTheme(colorScheme = colors, typography = AppTypography) {
         Scaffold(topBar = {
             if (state.paired) TopAppBar(
                 expandedHeight = maxOf(56.dp, 48.dp * LocalDensity.current.fontScale),
@@ -455,8 +453,8 @@ private fun PairingScreen(state: UiState, onForget: () -> Unit, dispatch: (Actio
             Spacer(Modifier.height(16.dp))
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
                 Row(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("$ ", color = MaterialTheme.colorScheme.primary, fontFamily = FontFamily.Monospace)
-                    Text("remote-pi pair", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)
+                    Text("$ ", color = MaterialTheme.colorScheme.primary, style = CodeStyle)
+                    Text("remote-pi pair", style = CodeStyle)
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -567,12 +565,12 @@ private fun SessionList(sessions: List<Session>, connected: Boolean, dispatch: (
                         val parent = byId[session.parent]
                         Column(Modifier.fillMaxWidth().clickable(enabled = connected) { dispatch(Action.Open(session)) }
                             .padding(start = if (parent == null) 11.dp else 24.dp, end = 2.dp)) {
-                            Row(Modifier.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                                    Text(title, style = MaterialTheme.typography.titleMedium,
                                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     if (session.cwd.isNotBlank() && session.cwd != title) {
-                                        Text(session.cwd, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                                        Text(session.cwd, color = colors.onSurfaceVariant, style = CodeStyle,
                                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
@@ -633,6 +631,7 @@ private fun StartSessionDialog(connected: Boolean, initial: String, onDismiss: (
                 Text("Enter the full Linux project path. Start the path with /.")
                 OutlinedTextField(
                     value = path,
+                    textStyle = CodeStyle,
                     onValueChange = { path = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Project path") },
@@ -846,9 +845,7 @@ private fun TranscriptMessage(role: String, text: String, replyStatus: String? =
         }
         var expanded by remember(role) { mutableStateOf(false) }
         val collapse = tool && !failed && (text.length > 240 || text.count { it == '\n' } >= 4)
-        Text(text, style = if (assistant) MaterialTheme.typography.bodyMedium.copy(lineHeight = 19.sp)
-            else MaterialTheme.typography.bodyMedium,
-            fontFamily = if (tool) FontFamily.Monospace else FontFamily.Default,
+        Text(text, style = if (tool) CodeStyle else MaterialTheme.typography.bodyMedium,
             color = if (failed) colors.onErrorContainer else colors.onSurface,
             maxLines = if (collapse && !expanded) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
         if (collapse) TextButton(onClick = { expanded = !expanded }) {

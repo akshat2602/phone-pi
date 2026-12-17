@@ -31,6 +31,33 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+
+@OptIn(ExperimentalTextApi::class)
+private val InterfaceFont = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map {
+    Font(R.font.adwaita_sans, weight = it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
+})
+
+internal val CodeStyle = TextStyle(fontFamily = FontFamily(Font(R.font.jetbrains_mono_nl)), fontSize = 12.sp, lineHeight = 17.sp)
+private val Body = TextStyle(fontFamily = InterfaceFont, fontSize = 13.sp, lineHeight = 18.sp)
+private val Metadata = Body.copy(fontSize = 12.sp, lineHeight = 16.sp)
+private val Heading = Body.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
+internal val AppTypography = Typography(
+    headlineSmall = Heading,
+    titleLarge = Heading,
+    titleMedium = Heading.copy(fontSize = 15.sp, lineHeight = 20.sp),
+    titleSmall = Body.copy(fontWeight = FontWeight.SemiBold),
+    bodyLarge = Body, bodyMedium = Body, bodySmall = Metadata,
+    labelLarge = Body.copy(fontWeight = FontWeight.Medium),
+    labelMedium = Metadata.copy(fontWeight = FontWeight.Medium), labelSmall = Metadata,
+)
 
 private val Ink = Color(0xFF282A36)
 private val Paper = Color(0xFFF8F8F2)

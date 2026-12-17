@@ -4,6 +4,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -31,6 +35,22 @@ import org.junit.Test
 class ScreensTest {
     @get:Rule val compose = createComposeRule()
     private val session = Session("a", name = "Demo", cwd = "/work", live = true, busy = false, owner = "pc")
+
+    @Test fun transcriptUsesDistinctAppAndCodeFonts() {
+        val state = UiState(paired = true, connected = true, current = session, ready = true,
+            messages = listOf(Message("assistant", "Check labels"), Message("toolResult", "axis.kt")))
+        compose.setContent { Screens(state) {} }
+        fun style(text: String) = mutableListOf<TextLayoutResult>().also { results ->
+            compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        }.single().layoutInput.style
+        val reply = style("Check labels")
+        val output = style("axis.kt")
+        assertEquals(13.sp, reply.fontSize)
+        assertEquals(18.sp, reply.lineHeight)
+        assertEquals(12.sp, output.fontSize)
+        assertEquals(CodeStyle.fontFamily, output.fontFamily)
+        assertEquals(AppTypography.bodyMedium.fontFamily, reply.fontFamily)
+    }
 
     @Test fun interruptedSendKeepsTheDraftWithItsSession() {
         val lost = UiState(paired = true, connected = true, current = session, control = true,
