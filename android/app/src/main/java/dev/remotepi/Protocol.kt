@@ -88,6 +88,13 @@ private fun UiState.enter(session: Session, epoch: Long): UiState {
     )
 }
 
+// Pi's say extension returns the reply as a tool result. Never display its input.
+private fun Message.chatMessage(): Message? {
+    if (role != "toolResult" || tool != "say") return this
+    val reply = if (text == "say") "" else text.removePrefix("say\n")
+    return if (reply.isBlank()) null else Message("assistant", reply)
+}
+
 internal fun UiState.applyFrame(frame: Frame): UiState {
     when (frame.type) {
         "sessions" -> return copy(sessions = frame.sessions)
@@ -97,7 +104,8 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         } else if (frame.id == 0L || frame.receipt.isEmpty()) copy(error = frame.error) else this
         "snapshot" -> return enter(requireNotNull(frame.session), frame.epoch).copy(
             details = emptyList(), panels = frame.panels, options = frame.options, commands = frame.commands, related = frame.sessions,
-            current = frame.session, messages = frame.messages, tools = frame.tools, delta = frame.delta,
+            current = frame.session, messages = frame.messages.mapNotNull(Message::chatMessage),
+            tools = frame.tools.filterNot { it.tool == "say" }, delta = frame.delta,
             epoch = frame.epoch, control = frame.control, ready = frame.ready,
             error = null, dialog = frame.dialog, forkPoints = null,
         )
@@ -117,13 +125,13 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         "related" -> next.copy(related = frame.sessions)
         "details" -> next.copy(details = frame.messages)
         "panels" -> next.copy(panels = frame.panels)
-        "tools" -> next.copy(tools = frame.tools)
+        "tools" -> next.copy(tools = frame.tools.filterNot { it.tool == "say" })
         "idle" -> next.copy(tools = emptyList())
         "delta" -> next.copy(delta = delta + frame.delta)
         "message" -> {
             val legacyEmpty = session.viewId.isEmpty() && frame.messages.isEmpty()
             val reset = legacyEmpty || frame.resetDelta || frame.messages.any { it.role == "assistant" }
-            next.copy(messages = messages + frame.messages, delta = if (reset) "" else delta)
+            next.copy(messages = messages + frame.messages.mapNotNull(Message::chatMessage), delta = if (reset) "" else delta)
         }
         "dialog" -> next.copy(dialog = frame.dialog, forkPoints = null)
         "dismiss" -> next.copy(dialog = null)

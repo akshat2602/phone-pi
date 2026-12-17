@@ -8,6 +8,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProtocolTest {
+    @Test fun sayRepliesMatchChatOnLiveUpdatesAndReconnect() {
+        val session = Session("a", cwd = "/p", live = true, busy = true)
+        val tools = listOf(Message("tool", "say", tool = "say"), Message("tool", "read", tool = "read"))
+        val result = Message("toolResult", "say\nAnswer\nSecond line", tool = "say")
+        val error = Message("toolError", "say\nRejected", tool = "say")
+        val other = Message("toolResult", "say\nNot a reply", tool = "bash")
+        val messages = listOf(result, result.copy(text = "say"), error, other)
+        val snapshot = UiState().applyFrame(Frame("snapshot", session = session, messages = messages, tools = tools))
+        val live = UiState().applyFrame(Frame("snapshot", session = session))
+            .applyFrame(Frame("tools", session = session, tools = tools))
+            .applyFrame(Frame("message", session = session, messages = messages))
+        assertEquals(listOf(Message("assistant", "Answer\nSecond line"), error, other), live.messages)
+        assertEquals(listOf(tools.last()), live.tools)
+        assertEquals(snapshot.messages, live.messages)
+        assertEquals(snapshot.tools, live.tools)
+    }
+
     @Test fun reconnectRestoresActiveToolsAndRetainsFinalErrors() {
         val live = Session("a", cwd = "/p", live = true, busy = true)
         val active = listOf(Message("tool", "read"), Message("tool", "bash\npartial"))

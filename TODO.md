@@ -57,7 +57,11 @@ The owner approved publication. I pushed `main` and `android-rc.5` at `7088689` 
 
 **PC update (R2, R5, R8):** The owner approved the restart with three idle sessions. The restart stopped all three. The active executable matched the RC 5 build byte for byte.
 
-The service listed saved history and opened the phone listener. The pairing file remained in place. Next: reconnect the phone and verify a new tool result and child navigation.
+The service listed saved history and opened the phone listener. The pairing file remained in place. The owner sent a phone message and confirmed the command card. Child navigation still needs a phone check.
+
+**Local RC 6 (R2, R10):** The phone showed `Run say` instead of chat replies. Android now hides active `say` calls and displays successful results as assistant text. Errors stay visible.
+
+The RC 5 upgrade, 16 JVM tests and 30 emulator tests passed. I checked both themes and the APK signer. Next: ask before publication and verify live replies on the phone.
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
