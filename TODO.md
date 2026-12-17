@@ -7,7 +7,56 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** The owner will scan the code for the [physical trial](docs/release-checks.md#physical-trial-gate).
+**Next:** Publish the Android test upgrade from `1423779` (R1, R2, R3, R4, R6, R8, R10). Keep the [physical trial](docs/release-checks.md#physical-trial-gate) separate.
+
+The offline debug build, seven JVM tests and 27 emulator tests passed. Lint found no errors, six version warnings and one icon warning.
+Android 15 accepted the upgrade from version code 2 to 3 with the same v2 signer.
+
+I reviewed 20 synthetic Compose images in `build/design/renders/index.html`, including both palettes and 200% text. The emulator stopped after the tests.
+Physical QR capture, TalkBack and live phone handoff remain open.
+
+APK SHA-256: `f547de1c48a9bdd55dca7992ec856afece29aefc6a5ee03e72417a1f511e2708`.
+
+Six subagents compared pairing, search, chat, busy, handoff and model selection.
+I recommend The Control Line because it keeps the conversation visible and the main action near the thumb.
+I reviewed six static mockups in light and dark modes and opened `build/design/preview.html` in Zen.
+
+The owner requested smaller text and less space. I opened `build/design/compact/index.html` in Zen.
+The compact version shows eight session rows instead of six.
+
+Chat uses 14 px text and 14 px side margins. I reviewed both themes at 360 × 760.
+Chromium loaded all 24 images across both versions and themes.
+
+The owner requested less space again. I opened `build/design/tight/index.html` with 11 px chat margins and ten session rows.
+Both themes passed the image load check and visual review at 360 × 760.
+
+The owner approved The Control Line and the tighter mockup. These are HTML renders, not Compose screenshots.
+
+An independent review compared OpenCode `7a5ed55` and OpenCode Mobile `7d4f7da` with Remote Pi and the original boards.
+Keep the authenticated WebSocket and exclusive device control. Do not retry a message if delivery is uncertain.
+
+The owner approved busy status, model access and a warning for uncertain delivery. A second independent review covered all 12 tight mockups.
+The reviewer found that Stop reply replaced Release during a reply.
+
+I kept Release in the ownership row and separated Stop reply from message actions. Chromium loaded 18 images in `build/design/review/index.html`.
+I corrected an overlap near the draft warning and checked both themes at 360 × 760.
+
+The owner approved the revised controls, Android changes, tests and GitHub test release.
+Use [Dracula and Alucard](https://github.com/dracula/dracula-theme#color-palette) instead of the original teal palette.
+Keep the QR RC 2 signer for an upgrade without a new pairing.
+
+The first emulator run passed 25 of 27 tests. I added the missing search label and corrected tool clipping.
+The second run passed 26 tests. Search now stays above the list, so its test checks visibility instead of scrolling.
+
+At 200% text, the project name touched the transcript. I changed the header height to follow the font scale.
+
+Working Edition favored reading. Control Rail and Reference Monitor gave more space to status.
+Control Clasp emphasized motion. Thumbline put search and creation together near the keyboard.
+
+Use purple for phone control and orange for PC control. Keep text labels and 48 dp targets.
+Use flat session rows, a fixed control line, full-width replies and a model sheet.
+Check the actual Compose screens with synthetic data. Keep the backend and installed service unchanged.
+
 The authenticated [QR upgrade](https://github.com/akshat2602/phone-pi/releases/tag/qr-rc.2) download matched the local APK byte for byte at `da5aedf`.
 SHA-256: `167f8369589e3d2a93174652de3d82916e26d97142a8d0f68ed9039d86ee4d59`.
 The user service remained active and answered `remote-pi list`. The service cannot attach to this standalone chat.

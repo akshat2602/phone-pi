@@ -29,6 +29,40 @@ class ScreensTest {
     @get:Rule val compose = createComposeRule()
     private val session = Session("a", name = "Demo", cwd = "/work", live = true, busy = false, owner = "pc")
 
+    @Test fun interruptedSendKeepsTheDraftWithItsSession() {
+        val lost = UiState(paired = true, connected = true, current = session, control = true,
+            draft = session.id to "Check Firefox", pendingPrompt = 8).disconnected().disconnected()
+        val ui = mutableStateOf(lost.copy(connected = true))
+        compose.setContent { Screens(ui.value) { error("Unexpected action") } }
+        compose.onNodeWithText("Delivery unknown.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Check Firefox").assertIsDisplayed()
+        compose.onNodeWithText("Send").assertDoesNotExist()
+        compose.runOnIdle { ui.value = ui.value.copy(current = session.copy(id = "other")) }
+        compose.onNodeWithText("Delivery unknown.", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Check Firefox").assertDoesNotExist()
+    }
+
+    @Test fun offlineSessionCannotTakeControl() {
+        val actions = mutableListOf<Action>()
+        compose.setContent { Screens(UiState(paired = true, current = session, control = true)) { actions.add(it) } }
+        compose.onNodeWithText("Take control").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Message").assertDoesNotExist()
+        compose.onNodeWithText("Reconnect").performClick()
+        compose.runOnIdle { assertEquals(listOf(Action.Retry), actions) }
+    }
+
+    @Test fun inspectToolOutputAndKeepErrorsVisible() {
+        val long = "status\n".repeat(9)
+        compose.setContent {
+            Screens(UiState(paired = true, connected = true, current = session, ready = true,
+                messages = listOf(Message("toolResult", long), Message("toolError", "Check failed")))) {}
+        }
+        compose.onNodeWithText("Check failed").assertIsDisplayed()
+        compose.onNodeWithText("Show full output").performClick()
+        compose.onNodeWithText("Show less").performClick()
+        compose.onNodeWithText("Show full output").assertExists()
+    }
+
     @Test fun pairWithCamera() {
         compose.setContent { Screens(UiState()) {} }
         compose.onNodeWithText("Scan QR code").assertHasClickAction().assertIsDisplayed()
@@ -47,9 +81,9 @@ class ScreensTest {
             }
         }
         compose.onNodeWithText("Partial text").assertIsDisplayed()
-        compose.onNodeWithText("Release control").assertHasClickAction().assertIsDisplayed()
-        compose.onNodeWithText("Steer").assertHasClickAction().assertIsDisplayed()
-        compose.onNodeWithText("Queue").assertHasClickAction().assertIsDisplayed()
+        compose.onNodeWithText("Release").assertHasClickAction().assertIsDisplayed()
+        compose.onNodeWithText("Steer now").assertHasClickAction().assertIsDisplayed()
+        compose.onNodeWithText("Queue next").assertHasClickAction().assertIsDisplayed()
         compose.onNodeWithText("Stop reply").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(listOf(Action.Abort), actions) }
     }
@@ -81,14 +115,14 @@ class ScreensTest {
         compose.setContent {
             Screens(UiState(paired = true, connected = true, sessions = listOf(session, child))) { actions.add(it) }
         }
-        val search = compose.onNodeWithText("Search sessions or projects")
+        val search = compose.onNodeWithContentDescription("Search sessions or projects")
         search.performTextInput("other")
         compose.onNodeWithText("No matching sessions.").assertExists()
         search.performTextReplacement("NOTES")
         compose.onNodeWithText("Demo").assertDoesNotExist()
         compose.onNodeWithText("Parent: Demo").performScrollTo().performClick()
-        search.performScrollTo().performTextReplacement("/docs")
-        compose.onNodeWithText("New session here").performScrollTo().performClick()
+        search.assertIsDisplayed().performTextReplacement("/docs")
+        compose.onNodeWithContentDescription("New session here").performScrollTo().performClick()
         compose.onNodeWithText("Start").performClick()
         compose.runOnIdle { assertEquals(listOf(Action.Open(session), Action.Start(child.cwd)), actions) }
     }
@@ -98,9 +132,11 @@ class ScreensTest {
         compose.setContent {
             Screens(UiState(paired = true, connected = true, current = session, ready = true)) { actions.add(it) }
         }
-        compose.onNodeWithText("Send").assertIsNotEnabled()
+        compose.onNodeWithText("Send").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Message").assertDoesNotExist()
         compose.onNodeWithText("Take control").performClick()
-        compose.onNodeWithText("Send").assertIsNotEnabled()
+        compose.onNodeWithText("Send").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Message").assertDoesNotExist()
         compose.runOnIdle { assertEquals(listOf(Action.Take), actions) }
     }
 
@@ -139,6 +175,7 @@ class ScreensTest {
                 if (it == Action.ForkPoints) ui.value = ui.value.applyFrame(points)
             }
         }
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Tree").performClick()
         compose.onNodeWithText("Fork here").performClick()
         compose.onNodeWithText("Other branch").assertExists()
@@ -161,11 +198,12 @@ class ScreensTest {
                 ui.value = ui.value.applyFrame(Frame("snapshot", session = live, control = true, epoch = 1))
             }
         }
-        compose.onNodeWithText("Search sessions or projects").performTextReplacement("brancha")
+        compose.onNodeWithContentDescription("Search sessions or projects").performTextReplacement("brancha")
         compose.onNodeWithText("BranchA").performClick()
         compose.runOnIdle {
             ui.value = ui.value.applyFrame(Frame("snapshot", session = live, control = true, epoch = 1, ready = true))
         }
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Rename").performClick()
         compose.onNodeWithText("Session name").performTextReplacement("Renamed")
         compose.runOnIdle { ui.value = ui.value.copy(control = false, epoch = 2) }
@@ -178,6 +216,7 @@ class ScreensTest {
         compose.setContent { Screens(ui.value) { actions.add(it) } }
         compose.onNodeWithText("Rename").assertDoesNotExist()
         compose.runOnIdle { ui.value = ui.value.copy(control = true, epoch = 2) }
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Rename").performClick()
         compose.onNodeWithText("Session name").performTextReplacement(" ")
         compose.onNodeWithText("Save").assertIsNotEnabled()
@@ -199,11 +238,11 @@ class ScreensTest {
             }
         }
         compose.onNodeWithText("Send").assertDoesNotExist()
-        compose.onNodeWithText("Steer").performClick()
-        compose.onNodeWithText("Queue").assertIsNotEnabled()
-        compose.onNodeWithText("Steer").assertIsNotEnabled()
+        compose.onNodeWithText("Steer now").performClick()
+        compose.onNodeWithText("Queue next").assertIsNotEnabled()
+        compose.onNodeWithText("Steer now").assertIsNotEnabled()
         compose.runOnIdle { ui.value = ui.value.applyFrame(Frame("error", id = 5, error = "Try again")) }
-        compose.onNodeWithText("Queue").performClick()
+        compose.onNodeWithText("Queue next").performClick()
         compose.runOnIdle { assertEquals(listOf(Action.Steer("Next"), Action.Queue("Next")), actions) }
     }
 
@@ -215,7 +254,7 @@ class ScreensTest {
             control = true, ready = true, options = options,
         ))
         compose.setContent { Screens(ui.value) { actions.add(it) } }
-        compose.onNodeWithText("Model").performClick()
+        compose.onNodeWithContentDescription("Model: pc/a. Thinking: low").performClick()
         compose.onNodeWithText("pc/a").assertIsNotEnabled()
         compose.onNodeWithText("pc/b").performClick()
         compose.runOnIdle { ui.value = ui.value.copy(options = options.copy(model = "pc/b")) }
@@ -240,7 +279,7 @@ class ScreensTest {
                 else actions.add(it)
             }
         }
-        compose.onNodeWithText("Message").performTextInput("/ch")
+        compose.onNodeWithContentDescription("Message").performTextInput("/ch")
         compose.onNodeWithText("/check · prompt").performClick()
         compose.runOnIdle { assertEquals(session.id to "/check ", ui.value.draft) }
         compose.onNodeWithText("Send").performClick()
@@ -291,7 +330,7 @@ class ScreensTest {
         compose.runOnIdle {
             ui.value = ui.value.applyFrame(Frame("compacting", session = session.copy(busy = true, compacting = true), control = true))
         }
-        compose.onNodeWithText("Steer").assertDoesNotExist()
+        compose.onNodeWithText("Steer now").assertDoesNotExist()
         compose.onNodeWithText("Stop compaction").performClick()
         compose.runOnIdle { assertEquals(listOf(Action.Details, Action.Compact, Action.Abort), actions) }
     }
@@ -380,7 +419,7 @@ class ScreensTest {
                 else actions.add(it)
             }
         }
-        compose.onNodeWithText("Message").performTextInput("Hello")
+        compose.onNodeWithContentDescription("Message").performTextInput("Hello")
         compose.onNodeWithText("Send").assertIsNotEnabled()
         compose.runOnIdle { ui.value = ui.value.copy(dialog = null) }
         compose.onNodeWithText("Send").performClick()

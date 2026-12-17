@@ -51,7 +51,7 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
         socket?.cancel()
         socket = null
         opening = 0
-        updates.value = state.value.copy(connected = false, control = false, ready = false, pendingPrompt = null, forkPoints = null)
+        updates.value = state.value.disconnected()
     }
 
     private fun lost(revoked: Boolean = false) {
@@ -144,7 +144,7 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
             if (text.isBlank() || ui.readingImage) return
             if (op != Op.child && ui.current?.busy != (op != Op.prompt)) return
             if (ui.image != null && op != Op.prompt) return
-            updates.value = ui.copy(pendingPrompt = request.id)
+            updates.value = ui.copy(pendingPrompt = request.id, uncertainSession = null)
         }
         // Never retry a command after a disconnect. Its effect on Pi is unknown.
         if (socket?.send(protocol.encodeToString(request) + "\n") != true) lost()
@@ -209,7 +209,8 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
             Action.Back -> {
                 disconnect()
                 saved.remove<String>("session")
-                updates.value = UiState(paired = true, sessions = state.value.sessions, draft = state.value.draft)
+                updates.value = UiState(paired = true, sessions = state.value.sessions, draft = state.value.draft,
+                    uncertainSession = state.value.uncertainSession)
                 connect()
             }
             is Action.Open -> send(if (action.session.live) Op.watch else Op.resume, action.session.id)
@@ -219,7 +220,8 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
             is Action.Edit -> {
                 val ui = state.value
                 if (ui.pendingPrompt == null && ui.current != null) {
-                    updates.value = ui.copy(draft = ui.current.id to action.text)
+                    updates.value = ui.copy(draft = ui.current.id to action.text,
+                        uncertainSession = ui.uncertainSession.takeIf { action.text.isNotEmpty() && ui.draft?.first == ui.current.id })
                 }
             }
             is Action.Answer -> {

@@ -54,12 +54,18 @@ data class UiState(
     val dialog: Dialog? = null,
     val forkPoints: List<Message>? = null,
     val pendingPrompt: Long? = null,
+    val uncertainSession: Pair<String, String>? = null,
     val image: Attachment? = null,
     val readingImage: Boolean = false,
     val draft: Pair<String, String>? = null,
 ) {
     val dialogOpen get() = dialog != null
 }
+
+internal fun UiState.disconnected() = copy(
+    connected = false, control = false, ready = false, pendingPrompt = null, forkPoints = null,
+    uncertainSession = if (pendingPrompt != null && current != null) current.id to current.piId else uncertainSession,
+)
 
 sealed interface Action {
     data class Answer(val id: String, val epoch: Long, val text: String?) : Action

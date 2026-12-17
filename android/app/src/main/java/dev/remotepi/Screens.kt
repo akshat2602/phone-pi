@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.os.PersistableBundle
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,7 +33,33 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,8 +70,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -69,8 +94,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun Screens(state: UiState, dispatch: (Action) -> Unit) {
     val session = state.current.takeIf { state.paired }
-    val dark = isSystemInDarkTheme()
-    val colors = remember(dark) { if (dark) darkColorScheme() else lightColorScheme() }
+    val colors = if (isSystemInDarkTheme()) Night else Day
+    var menu by remember(session?.id, session?.piId, state.epoch, state.control, state.dialogOpen) { mutableStateOf(false) }
     var rename by remember(session?.id, session?.piId, state.epoch) { mutableStateOf(false) }
     var confirmQuit by remember(session?.id, session?.piId, state.epoch, session?.busy) { mutableStateOf(false) }
     var showDetails by remember(session?.id, session?.piId, state.epoch) { mutableStateOf(false) }
@@ -81,42 +106,64 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
 
     MaterialTheme(colorScheme = colors) {
         Scaffold(topBar = {
-            TopAppBar(
+            if (state.paired) TopAppBar(
+                expandedHeight = maxOf(56.dp, 48.dp * LocalDensity.current.fontScale),
                 title = {
-                    val title = session?.displayName() ?: "Remote Pi"
                     val project = session?.projectName().orEmpty()
+                    val title = session?.displayName() ?: "Sessions"
                     val details = if (session?.live == true && state.ready && state.connected) {
                         Modifier.clickable(onClickLabel = "Session details") {
                             showDetails = true
                             dispatch(Action.Details)
                         }
                     } else Modifier
-                    Column(details) {
-                        Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (project.isNotEmpty() && project != title) {
-                            Text(project, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(details.heightIn(min = 48.dp), verticalArrangement = Arrangement.Center) {
+                        Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            fontWeight = FontWeight.SemiBold, style = if (session == null) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium)
+                        if (state.connected) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(7.dp).background(colors.primary, CircleShape))
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (project.isNotEmpty() && project != title) project else "Connected to PC",
+                                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                    color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 },
                 navigationIcon = {
-                    if (session != null) {
-                        IconButton(onClick = { dispatch(Action.Back) }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to sessions")
-                        }
+                    if (session == null) Box(Modifier.padding(start = 14.dp)) { PiMark(36.dp) }
+                    else IconButton(onClick = { dispatch(Action.Back) }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to sessions")
                     }
                 },
                 actions = {
-                    if (canManage) {
-                        if (session?.busy == false) {
-                            if (state.options != null) {
-                                TextButton(onClick = { showModels = true }) { Text("Model") }
-                            }
-                            TextButton(onClick = { dispatch(Action.ForkPoints) }) { Text("Tree") }
-                        }
-                        TextButton(onClick = { rename = true }) { Text("Rename") }
+                    if (session == null) IconButton(enabled = state.connected, onClick = { dispatch(Action.Refresh) }) {
+                        Icon(Icons.Default.Refresh, "Refresh")
                     }
-                    if (state.paired && session == null) {
-                        TextButton(onClick = { showForget = true }) { Text("Forget PC") }
+                    if (session == null || session.live && state.connected && state.ready && !state.dialogOpen) {
+                        Box {
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "More options") }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                if (session == null) {
+                                    DropdownMenuItem(text = { Text("Forget PC", color = colors.error) },
+                                        onClick = { menu = false; showForget = true })
+                                } else {
+                                    DropdownMenuItem(text = { Text("Session details") },
+                                        onClick = { menu = false; showDetails = true; dispatch(Action.Details) })
+                                    if (canManage) {
+                                        if (!session.busy) {
+                                            if (state.options != null) DropdownMenuItem(text = { Text("Model") },
+                                                onClick = { menu = false; showModels = true })
+                                            DropdownMenuItem(text = { Text("Tree") },
+                                                onClick = { menu = false; dispatch(Action.ForkPoints) })
+                                        }
+                                        DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; rename = true })
+                                    }
+                                }
+                            }
+                        }
                     }
                 },
             )
@@ -129,7 +176,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                     if (!state.paired) {
                         PairingScreen(state.pendingFingerprint, state.error) { dispatch(Action.Pair(it)) }
                     } else {
-                        ConnectionStatus(state.connected) { dispatch(Action.Retry) }
+                        if (!state.connected) OfflineBanner { dispatch(Action.Retry) }
                         state.error?.takeIf { it.isNotBlank() }?.let { ErrorText(it) }
                         state.dialog?.let { question ->
                             if (!question.remote) ErrorText("Use the PC for this ${question.kind} dialog.")
@@ -144,6 +191,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                                     session = session,
                                     draft = state.draft?.takeIf { it.first == session.id }?.second.orEmpty(),
                                     onDraftChange = { dispatch(Action.Edit(it)) },
+                                    onModels = { showModels = true },
                                     dispatch = dispatch,
                                 )
                             }
@@ -244,27 +292,27 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
         val options = state.options
         if (showModels && canManage && session?.busy == false && options != null) {
             val dismiss = { showModels = false }
-            AlertDialog(
+            ModalBottomSheet(
                 onDismissRequest = dismiss,
-                title = { Text("Model and thinking") },
-                text = {
-                    LazyColumn(Modifier.fillMaxWidth()) {
-                        item { Text("Thinking: ${options.thinking}") }
-                        items(options.levels) { level ->
-                            TextButton(enabled = level != options.thinking, onClick = { dispatch(Action.Thinking(level)) }) {
-                                Text(level)
-                            }
-                        }
-                        item { Text("Model: ${options.model}") }
-                        items(options.models) { model ->
-                            TextButton(enabled = model != options.model, onClick = { dispatch(Action.Model(model)) }) {
-                                Text(model)
-                            }
-                        }
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = colors.surface,
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Model and thinking", Modifier.weight(1f).semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge)
+                    IconButton(onClick = dismiss) { Icon(Icons.Default.Close, "Close") }
+                }
+                LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = PaddingValues(16.dp)) {
+                    item { SectionLabel("Model") }
+                    items(options.models) { model ->
+                        OptionRow(model, model == options.model) { dispatch(Action.Model(model)) }
                     }
-                },
-                confirmButton = { TextButton(onClick = dismiss) { Text("Close") } },
-            )
+                    item { SectionLabel("Thinking") }
+                    items(options.levels) { level ->
+                        OptionRow(level, level == options.thinking) { dispatch(Action.Thinking(level)) }
+                    }
+                }
+            }
         }
         if (canManage && state.forkPoints != null) {
             val dismiss = { dispatch(Action.DismissFork) }
@@ -295,7 +343,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                 confirmButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
             )
         }
-        if (rename && canManage && session != null) {
+        if (rename && canManage) {
             var name by remember { mutableStateOf(session.name) }
             val invalid = name.codePointCount(0, name.length) > 120 || name.any { it.isISOControl() }
             AlertDialog(
@@ -340,16 +388,44 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
 }
 
 @Composable
+private fun SectionLabel(label: String) {
+    Text(label, Modifier.padding(horizontal = 12.dp, vertical = 10.dp).semantics { heading() },
+        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+}
+
+@Composable
+private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        .background(if (selected) colors.primaryContainer else Color.Transparent, MaterialTheme.shapes.medium)
+        .clickable(enabled = !selected, onClick = onClick)
+        .semantics { if (selected) stateDescription = "Selected" }
+        .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), color = if (selected) colors.onPrimaryContainer else colors.onSurface)
+        if (selected) Icon(Icons.Default.Check, null, tint = colors.primary)
+    }
+}
+
+@Composable
 private fun PairingScreen(fingerprint: String?, error: String?, onPair: (String) -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val height = maxHeight
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = height).padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PiMark(36.dp)
+            Text("Remote Pi", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.weight(1f))
+        PairIllustration()
+        Spacer(Modifier.height(10.dp))
         Text(
             if (fingerprint == null) "Pair with your PC" else "Connect to PC",
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.semantics { heading() },
         )
+        Spacer(Modifier.height(12.dp))
         if (fingerprint != null) {
             Text("For a manual PC prompt, approve only if the fingerprints match.")
             Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
@@ -370,35 +446,51 @@ private fun PairingScreen(fingerprint: String?, error: String?, onPair: (String)
                     scanError = true
                 }
             }
-            Text("Run remote-pi pair on your PC. Scan the QR code within two minutes.")
+            Text("Connect both devices to Tailscale. Run this command in a private terminal on your PC.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(16.dp))
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
+                Row(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("$ ", color = MaterialTheme.colorScheme.primary, fontFamily = FontFamily.Monospace)
+                    Text("remote-pi pair", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("The first scan grants access. The code expires in two minutes.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(24.dp))
             Button(onClick = {
                 scanError = false
                 scanner.launch(ScanOptions().setCaptureActivity(PairScanner::class.java)
                     .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                     .setBeepEnabled(false).setBarcodeImageEnabled(false)
                     .setPrompt("Scan the code on your PC"))
-            }) { Text("Scan QR code") }
+            }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text("Scan QR code", style = MaterialTheme.typography.titleMedium)
+            }
             if (scanError) ErrorText("Check camera access and scan a Remote Pi code.")
         }
         error?.takeIf { it.isNotBlank() }?.let { ErrorText(it) }
+        }
     }
 }
 
 @Composable
-private fun ConnectionStatus(connected: Boolean, onRetry: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+private fun OfflineBanner(onRetry: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                if (connected) "Connected to PC" else "Disconnected from PC",
+                "Disconnected from PC",
                 modifier = Modifier.weight(1f).padding(vertical = 4.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.labelLarge,
             )
-            if (!connected) TextButton(onClick = onRetry) { Text("Reconnect") }
+            TextButton(onClick = onRetry) { Text("Reconnect") }
         }
     }
 }
@@ -426,79 +518,91 @@ private fun SessionList(sessions: List<Session>, connected: Boolean, dispatch: (
             it.displayName().contains(term, ignoreCase = true) || it.cwd.contains(term, ignoreCase = true)
         }
     }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
-                Text("Sessions", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(enabled = connected, onClick = { startPath = "" }) { Text("New session") }
-                    TextButton(enabled = connected, onClick = { dispatch(Action.Refresh) }) { Text("Refresh") }
-                }
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text("Search sessions or projects") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        if (matches.isEmpty()) {
-            item {
+    val groups = remember(matches) { matches.partition { it.live } }
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize()) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text("Search sessions or projects", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingIcon = { Icon(Icons.Default.Search, null) },
+            trailingIcon = if (query.isBlank()) null else ({
+                IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "Clear search") }
+            }),
+            singleLine = true, shape = RoundedCornerShape(18.dp),
+            colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color.Transparent,
+                unfocusedContainerColor = colors.surfaceContainer, focusedContainerColor = colors.surfaceContainerLowest),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp)
+                .semantics { contentDescription = "Search sessions or projects" },
+        )
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 12.dp)) {
+            if (matches.isEmpty()) item {
                 Text(
                     when {
                         sessions.isNotEmpty() -> "No matching sessions."
                         connected -> "No sessions to show."
                         else -> "Reconnect to see your sessions."
                     },
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(20.dp), color = colors.onSurfaceVariant,
                 )
             }
-        }
-        items(matches, key = { it.id }) { session ->
-            Card(
-                onClick = { dispatch(Action.Open(session)) },
-                enabled = connected,
-                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val title = session.displayName()
-                    val project = session.projectName()
-                    Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (session.cwd.isNotBlank() && session.cwd != title) {
-                        Text(session.cwd, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    val labels = buildList {
-                        if (project.isNotEmpty() && project != title) add(project)
-                        add(when {
-                            !session.live -> "Saved"
-                            connected && session.busy -> "Live · Pi is busy"
+            listOf(groups.first, groups.second).forEach { group ->
+                if (group.isNotEmpty()) {
+                    val live = group.first().live
+                    item(key = if (live) "heading-live" else "heading-saved") {
+                        Text(when {
+                            !live -> "Saved"
                             connected -> "Live"
                             else -> "Last seen live"
-                        })
-                        if (session.parent.isNotBlank()) add("Child session")
-                        if (session.live && connected) {
-                            when (session.owner) {
-                                "pc" -> add("PC control")
-                                "phone" -> add("Phone control")
+                        } + "  ·  " + group.size, Modifier.padding(start = 11.dp, top = 4.dp, bottom = 2.dp)
+                            .semantics { heading() }, color = if (live && connected) colors.primary else colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelLarge)
+                    }
+                    items(group, key = { "session:${it.id}" }) { session ->
+                        val title = session.displayName()
+                        val parent = byId[session.parent]
+                        Column(Modifier.fillMaxWidth().clickable(enabled = connected) { dispatch(Action.Open(session)) }
+                            .padding(start = if (parent == null) 11.dp else 24.dp, end = 2.dp)) {
+                            Row(Modifier.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    if (session.cwd.isNotBlank() && session.cwd != title) {
+                                        Text(session.cwd, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                                val status = buildList {
+                                    if (live && connected) {
+                                        if (session.busy) add(if (session.compacting) "Compaction" else "Busy")
+                                        when (session.owner) {
+                                            "pc" -> add("PC control")
+                                            "phone" -> add("Phone control")
+                                        }
+                                    }
+                                    if (session.parent.isNotBlank() && parent == null) add("Child session")
+                                }
+                                if (status.isNotEmpty()) Text(status.joinToString("\n"), Modifier.widthIn(max = 110.dp),
+                                    color = if (session.owner == "pc") colors.tertiary else colors.primary,
+                                    style = MaterialTheme.typography.labelMedium)
+                                if (session.cwd.startsWith('/')) IconButton(
+                                    enabled = connected, onClick = { startPath = session.cwd },
+                                ) { Icon(Icons.Default.Add, "New session here", tint = colors.onSurfaceVariant) }
                             }
-                        }
-                    }
-                    Text(labels.joinToString(" · "), style = MaterialTheme.typography.labelMedium)
-                    byId[session.parent]?.let { parent ->
-                        TextButton(enabled = connected, onClick = { dispatch(Action.Open(parent)) }) {
-                            Text("Parent: ${parent.displayName()}")
-                        }
-                    }
-                    if (session.cwd.startsWith('/')) {
-                        TextButton(enabled = connected, onClick = { startPath = session.cwd }) {
-                            Text("New session here")
+                            if (parent != null) TextButton(enabled = connected, onClick = { dispatch(Action.Open(parent)) }) {
+                                Text("Parent: ${parent.displayName()}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }
             }
         }
-        item { Spacer(Modifier.height(4.dp)) }
+        Button(enabled = connected, onClick = { startPath = "" },
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp).fillMaxWidth().heightIn(min = 48.dp)) {
+            Icon(Icons.Default.Add, null)
+            Spacer(Modifier.width(8.dp))
+            Text("New session", style = MaterialTheme.typography.titleMedium)
+        }
     }
     startPath?.let { initial ->
         StartSessionDialog(connected, initial, onDismiss = { startPath = null }) { path ->
@@ -547,10 +651,10 @@ private fun Transcript(
     session: Session,
     draft: String,
     onDraftChange: (String) -> Unit,
+    onModels: () -> Unit,
     dispatch: (Action) -> Unit,
 ) {
-    val canChangeControl = state.connected && session.live
-    val hasControl = canChangeControl && state.control
+    val hasControl = state.connected && session.live && state.control
     val canWrite = hasControl && state.ready
     val canEdit = canWrite && !session.compacting && !state.dialogOpen && state.pendingPrompt == null && !state.readingImage
     val canSubmit = canEdit && draft.isNotBlank() && (!session.busy || state.image == null)
@@ -599,21 +703,18 @@ private fun Transcript(
             }
         }
         LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 11.dp),
             reverseLayout = true,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
+            // Anchor the bottom even when a tool starts before the first reply token.
+            item(key = "bottom") { Spacer(Modifier.height(1.dp)) }
             items(state.tools) { tool ->
                 TranscriptMessage(tool.role, tool.text, if (state.connected) "In progress" else "Last update")
             }
-            // Keep the latest position stable when a live reply becomes a complete message.
-            item(key = "latest") {
-                if (state.delta.isNotEmpty()) {
-                    val replyStatus = if (state.connected) "Live reply" else "Partial reply"
-                    TranscriptMessage("assistant", state.delta, replyStatus)
-                } else {
-                    Spacer(Modifier.height(1.dp))
-                }
+            if (state.delta.isNotEmpty()) item(key = "latest") {
+                val replyStatus = if (state.connected) "Live reply" else "Partial reply"
+                TranscriptMessage("assistant", state.delta, replyStatus)
             }
             items(count = state.messages.size, key = { state.messages.lastIndex - it }) { index ->
                 val message = state.messages[state.messages.lastIndex - index]
@@ -624,32 +725,14 @@ private fun Transcript(
             }
             item { Spacer(Modifier.height(4.dp)) }
         }
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = when {
-                            !state.connected -> "Read only · Offline"
-                            !session.live -> "Read only · Session ended"
-                            !hasControl && session.owner == "pc" -> "Read only · PC has control"
-                            !hasControl -> "Read only"
-                            !state.ready -> "Pi is not ready. Check the PC."
-                            session.compacting -> "Session compaction"
-                            session.busy -> "Pi is busy"
-                            else -> "You have control"
-                        },
-                        modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    if (canChangeControl) {
-                        TextButton(onClick = { dispatch(if (hasControl) Action.Release else Action.Take) }) {
-                            Text(if (hasControl) "Release control" else "Take control")
-                        }
-                    }
-                }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)) {
+            ControlLine(state, session, hasControl, onModels, dispatch)
+            if (state.uncertainSession == (session.id to session.piId) && draft.isNotEmpty()) {
+                Text("Delivery unknown. Check the conversation before you send this message again.",
+                    Modifier.padding(vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (canWrite || draft.isNotEmpty() || state.image != null) {
                 if (canEdit && !session.busy && state.image == null && draft.startsWith("/") && ' ' !in draft) {
                     val matches = state.commands.filter { it.name.startsWith(draft.drop(1), ignoreCase = true) }
                     if (matches.isEmpty()) Text("No matching commands.")
@@ -661,45 +744,51 @@ private fun Transcript(
                         }
                     }
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    OutlinedTextField(
-                        value = draft,
-                        onValueChange = onDraftChange,
-                        readOnly = !canWrite || state.pendingPrompt != null,
-                        label = { Text("Message") },
-                        maxLines = 4,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (!session.busy) {
-                        Button(enabled = canSubmit, onClick = { dispatch(Action.Send(draft)) }) { Text("Send") }
-                    }
-                }
-                when {
-                    state.readingImage -> Text("Read image…")
-                    state.image != null -> TextButton(
-                        enabled = state.pendingPrompt == null,
-                        onClick = { dispatch(Action.RemoveImage) },
-                    ) { Text("Remove image · ${state.image.mimeType}") }
-                    canEdit -> Row {
-                        if (!session.busy) {
-                            TextButton(onClick = { picker.launch("image/*") }) { Text("Attach image") }
-                        }
-                        TextButton(enabled = canSubmit, onClick = { dispatch(Action.Child(draft)) }) {
-                            Text("Start subtask")
+                Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
+                        val clear = Color.Transparent
+                        TextField(
+                            value = draft,
+                            onValueChange = onDraftChange,
+                            readOnly = !canWrite || state.pendingPrompt != null,
+                            textStyle = MaterialTheme.typography.bodyMedium,
+                            placeholder = { Text("Message Pi", style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            leadingIcon = if (canEdit && !session.busy && state.image == null) {
+                                { IconButton(onClick = { picker.launch("image/*") }) { Icon(Icons.Default.Add, "Attach image") } }
+                            } else null,
+                            trailingIcon = if (canWrite && !session.busy) {
+                                { Button(enabled = canSubmit, onClick = { dispatch(Action.Send(draft)) },
+                                    contentPadding = PaddingValues(horizontal = 10.dp)) { Text("Send") } }
+                            } else null,
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = clear, unfocusedContainerColor = clear,
+                                focusedIndicatorColor = clear, unfocusedIndicatorColor = clear,
+                            ),
+                            maxLines = if (session.busy) 2 else 4,
+                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Message" },
+                        )
+                        if (state.readingImage) Text("Read image…", Modifier.padding(horizontal = 12.dp))
+                        if (state.image != null) TextButton(
+                            enabled = state.pendingPrompt == null,
+                            onClick = { dispatch(Action.RemoveImage) },
+                        ) { Text("Remove image · ${state.image.mimeType}") }
+                        if (canEdit && state.image == null && draft.isNotBlank()) {
+                            TextButton(onClick = { dispatch(Action.Child(draft)) }) { Text("Start subtask") }
                         }
                     }
                 }
                 if (canWrite && session.busy) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        if (!session.compacting) {
-                            Button(enabled = canSubmit, onClick = { dispatch(Action.Steer(draft)) }) { Text("Steer") }
-                            TextButton(enabled = canSubmit, onClick = { dispatch(Action.Queue(draft)) }) { Text("Queue") }
-                        }
-                        TextButton(onClick = { dispatch(Action.Abort) }) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { dispatch(Action.Abort) }, modifier = Modifier.weight(1f)) {
                             Text(if (session.compacting) "Stop compaction" else "Stop reply", color = MaterialTheme.colorScheme.error)
+                        }
+                        if (!session.compacting) {
+                            Button(enabled = canSubmit, onClick = { dispatch(Action.Steer(draft)) },
+                                modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("Steer now") }
+                            TextButton(enabled = canSubmit, onClick = { dispatch(Action.Queue(draft)) },
+                                modifier = Modifier.weight(1f)) { Text("Queue next") }
                         }
                     }
                 }
@@ -714,33 +803,52 @@ internal fun replyClip(text: String): ClipData = ClipData.newPlainText("Pi reply
 
 @Composable
 private fun TranscriptMessage(role: String, text: String, replyStatus: String? = null) {
-    val user = role == "user"
     val colors = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxWidth(), contentAlignment = if (user) Alignment.CenterEnd else Alignment.CenterStart) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(if (user) 0.88f else 1f),
-            color = if (user) colors.primaryContainer else colors.surfaceContainer,
-            shape = MaterialTheme.shapes.large,
-        ) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = when (role) {
-                        "user" -> "You"
-                        "assistant" -> if (replyStatus == null) "Pi" else "Pi · $replyStatus"
-                        "tool" -> "Tool · $replyStatus"
-                        "toolError" -> "Tool failed"
-                        "toolResult" -> "Tool result"
-                        "warning" -> "Warning"
-                        "error" -> "Error"
-                        "info" -> "Notice"
-                        "status" -> "Status"
-                        "widget" -> "Widget"
-                        else -> "Session update"
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Text(text, style = MaterialTheme.typography.bodyMedium)
+    if (role == "user") {
+        Box(Modifier.fillMaxWidth().padding(start = 32.dp), contentAlignment = Alignment.CenterEnd) {
+            Surface(shape = RoundedCornerShape(20.dp, 20.dp, 5.dp, 20.dp), color = colors.primaryContainer) {
+                Text(text, Modifier.padding(horizontal = 10.dp, vertical = 6.dp).semantics { stateDescription = "You" },
+                    style = MaterialTheme.typography.bodyMedium)
             }
+        }
+        return
+    }
+    val assistant = role == "assistant"
+    val tool = role in listOf("tool", "toolError", "toolResult")
+    val failed = role == "toolError" || role == "error"
+    val title = when (role) {
+        "assistant" -> if (replyStatus == null) "Pi" else "Pi · $replyStatus"
+        "tool" -> if (replyStatus == null) "Tool" else "Tool · $replyStatus"
+        "toolError" -> "Tool failed"
+        "toolResult" -> "Tool result"
+        "warning" -> "Warning"
+        "error" -> "Error"
+        "info" -> "Notice"
+        "status" -> "Status"
+        "widget" -> "Widget"
+        else -> "Session update"
+    }
+    Column(if (assistant) Modifier.fillMaxWidth().padding(vertical = 4.dp)
+        else Modifier.fillMaxWidth().background(if (failed) colors.errorContainer else colors.surfaceContainer,
+            MaterialTheme.shapes.medium).padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (assistant) PiMark(24.dp)
+            Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                color = when {
+                    failed -> colors.onErrorContainer
+                    role == "warning" || role == "tool" -> colors.tertiary
+                    else -> colors.primary
+                })
+        }
+        var expanded by remember(role) { mutableStateOf(false) }
+        val collapse = tool && !failed && (text.length > 240 || text.count { it == '\n' } >= 4)
+        Text(text, style = if (assistant) MaterialTheme.typography.bodyMedium.copy(lineHeight = 19.sp)
+            else MaterialTheme.typography.bodyMedium,
+            fontFamily = if (tool) FontFamily.Monospace else FontFamily.Default,
+            color = if (failed) colors.onErrorContainer else colors.onSurface,
+            maxLines = if (collapse && !expanded) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+        if (collapse) TextButton(onClick = { expanded = !expanded }) {
+            Text(if (expanded) "Show less" else "Show full output")
         }
     }
 }
