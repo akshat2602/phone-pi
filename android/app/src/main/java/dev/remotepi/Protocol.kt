@@ -48,6 +48,7 @@ internal data class RequestFrame(
     val cwd: String = "",
     val image: Attachment? = null,
     val dialog: String = "",
+    val piId: String = "",
 )
 
 @Serializable

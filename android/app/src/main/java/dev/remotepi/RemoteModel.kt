@@ -136,10 +136,10 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
         }
     }
 
-    private fun send(op: Op, session: String = state.value.current?.id.orEmpty(), text: String = "", cwd: String = "", dialog: String = "") {
+    private fun send(op: Op, session: String = state.value.current?.id.orEmpty(), text: String = "", cwd: String = "", dialog: String = "", piId: String = "") {
         if (!state.value.connected) return
         val request = RequestFrame(1, ++requestId, op, session, state.value.epoch, text, cwd,
-            image = state.value.image.takeIf { op == Op.prompt }, dialog = dialog)
+            image = state.value.image.takeIf { op == Op.prompt }, dialog = dialog, piId = piId)
         if (op == Op.watch || op == Op.start || op == Op.resume) {
             if (opening != 0L) return
             opening = request.id
@@ -213,7 +213,9 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
                     uncertainSession = state.value.uncertainSession, draftKey = state.value.draftKey)
                 connect()
             }
-            is Action.Open -> send(if (action.session.live) Op.watch else Op.resume, action.session.id)
+            is Action.Open -> if (action.session.live) {
+                send(Op.watch, action.session.id, piId = action.session.piId)
+            } else if (!action.session.resumeBlocked) send(Op.resume, action.session.id)
             is Action.Start -> send(Op.start, cwd = action.cwd)
             is Action.Attach -> attach(action.uri)
             Action.RemoveImage -> if (state.value.pendingPrompt == null) updates.value = state.value.copy(image = null)

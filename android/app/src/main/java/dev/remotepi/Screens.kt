@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -100,7 +101,12 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
     var showModels by remember(session?.id, session?.piId, state.epoch) { mutableStateOf(false) }
     val canManage = session?.live == true && state.connected && state.control && state.ready && !state.dialogOpen
     var showForget by remember { mutableStateOf(false) }
-    BackHandler(enabled = session != null) { dispatch(Action.Back) }
+    val positions = remember(session != null) { mutableMapOf<Triple<String, String, String>, LazyListState>() }
+    val parent = session?.let { child ->
+        state.related.firstOrNull { child.isChildOf(it) && state.connected && state.pendingPrompt == null && !state.readingImage }
+    }
+    fun back() = dispatch(if (parent == null) Action.Back else Action.Open(parent))
+    BackHandler(enabled = session != null) { back() }
 
     MaterialTheme(colorScheme = colors, typography = AppTypography) {
         Scaffold(topBar = {
@@ -132,8 +138,8 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                 },
                 navigationIcon = {
                     if (session == null) Box(Modifier.padding(start = 14.dp)) { PiMark(36.dp) }
-                    else IconButton(onClick = { dispatch(Action.Back) }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to sessions")
+                    else IconButton(onClick = { back() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = if (parent == null) "Back to sessions" else "Back to ${parent.displayName()}")
                     }
                 },
                 actions = {
@@ -189,6 +195,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                         } else {
                             key(session.id) {
                                 Transcript(
+                                    scroll = positions.getOrPut(Triple(session.id, session.piId, session.viewId)) { LazyListState() },
                                     state = state,
                                     session = session,
                                     draft = state.draft?.takeIf { it.first == session.id }?.second.orEmpty(),
@@ -520,7 +527,11 @@ private fun SessionList(sessions: List<Session>, connected: Boolean, dispatch: (
             it.displayName().contains(term, ignoreCase = true) || it.cwd.contains(term, ignoreCase = true)
         }
     }
-    val groups = remember(matches) { matches.partition { it.live } }
+    var expanded by remember { mutableStateOf(emptySet<String>()) }
+    val groups = remember(matches, expanded, query) {
+        val rows = if (query.isBlank()) sessionTree(matches, expanded) else matches.map { SessionRow(it, 0, 0) }
+        rows.partition { it.session.live }
+    }
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(
@@ -550,7 +561,7 @@ private fun SessionList(sessions: List<Session>, connected: Boolean, dispatch: (
             }
             listOf(groups.first, groups.second).forEach { group ->
                 if (group.isNotEmpty()) {
-                    val live = group.first().live
+                    val live = group.first().session.live
                     item(key = if (live) "heading-live" else "heading-saved") {
                         Text(when {
                             !live -> "Saved"
@@ -560,12 +571,27 @@ private fun SessionList(sessions: List<Session>, connected: Boolean, dispatch: (
                             .semantics { heading() }, color = if (live && connected) colors.primary else colors.onSurfaceVariant,
                             style = MaterialTheme.typography.labelLarge)
                     }
-                    items(group, key = { "session:${it.id}" }) { session ->
+                    items(group, key = { "session:${it.session.id}" }) { row ->
+                        val session = row.session
                         val title = session.displayName()
-                        val parent = byId[session.parent]
-                        Column(Modifier.fillMaxWidth().clickable(enabled = connected) { dispatch(Action.Open(session)) }
-                            .padding(start = if (parent == null) 11.dp else 24.dp, end = 2.dp)) {
+                        val parent = byId[session.parent]?.takeIf { session.isChildOf(it) }
+                        val open = session.id in expanded
+                        Column(Modifier.fillMaxWidth().clickable(enabled = connected && !session.resumeBlocked) { dispatch(Action.Open(session)) }
+                            .padding(start = (8 + row.depth.coerceAtMost(4) * 12).dp, end = 2.dp)) {
                             Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                                if (query.isNotBlank() && parent != null) {
+                                    IconButton(enabled = connected, onClick = { dispatch(Action.Open(parent)) }) {
+                                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Parent: ${parent.displayName()}")
+                                    }
+                                } else if (row.depth > 0) Text("└ ", style = CodeStyle, color = colors.onSurfaceVariant)
+                                if (row.children > 0) {
+                                    val label = if (open) "Collapse" else "Expand"
+                                    IconButton(onClick = {
+                                        expanded = if (open) expanded - session.id else expanded + session.id
+                                    }, modifier = Modifier.semantics { contentDescription = "$label subtasks for $title" }) {
+                                        Text(if (open) "▾" else "▸ ${row.children}", style = MaterialTheme.typography.labelMedium)
+                                    }
+                                }
                                 Column(Modifier.weight(1f)) {
                                     Text(title, style = MaterialTheme.typography.titleMedium,
                                         maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -583,6 +609,7 @@ private fun SessionList(sessions: List<Session>, connected: Boolean, dispatch: (
                                         }
                                     }
                                     if (session.parent.isNotBlank() && parent == null) add("Child session")
+                                    if (session.resumeBlocked) add("PC only")
                                 }
                                 if (status.isNotEmpty()) Text(status.joinToString("\n"), Modifier.widthIn(max = 110.dp),
                                     color = if (session.owner == "pc") colors.tertiary else colors.primary,
@@ -590,9 +617,6 @@ private fun SessionList(sessions: List<Session>, connected: Boolean, dispatch: (
                                 if (session.cwd.startsWith('/')) IconButton(
                                     enabled = connected, onClick = { startPath = session.cwd },
                                 ) { Icon(Icons.Default.Add, "New session here", tint = colors.onSurfaceVariant) }
-                            }
-                            if (parent != null) TextButton(enabled = connected, onClick = { dispatch(Action.Open(parent)) }) {
-                                Text("Parent: ${parent.displayName()}", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -607,7 +631,7 @@ private fun SessionList(sessions: List<Session>, connected: Boolean, dispatch: (
         }
     }
     startPath?.let { initial ->
-        StartSessionDialog(connected, initial, onDismiss = { startPath = null }) { path ->
+        StartSessionDialog(connected, initial, sessions, onDismiss = { startPath = null }) { path ->
             startPath = null
             dispatch(Action.Start(path))
         }
@@ -621,14 +645,18 @@ private fun Session.projectName(): String = cwd.trimEnd('/').substringAfterLast(
 }
 
 @Composable
-private fun StartSessionDialog(connected: Boolean, initial: String, onDismiss: () -> Unit, onStart: (String) -> Unit) {
+private fun StartSessionDialog(connected: Boolean, initial: String, sessions: List<Session>, onDismiss: () -> Unit, onStart: (String) -> Unit) {
     var path by remember(initial) { mutableStateOf(initial) }
+    val projects = remember(sessions) { sessions.map { it.cwd }.filter { it.startsWith('/') }.distinct() }
+    val matches = remember(projects, path) {
+        projects.filter { it != path && it.contains(path, ignoreCase = true) }.take(6)
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("New session") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Enter the full Linux project path. Start the path with /.")
+                Text("Choose a recent project or enter a full PC path.")
                 OutlinedTextField(
                     value = path,
                     textStyle = CodeStyle,
@@ -639,6 +667,14 @@ private fun StartSessionDialog(connected: Boolean, initial: String, onDismiss: (
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 )
                 if (!connected) Text("Reconnect to start this session.")
+                else if (matches.isNotEmpty()) {
+                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 192.dp)) {
+                        items(matches) { project ->
+                            Text(project, Modifier.fillMaxWidth().clickable { path = project }
+                                .heightIn(min = 48.dp).padding(vertical = 10.dp), style = CodeStyle)
+                        }
+                    }
+                } else if (path.isNotBlank() && !path.startsWith('/')) Text("No recent match. Enter a path that starts with /.")
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
@@ -650,6 +686,7 @@ private fun StartSessionDialog(connected: Boolean, initial: String, onDismiss: (
 
 @Composable
 private fun Transcript(
+    scroll: LazyListState,
     state: UiState,
     session: Session,
     draft: String,
@@ -696,17 +733,20 @@ private fun Transcript(
                         onClick = { dispatch(Action.Press(command.name, state.epoch)) },
                     ) { Text("${command.button} · /${command.name}") }
                 }
-                items(state.related, key = { it.id }) { other ->
-                    val label = if (other.id == session.parent) "Parent" else "Child"
+                items(state.related.filter { it.isChildOf(session) }, key = { it.id }) { other ->
                     TextButton(
                         enabled = state.connected && state.pendingPrompt == null && !state.readingImage,
                         onClick = { dispatch(Action.Open(other)) },
-                    ) { Text("$label: ${other.name.ifBlank { other.id.take(8) }}") }
+                    ) {
+                        Text("↳ ${other.displayName()}", maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 200.dp).semantics { contentDescription = "Subtask: ${other.displayName()}" })
+                    }
                 }
             }
         }
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 11.dp),
+            state = scroll,
             reverseLayout = true,
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {

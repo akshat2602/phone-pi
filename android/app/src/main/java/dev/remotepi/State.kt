@@ -15,6 +15,8 @@ data class Session(
     val parent: String = "",
     val compacting: Boolean = false,
     val viewId: String = "",
+    val parentPiId: String = "",
+    val resumeBlocked: Boolean = false,
 ) {
     internal fun draftKey(epoch: Long) = DraftKey(id, piId, viewId, if (viewId.isEmpty()) epoch else 0)
 }

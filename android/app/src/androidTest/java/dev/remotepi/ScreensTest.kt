@@ -161,6 +161,24 @@ class ScreensTest {
         compose.onNodeWithText("Latest").assertIsDisplayed()
     }
 
+    @Test fun expandTreeAndCompleteProjectPath() {
+        val child = session.copy(id = "b", name = "Notes", cwd = "/work/Docs", parent = session.id)
+        val actions = mutableListOf<Action>()
+        compose.setContent {
+            Screens(UiState(paired = true, connected = true, sessions = listOf(child, session))) { actions.add(it) }
+        }
+        compose.onNodeWithText("Notes").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Expand subtasks for Demo").performClick()
+        compose.onNodeWithText("Notes").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Collapse subtasks for Demo").performClick()
+        compose.onNodeWithText("New session").performClick()
+        compose.onNodeWithText("Project path").performTextInput("docs")
+        compose.onNodeWithText("Start").assertIsNotEnabled()
+        compose.onNodeWithText("/work/Docs").performClick()
+        compose.onNodeWithText("Start").performClick()
+        compose.runOnIdle { assertEquals(listOf(Action.Start(child.cwd)), actions) }
+    }
+
     @Test fun searchKeepsParentAndProjectActions() {
         val child = session.copy(id = "b", name = "Notes", cwd = "/work/Docs", parent = session.id)
         val actions = mutableListOf<Action>()
@@ -172,7 +190,7 @@ class ScreensTest {
         compose.onNodeWithText("No matching sessions.").assertExists()
         search.performTextReplacement("NOTES")
         compose.onNodeWithText("Demo").assertDoesNotExist()
-        compose.onNodeWithText("Parent: Demo").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Parent: Demo").performScrollTo().performClick()
         search.assertIsDisplayed().performTextReplacement("/docs")
         compose.onNodeWithContentDescription("New session here").performScrollTo().performClick()
         compose.onNodeWithText("Start").performClick()
@@ -204,12 +222,12 @@ class ScreensTest {
         compose.runOnIdle {
             ui.value = ui.value.applyFrame(Frame("related", session = session, control = true, sessions = listOf(child)))
         }
-        compose.onNodeWithText("Child: Research").performClick()
+        compose.onNodeWithContentDescription("Subtask: Research").performClick()
         compose.runOnIdle {
             ui.value = ui.value.applyFrame(Frame("snapshot", session = child, sessions = listOf(session)))
         }
         compose.onNodeWithText("Start subtask").assertDoesNotExist()
-        compose.onNodeWithText("Parent: Demo").performClick()
+        compose.onNodeWithContentDescription("Back to Demo").performClick()
         compose.runOnIdle {
             assertEquals(listOf(Action.Child("Review the changes"), Action.Open(child), Action.Open(session)), actions)
         }

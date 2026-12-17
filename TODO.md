@@ -39,7 +39,11 @@ The offline build, 13 JVM tests and 29 emulator tests passed. Lint reported one 
 
 **Tool cards (R2, R9, R10):** The bridge sends call identity, tool type and a limited target. It omits arbitrary shell arguments from titles. Android shows the latest lines with expandable output.
 
-The service and wire packages passed race tests with integration and vet. The Android build, lint and 29 emulator tests passed. Next: test navigation and recent path suggestions.
+The service and wire packages passed race tests with integration and vet. The Android build, lint and 29 emulator tests passed.
+
+**Navigation (R2–R5):** Live session rows expand into a tree. Search keeps parent access. Back follows a known live parent without control transfer. Recent paths come from the session list, not a PC file scan.
+
+The Android build, lint, 15 JVM tests and 30 emulator tests passed. Next: update the session sheets, dialogs and recovery states. Keep saved forks and unverified links separate.
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
