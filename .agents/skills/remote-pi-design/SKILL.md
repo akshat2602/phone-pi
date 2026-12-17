@@ -12,7 +12,8 @@ Use this contract with Impeccable when available. Apply it to every screen, incl
 ## Visual language (R1, R6, R7)
 
 - Use native Compose and Material 3. Give the conversation more space than the controls.
-- Use one type scale for titles, body text, labels and metadata. Use a companion monospace scale for code, commands, paths and diffs.
+- Use Adwaita Sans for the interface. Use JetBrains Mono NL for code, commands, paths and diffs.
+- Use 18 sp for sheet headings and 15 sp for session titles. Use 13 sp for body text and actions, with 18 sp body line height. Use 12 sp for metadata and code.
 - Use scalable sp units. Reduce decorative padding before you reduce legibility. Keep touch targets at least 48 dp in each dimension.
 - Align related content. Use indentation and spacing instead of nested cards. Keep primary actions within thumb reach.
 - Use familiar icons with accessible names. Pair color with a shape, position or text. Keep words for ambiguity, risk and recovery.
