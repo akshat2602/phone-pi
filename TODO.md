@@ -5,7 +5,11 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M6, base `b15ab9b`. Verify R1–R11 for release. Include the requested R8 QR and systemd changes. Exclude R12. The owner approved the GitHub push and test APK workflow.
 
-**Redesign (R1–R7, R9–R10):** The owner approved the mockups and the tool preview. Apply the [design skill](.agents/skills/remote-pi-design/SKILL.md). The local gallery compares 173 views in two themes. The preview uses seven synthetic commands. Start with the composer and handoff controls. Keep agent-generated UI out of this redesign.
+**Redesign (R1–R7, R9–R10):** The owner approved the mockups and the tool preview. Apply the [design skill](.agents/skills/remote-pi-design/SKILL.md). The local gallery compares 173 views in two themes. The preview uses seven synthetic commands. Keep agent-generated UI out of this redesign.
+
+**Composer (R2, R3, R6):** The model selector now sits above the input on the left. A progress line replaces the busy label. The session menu contains Release. Stop reply stays near the draft.
+
+The offline build, lint, eight JVM tests and 28 emulator tests passed. The large text test checked separate Stop and Release actions. I checked both themes and the 200% busy view. Next: revise tool previews and check the type study. Physical accessibility checks remain open.
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 

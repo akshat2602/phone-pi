@@ -1,12 +1,9 @@
 package dev.remotepi
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.heightIn
@@ -14,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -127,23 +123,23 @@ internal fun ControlLine(state: UiState, session: Session, hasControl: Boolean, 
         !hasControl && session.owner == "pc" -> "Read only · PC has control"
         !hasControl -> "Read only"
         !state.ready -> "Pi is not ready. Check the PC."
-        session.compacting -> "Phone control · Compaction"
-        session.busy -> "Phone control · Busy"
-        else -> "Phone control"
+        else -> null
     }
-    val options = state.options?.takeIf { hasControl && state.ready && !state.dialogOpen && !session.busy }
-    val separate = LocalDensity.current.fontScale > 1.15f
     Column {
-        Box(Modifier.fillMaxWidth().height(2.dp).background(tint))
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(status, Modifier.weight(1f).padding(vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.labelLarge, color = if (available) tint else colors.onSurfaceVariant)
-            if (options != null && !separate) ModelSelector(options, onModels, Modifier.weight(1.3f))
-            if (available && hasControl) {
-                TextButton(onClick = { dispatch(Action.Release) }) { Text("Release") }
-            }
+        if (available && (session.busy || session.compacting)) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().height(3.dp).semantics {
+                    contentDescription = if (session.compacting) "Compacting history" else "Pi is working"
+                },
+                color = colors.secondary,
+            )
         }
-        if (options != null && separate) ModelSelector(options, onModels, Modifier.fillMaxWidth())
+        if (status != null) {
+            Text(status, Modifier.padding(vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.labelLarge, color = if (available) tint else colors.onSurfaceVariant)
+        } else if (state.options != null && !state.dialogOpen) {
+            ModelSelector(state.options, onModels, enabled = !session.busy && !session.compacting)
+        }
         if (available && !hasControl) {
             Button(onClick = { dispatch(Action.Take) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text("Take control")
@@ -153,9 +149,9 @@ internal fun ControlLine(state: UiState, session: Session, hasControl: Boolean, 
 }
 
 @Composable
-private fun ModelSelector(options: ModelOptions, onModels: () -> Unit, modifier: Modifier) {
-    TextButton(onClick = onModels, modifier = modifier, contentPadding = PaddingValues(2.dp)) {
-        Text(options.model.substringAfterLast('/') + " · " + options.thinking + " ▾",
+private fun ModelSelector(options: ModelOptions, onModels: () -> Unit, enabled: Boolean) {
+    TextButton(onClick = onModels, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(2.dp)) {
+        Text(options.model.substringAfterLast('/') + " · " + options.thinking + if (enabled) " ▾" else "",
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics {

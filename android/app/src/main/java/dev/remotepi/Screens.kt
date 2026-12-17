@@ -142,14 +142,14 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                     if (session == null) IconButton(enabled = state.connected, onClick = { dispatch(Action.Refresh) }) {
                         Icon(Icons.Default.Refresh, "Refresh")
                     }
-                    if (session == null || session.live && state.connected && state.ready && !state.dialogOpen) {
+                    if (session == null || session.live && state.connected && (state.control || state.ready && !state.dialogOpen)) {
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "More options") }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 if (session == null) {
                                     DropdownMenuItem(text = { Text("Forget PC", color = colors.error) },
                                         onClick = { menu = false; showForget = true })
-                                } else {
+                                } else if (state.ready && !state.dialogOpen) {
                                     DropdownMenuItem(text = { Text("Session details") },
                                         onClick = { menu = false; showDetails = true; dispatch(Action.Details) })
                                     if (canManage) {
@@ -161,6 +161,10 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                                         }
                                         DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; rename = true })
                                     }
+                                }
+                                if (session != null && state.control) {
+                                    DropdownMenuItem(text = { Text("Release") },
+                                        onClick = { menu = false; dispatch(Action.Release) })
                                 }
                             }
                         }

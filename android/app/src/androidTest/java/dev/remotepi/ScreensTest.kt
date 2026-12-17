@@ -107,11 +107,15 @@ class ScreensTest {
             }
         }
         compose.onNodeWithText("Partial text").assertIsDisplayed()
-        compose.onNodeWithText("Release").assertHasClickAction().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Pi is working").assertIsDisplayed()
+        compose.onNodeWithText("Release").assertDoesNotExist()
         compose.onNodeWithText("Steer now").assertHasClickAction().assertIsDisplayed()
         compose.onNodeWithText("Queue next").assertHasClickAction().assertIsDisplayed()
         compose.onNodeWithText("Stop reply").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(listOf(Action.Abort), actions) }
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Release").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(listOf(Action.Abort, Action.Release), actions) }
     }
 
     @Test fun longTranscriptKeepsAccessibleControlsAndScrollPosition() {
