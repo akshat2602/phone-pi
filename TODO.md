@@ -31,7 +31,9 @@ After merge `3e26a2c`, all eight Go packages passed race tests and vet with the 
 
 All 13 offline JVM tests passed. Android test sources compiled. Lint found no errors and one icon warning.
 
-The independent reviewer verified the fixes and merged PR #2 at `c502144`. Next: test the composer with the sync changes. The phone trial remains open.
+The independent reviewer verified the fixes and merged PR #2 at `c502144`. At `282da91`, the combined Android build, lint, 13 JVM tests and 28 emulator tests passed. ADB inherited the emulator lock on the first run. Use `flock -o` to prevent lock inheritance. The emulator stopped and ADB listed no devices.
+
+Next: revise tool previews and confirm the Android font pair. The phone trial remains open.
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
