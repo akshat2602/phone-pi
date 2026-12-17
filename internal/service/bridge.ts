@@ -26,11 +26,11 @@ function display(message: Message) {
 }
 
 // Pi reloads the extension on session changes. Keep one reader for the inherited socket.
-const host = process as NodeJS.Process & { remotePi?: { socket: Socket; receive: (action: Action) => void; close: () => void } };
+const host = process as NodeJS.Process & { remotePi?: { socket: Socket; viewId: string; receive: (action: Action) => void; close: () => void } };
 function connection() {
   if (host.remotePi) return host.remotePi;
   const socket = new Socket({ fd: 3, readable: true, writable: true });
-  const link = host.remotePi = { socket, receive: (_: Action) => {}, close: () => {} };
+  const link = host.remotePi = { socket, viewId: "", receive: (_: Action) => {}, close: () => {} };
   createInterface({ input: socket, crlfDelay: Infinity }).on("line", line => link.receive(JSON.parse(line)));
   socket.on("error", () => socket.destroy());
   socket.on("close", () => link.close());
@@ -97,12 +97,10 @@ export default function remote(pi: ExtensionAPI) {
       .map(({ name, source }) => ({ name, source, button: source === "extension" ? buttons.get(name) : undefined }));
   }
 
-  let viewId = "";
   function snapshot(ctx: ExtensionContext, branchChanged = false) {
     const sessions = ctx.sessionManager;
     const messages = sessions.getBranch().flatMap(entry => entry.type === "message" ? [display(entry.message)] : []);
-    viewId = randomUUID();
-    emit("ready", { viewId, panels: panels(), branchChanged, options: options(ctx), commands: commands(), piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
+    emit("ready", { viewId: link.viewId, panels: panels(), branchChanged, options: options(ctx), commands: commands(), piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
       name: sessions.getSessionName(), messages: messages.filter(m => m.text), busy: !ctx.isIdle() });
   }
 
@@ -159,7 +157,8 @@ export default function remote(pi: ExtensionAPI) {
     switching = true;
     if (event.reason !== "quit") await request("switch", "");
   });
-  pi.on("session_start", (_, ctx) => {
+  pi.on("session_start", (event, ctx) => {
+    if (event.reason !== "reload" || !link.viewId) link.viewId = randomUUID();
     switching = false;
     widgets.clear();
     notices.length = 0;
@@ -178,7 +177,7 @@ export default function remote(pi: ExtensionAPI) {
       const reject = (text: string) => emit(ticket ? "receipt" : "error", { ticket, text });
       try {
         if (action.op !== "result" && (switching || action.piId !== ctx.sessionManager.getSessionId() ||
-            ("viewId" in action && action.viewId !== viewId))) {
+            ("viewId" in action && action.viewId !== link.viewId))) {
           reject("Pi session changed");
           return;
         }
@@ -307,7 +306,10 @@ export default function remote(pi: ExtensionAPI) {
       return { cancel: true };
     }
   });
-  pi.on("session_tree", (_, ctx) => { if (!switching) snapshot(ctx, true); });
+  pi.on("session_tree", (event, ctx) => {
+    if (event.oldLeafId !== event.newLeafId) link.viewId = randomUUID();
+    if (!switching) snapshot(ctx, true);
+  });
   pi.on("session_info_changed", event => { emit("name", { name: event.name }); });
   pi.on("agent_start", () => { emit("busy"); });
   const tools = new Map<string, { role: string; text: string }>();

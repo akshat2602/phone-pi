@@ -119,8 +119,11 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         "tools" -> next.copy(tools = frame.tools)
         "idle" -> next.copy(tools = emptyList())
         "delta" -> next.copy(delta = delta + frame.delta)
-        "message" -> next.copy(messages = messages + frame.messages,
-            delta = if (frame.resetDelta || frame.messages.any { it.role == "assistant" }) "" else delta)
+        "message" -> {
+            val legacyEmpty = session.viewId.isEmpty() && frame.messages.isEmpty()
+            val reset = legacyEmpty || frame.resetDelta || frame.messages.any { it.role == "assistant" }
+            next.copy(messages = messages + frame.messages, delta = if (reset) "" else delta)
+        }
         "dialog" -> next.copy(dialog = frame.dialog, forkPoints = null)
         "dismiss" -> next.copy(dialog = null)
         "exit" -> next.disconnected().copy(connected = connected, panels = emptyList(), tools = emptyList(),

@@ -17,7 +17,15 @@ The first JVM run exposed an incorrect test expectation. Android must ignore con
 
 After the test correction, all 11 JVM tests passed offline. Android test sources compiled. Lint reported one icon warning and no errors.
 
-Next: Review the sync PR. Defer picker launch guards until mockup approval. No emulator or phone test for this change.
+PR #2 review (R2, R3, R4, R10): The bridge keeps the view ID across extension reloads and canceled navigation. A fork or a different tree leaf gets a new ID. The control epoch still changes independently.
+
+Android clears partial text on an empty legacy message without a view ID. With a view ID, an empty message needs `resetDelta` to clear partial text.
+
+After merge `3e26a2c`, all eight Go packages passed race tests and vet with the integration tag. `TestChildLinks` checked the launch receipt and parent view with the family checks.
+
+All 13 offline JVM tests passed. Android test sources compiled. Lint found no errors and one icon warning.
+
+Next: Request independent review of the combined branch. Defer picker launch guards until mockup approval. No emulator or phone test for this change.
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 

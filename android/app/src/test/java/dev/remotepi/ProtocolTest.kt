@@ -93,8 +93,31 @@ class ProtocolTest {
         assertEquals(null, accepted.image)
     }
 
+    @Test fun reloadSameBranchKeepsLocalInput() {
+        val live = Session("a", piId = "pi", cwd = "/p", live = true, busy = false, viewId = "base")
+        val before = UiState(current = live, epoch = 2, ready = true, control = true,
+            draft = live.id to "text", image = Attachment("image/png", "fixture"),
+            uncertainSession = live.id to live.piId)
+        val reload = Frame("snapshot", session = live, epoch = 3, ready = true, control = true)
+        val after = before.applyFrame(reload.copy(type = "control")).applyFrame(reload)
+        assertEquals(before.copy(epoch = 3), after)
+    }
+
+    @Test fun legacyEmptyAssistantClearsPartialReply() {
+        val empty = protocol.decodeFromString<Frame>(
+            """{"type":"message","session":{"id":"a","cwd":"/p","live":true,"busy":true}}"""
+        )
+        val live = requireNotNull(empty.session)
+        val idle = live.copy(busy = false)
+        val stream = UiState().applyFrame(Frame("snapshot", session = live))
+            .applyFrame(Frame("delta", session = live, delta = "partial"))
+            .applyFrame(empty)
+            .applyFrame(Frame("idle", session = idle))
+        assertEquals(UiState().applyFrame(Frame("snapshot", session = idle)), stream)
+    }
+
     @Test fun interleavedStreamMatchesSnapshot() {
-        val live = Session("a", cwd = "/p", live = true, busy = true)
+        val live = Session("a", cwd = "/p", live = true, busy = true, viewId = "base")
         val snapshot = Frame("snapshot", session = live, delta = "partial")
         val tool = Message("toolResult", "result")
         val stream = UiState().applyFrame(snapshot)
@@ -103,7 +126,7 @@ class ProtocolTest {
         val history = snapshot.copy(messages = listOf(tool))
         assertEquals(UiState().applyFrame(history), stream)
         val end = protocol.decodeFromString<Frame>(
-            """{"type":"message","session":{"id":"a","cwd":"/p","live":true,"busy":true},"resetDelta":true}"""
+            """{"type":"message","session":{"id":"a","cwd":"/p","live":true,"busy":true,"viewId":"base"},"resetDelta":true}"""
         )
         assertEquals(UiState().applyFrame(history.copy(delta = "")), stream.applyFrame(end))
     }
