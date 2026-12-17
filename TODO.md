@@ -7,6 +7,14 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
+**M6 · R3–R5:** The owner limited this change to the service, protocol and tests. Managed children retain the launch parent Pi ID while they run. A fork or switch removes obsolete live links.
+
+The service blocks resume and switch for known pi-subagents storage layouts. A path does not prove ownership. All history rows remain visible.
+
+An isolated export passed `go vet`, race tests for all eight packages and seven service integration tests with race detection. `TestChildLinks` rejected a stale Pi ID and verified return without control.
+
+Next: verify durable identity and extension ownership before any history grouping. Android changes need mockup approval.
+
 **Physical trial (R8):** The owner scanned a QR code with [Android RC 3](https://github.com/akshat2602/phone-pi/releases/tag/android-rc.3). The PC did not receive the request.
 Tailscale reported 43 drops to TCP port 8443 with no matching rule.
 
