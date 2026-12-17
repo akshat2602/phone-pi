@@ -5,7 +5,7 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M6, base `b15ab9b`. Verify R1–R11 for release. Include the requested R8 QR and systemd changes. Exclude R12. The owner approved the GitHub push and test APK workflow.
 
-**Design review (R1–R7, R9–R10):** The owner approved the direction, not implementation. The [design skill](.agents/skills/remote-pi-design/SKILL.md) records the rules. The local gallery compares 173 views in two themes. Next, compare app and code fonts, tighter spacing and cards from real synthetic tool output. Wait for screen approval.
+**Redesign (R1–R7, R9–R10):** The owner approved the mockups and the tool preview. Apply the [design skill](.agents/skills/remote-pi-design/SKILL.md). The local gallery compares 173 views in two themes. The preview uses seven synthetic commands. Start with the composer and handoff controls. Keep agent-generated UI out of this redesign.
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
@@ -310,6 +310,13 @@ JDK 17, Gradle 8.11.1, SDK 35, and Build Tools 35.0.0 passed installation checks
 - [ ] Repeat handoff, child workflow, revocation, privacy, restart, and direct and relayed Tailscale checks.
 - [x] Document setup, recovery, removal, and limitations. Check history for private data.
 - [ ] Review all requirements with evidence. Deliver the local product and instructions. Do not publish without permission.
+
+## Future idea: phone-aware tool results (R2, R7, R9)
+
+- [ ] Tell the agent when the phone displays a tool result. Let the agent propose structured output for native Android components. Keep the original tool output available.
+- [ ] Validate a versioned schema against a fixed set of components. Treat model output as untrusted data, never executable code. Preserve ownership checks and use plain text for unsupported results.
+
+Owner references: [OpenAI](https://openai.com/index/gpt-6-for-everyone/) and [OpenUI](https://www.openui.com/blog/how-chatgpt-intelligent-ui-works).
 
 ## After the initial release (R12)
 
