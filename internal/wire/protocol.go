@@ -58,6 +58,7 @@ type Request struct {
 	ID      uint64      `json:"id"`
 	Op      Op          `json:"op"`
 	Session string      `json:"session,omitempty"`
+	PiID    string      `json:"piId,omitempty"`
 	CWD     string      `json:"cwd,omitempty"`
 	Epoch   uint64      `json:"epoch,omitempty"`
 	Data    []byte      `json:"data,omitempty"`
@@ -132,17 +133,19 @@ func (r Request) Validate(local bool) error {
 }
 
 type Session struct {
-	ViewID     string `json:"viewId,omitempty"`
-	ID         string `json:"id"`
-	PiID       string `json:"piId,omitempty"`
-	Parent     string `json:"parent,omitempty"`
-	CWD        string `json:"cwd"`
-	Name       string `json:"name"`
-	Live       bool   `json:"live"`
-	Busy       bool   `json:"busy"`
-	Compacting bool   `json:"compacting,omitempty"`
-	Owner      string `json:"owner,omitempty"`
-	Updated    int64  `json:"updated"`
+	ID            string `json:"id"`
+	ViewID        string `json:"viewId,omitempty"`
+	PiID          string `json:"piId,omitempty"`
+	Parent        string `json:"parent,omitempty"`
+	ParentPiID    string `json:"parentPiId,omitempty"`
+	ResumeBlocked bool   `json:"resumeBlocked,omitempty"`
+	CWD           string `json:"cwd"`
+	Name          string `json:"name"`
+	Live          bool   `json:"live"`
+	Busy          bool   `json:"busy"`
+	Compacting    bool   `json:"compacting,omitempty"`
+	Owner         string `json:"owner,omitempty"`
+	Updated       int64  `json:"updated"`
 }
 
 type Message struct {

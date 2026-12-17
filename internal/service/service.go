@@ -182,13 +182,16 @@ func (h *Hub) related(s *session) []wire.Session {
 
 func (h *Hub) notifyFamily(s *session) {
 	for _, info := range h.related(s) {
-		other := h.live[info.ID]
-		for p := range other.viewers {
-			if !p.local {
-				frame := other.frame(p, "related")
-				frame.Sessions = h.related(other)
-				p.send(frame)
-			}
+		h.sendFamily(h.live[info.ID])
+	}
+}
+
+func (h *Hub) sendFamily(other *session) {
+	for p := range other.viewers {
+		if !p.local {
+			frame := other.frame(p, "related")
+			frame.Sessions = h.related(other)
+			p.send(frame)
 		}
 	}
 }
@@ -245,7 +248,7 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			if h.conflict(nil, item.Path, item.ID) {
 				continue
 			}
-			list = append(list, wire.Session{ID: savedID(item), PiID: item.ID, CWD: item.CWD, Name: item.Name, Updated: item.Updated})
+			list = append(list, wire.Session{ID: savedID(item), ResumeBlocked: reservedHistory(item.Path), PiID: item.ID, CWD: item.CWD, Name: item.Name, Updated: item.Updated})
 		}
 		slices.SortFunc(list, func(a, b wire.Session) int { return strings.Compare(a.ID, b.ID) })
 		slices.SortStableFunc(list, func(a, b wire.Session) int {
@@ -277,12 +280,12 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 				item = saved[i]
 			}
 			var err error
-			s, err = h.launch(item, "", "")
+			s, err = h.launch(item, nil, "")
 			if err != nil {
 				return err
 			}
 		}
-		if s == nil {
+		if s == nil || r.Op == wire.Watch && r.PiID != "" && (s.switching || r.PiID != s.info.PiID) {
 			return errors.New("live session not found")
 		}
 		p.detach()
@@ -403,7 +406,7 @@ func (h *Hub) handle(p *peer, r wire.Request) error {
 			}
 			if r.Op == wire.Child {
 				ack.Receipt = "launched"
-				_, err := h.launch(history.Saved{CWD: s.info.CWD}, s.info.ID, r.Text)
+				_, err := h.launch(history.Saved{CWD: s.info.CWD}, s, r.Text)
 				return err
 			}
 			a := action{Op: string(r.Op), PiID: s.info.PiID, Text: r.Text, Image: r.Image}
@@ -444,7 +447,21 @@ func (h *Hub) conflict(self *session, path, id string) bool {
 	return false
 }
 
-func (h *Hub) launch(item history.Saved, parent, task string) (*session, error) {
+// Reserve known pi-subagents storage layouts. A path cannot prove a family link or an idle writer.
+func reservedHistory(path string) bool {
+	dir := filepath.Dir(path)
+	index, run := strings.CutPrefix(filepath.Base(dir), "run-")
+	return filepath.Base(path) == "session.jsonl" && run && index != "" && strings.Trim(index, "0123456789") == "" ||
+		filepath.Base(filepath.Dir(dir)) == "forks"
+}
+
+func (h *Hub) launch(item history.Saved, parent *session, task string) (*session, error) {
+	if parent != nil && (!parent.ready || parent.switching || parent.info.PiID == "") {
+		return nil, errors.New("parent session unavailable")
+	}
+	if reservedHistory(item.Path) {
+		return nil, errors.New("Pi can still own this history. Inspect it on the PC")
+	}
 	if !filepath.IsAbs(item.CWD) {
 		return nil, errors.New("project path must be absolute")
 	}
@@ -465,9 +482,10 @@ func (h *Hub) launch(item history.Saved, parent, task string) (*session, error) 
 	if err != nil {
 		return nil, err
 	}
-	s := &session{proc: proc, path: item.Path, task: task, viewers: make(map[*peer]bool), info: wire.Session{ID: rand.Text(), PiID: item.ID, Parent: parent, CWD: item.CWD, Name: item.Name, Updated: time.Now().UnixMilli(), Live: true}}
+	s := &session{proc: proc, path: item.Path, task: task, viewers: make(map[*peer]bool), info: wire.Session{ID: rand.Text(), PiID: item.ID, CWD: item.CWD, Name: item.Name, Updated: time.Now().UnixMilli(), Live: true}}
 	h.live[s.info.ID] = s
-	if parent != "" {
+	if parent != nil {
+		s.info.Parent, s.info.ParentPiID = parent.info.ID, parent.info.PiID
 		h.notifyFamily(s)
 	}
 	h.children.Add(1)

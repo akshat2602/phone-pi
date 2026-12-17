@@ -109,6 +109,15 @@ func (h *Hub) run(s *session) {
 	}
 }
 
+func (h *Hub) claim(s *session, target string) bool {
+	path, err := filepath.EvalSymlinks(target)
+	if err != nil || !filepath.IsAbs(path) || reservedHistory(target) || reservedHistory(path) || h.conflict(s, path, "") {
+		return false
+	}
+	s.claim = path
+	return true
+}
+
 func (h *Hub) event(s *session, e event) {
 	f := wire.Frame{Type: e.Type}
 	switch e.Type {
@@ -126,10 +135,23 @@ func (h *Hub) event(s *session, e event) {
 		}
 		return
 	case "ready":
-		wrongResume := !s.ready && s.info.PiID != "" && s.info.PiID != e.PiID
+		first := !s.ready
+		wrongResume := first && s.info.PiID != "" && s.info.PiID != e.PiID
 		if wrongResume || e.PiID == "" || h.conflict(s, e.Path, e.PiID) {
 			s.proc.Stop()
 			return
+		}
+		// A fork or switch keeps the process ID but replaces the conversation.
+		if s.ready && s.info.PiID != e.PiID {
+			links := h.related(s)
+			s.info.Parent, s.info.ParentPiID = "", ""
+			for _, link := range links {
+				other := h.live[link.ID]
+				if other.info.Parent == s.info.ID {
+					other.info.Parent = ""
+				}
+				h.sendFamily(other)
+			}
 		}
 		changed := e.BranchChanged || s.switching || s.ready && (s.info.PiID != e.PiID || s.info.ViewID != e.ViewID)
 		s.info.PiID, s.info.CWD, s.info.Name, s.info.Busy = e.PiID, e.CWD, e.Name, e.Busy
@@ -155,6 +177,9 @@ func (h *Hub) event(s *session, e event) {
 				h.snapshot(s, p, 0)
 			}
 		}
+		if first && s.info.Parent != "" {
+			h.notifyFamily(s)
+		}
 		if s.task != "" {
 			if err := s.write(action{Op: "prompt", PiID: s.info.PiID, Text: s.task}); err != nil {
 				s.proc.Stop()
@@ -167,16 +192,13 @@ func (h *Hub) event(s *session, e event) {
 		if e.Type == "switch" {
 			s.switching = true
 		} else if e.Type == "claim" {
-			path, err := filepath.EvalSymlinks(e.Text)
-			if err != nil || !filepath.IsAbs(path) || h.conflict(s, path, "") {
+			if !h.claim(s, e.Text) {
 				result.Error = "session unavailable or already open"
-			} else {
-				s.claim = path
 			}
 		} else if strings.TrimSpace(e.Text) == "" {
 			result.Error = "give the child a task"
 		} else {
-			child, err := h.launch(history.Saved{CWD: s.info.CWD}, s.info.ID, e.Text)
+			child, err := h.launch(history.Saved{CWD: s.info.CWD}, s, e.Text)
 			if err != nil {
 				result.Error = err.Error()
 			} else {

@@ -260,8 +260,11 @@ func TestChildLinks(t *testing.T) {
 	parent := phone.wait("snapshot")
 	phone.send(wire.Request{Op: wire.Child, Session: parent.Session.ID, Epoch: parent.Epoch, Text: "separate"})
 	links := phone.wait("related")
-	if len(links.Sessions) != 1 || links.Sessions[0].Parent != parent.Session.ID || !links.Control {
+	if len(links.Sessions) != 1 || links.Sessions[0].Parent != parent.Session.ID || links.Sessions[0].ParentPiID != parent.Session.PiID || !links.Control {
 		t.Fatal("child did not appear in the parent")
+	}
+	if ack := phone.wait("ack"); ack.ID != phone.id || ack.Receipt != "launched" || links.Session.ViewID == "" || links.Session.ViewID != parent.Session.ViewID {
+		t.Fatal("child launch lost the receipt or parent view")
 	}
 	child := links.Sessions[0]
 	phone.send(wire.Request{Op: wire.Watch, Session: child.ID})
@@ -276,7 +279,9 @@ func TestChildLinks(t *testing.T) {
 	owner := phone.wait("control")
 	phone.send(wire.Request{Op: wire.Abort, Session: child.ID, Epoch: owner.Epoch})
 	phone.wait("idle")
-	phone.send(wire.Request{Op: wire.Watch, Session: parent.Session.ID})
+	phone.send(wire.Request{Op: wire.Watch, Session: parent.Session.ID, PiID: "wrong"})
+	phone.wait("error")
+	phone.send(wire.Request{Op: wire.Watch, Session: parent.Session.ID, PiID: parent.Session.PiID})
 	back := phone.wait("snapshot")
 	if back.Control || back.Session.PiID != parent.Session.PiID || len(back.Sessions) != 1 || back.Sessions[0].ID != child.ID {
 		t.Fatal("parent did not retain the child link")
