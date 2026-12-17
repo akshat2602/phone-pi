@@ -43,7 +43,17 @@ The service and wire packages passed race tests with integration and vet. The An
 
 **Navigation (R2–R5):** Live session rows expand into a tree. Search keeps parent access. Back follows a known live parent without control transfer. Recent paths come from the session list, not a PC file scan.
 
-The Android build, lint, 15 JVM tests and 30 emulator tests passed. Next: update the session sheets, dialogs and recovery states. Keep saved forks and unverified links separate.
+The Android build, lint, 15 JVM tests and 30 emulator tests passed. Keep saved forks and unverified links separate.
+
+**Local RC 5 (R1–R7, R10):** Session details, branch navigation, model search and extension updates use bottom sheets. The rename dialog shows the character count. Reconnect has an icon.
+
+The first screenshot review found vertical thinking labels. I fixed the labels and added a regression test. I checked the corrected picker in both themes.
+
+The offline build, 15 JVM tests, 30 emulator tests and RC 4 upgrade passed. Lint reported one warning and no errors. All eight Linux packages passed race tests with integration and vet.
+
+The APK uses the RC 4 signer. SHA-256: `5398459df90d285b4bfc4f27c5ee33287e81f4be47bea1fe95c69a70e3866310`. The local comparison gallery contains 15 views per theme.
+
+Next: ask before publication or a PC service update. Verify the phone trial separately. The installed PC service needs an update for tool targets and live identity checks.
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 

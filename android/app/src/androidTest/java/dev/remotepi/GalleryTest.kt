@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
@@ -37,6 +38,9 @@ class GalleryTest {
                 "Check offline mode", "Update icons", "Review error messages", "Session tests").map {
                 session.copy(id = it, name = it, live = false, owner = "")
             })
+        val family = list.copy(sessions = list.sessions + listOf(
+            session.copy(id = "child", name = "Check Firefox", parent = session.id, busy = true, owner = "pc"),
+            session.copy(id = "leaf", name = "Test sign-in", parent = "child", owner = "pc")))
         val chat = list.copy(current = session, ready = true, control = true,
             options = ModelOptions("demo/Sonnet 4.6", listOf("demo/Sonnet 4.6", "demo/Opus 4.6", "demo/GPT-5.4"),
                 "medium", listOf("off", "low", "medium", "high")), messages = listOf(
@@ -57,19 +61,27 @@ class GalleryTest {
             config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
             CompositionLocalProvider(LocalConfiguration provides config,
                 LocalDensity provides Density(LocalDensity.current.density, scale.value)) {
-                Screens(ui.value) { error("Unexpected action") }
+                Screens(ui.value) { check(it == Action.Details) }
             }
         }
         fun capture(name: String, state: UiState, font: Float = 1f) {
             compose.runOnIdle { ui.value = state; scale.value = font }
             compose.waitForIdle()
-            val root = if (name == "models") compose.onNode(isDialog()) else compose.onRoot()
+            val root = if (name in listOf("models", "project", "details", "tree")) compose.onNode(isDialog()) else compose.onRoot()
             val bitmap = root.captureToImage().asAndroidBitmap()
             File(dir, "$theme-$name.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
         }
         capture("pair", UiState())
         capture("sessions", list)
         compose.onNodeWithText("Busy", substring = true).assertIsDisplayed()
+        capture("family", family)
+        compose.onNodeWithContentDescription("Expand subtasks for Fix login").performClick()
+        compose.onNodeWithContentDescription("Expand subtasks for Check Firefox").performClick()
+        capture("expanded", family)
+        compose.onNodeWithText("New session").performClick()
+        compose.onNodeWithText("Project path").performTextInput("auth")
+        capture("project", family)
+        compose.onNodeWithText("Cancel").performClick()
         capture("chat", chat)
         capture("busy", busy)
         compose.onNodeWithContentDescription("Pi is working").assertIsDisplayed()
@@ -85,5 +97,12 @@ class GalleryTest {
         compose.onNodeWithContentDescription("Model: demo/Sonnet 4.6. Thinking: medium").performClick()
         compose.onNodeWithText("Thinking").assertIsDisplayed()
         capture("models", chat)
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.onNodeWithText("Fix login").performClick()
+        capture("details", chat.copy(details = listOf(Message("Messages", "2 user · 2 assistant"),
+            Message("Tools", "2 calls · 2 results"), Message("Model", "demo/Sonnet 4.6"), Message("Thinking", "medium"))))
+        compose.onNodeWithContentDescription("Close").performClick()
+        capture("tree", chat.copy(forkPoints = listOf(Message("assistant", "I fixed the redirect.", "one"),
+            Message("user", "Add a regression test.", "two"), Message("assistant", "Try the other branch.", "three", inactive = true))))
     }
 }

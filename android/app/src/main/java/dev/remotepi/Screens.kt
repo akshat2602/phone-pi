@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -213,45 +214,36 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
             val dismiss = { showDetails = false }
             val context = LocalContext.current
             val reply = state.messages.lastOrNull { it.role == "assistant" && it.text.isNotBlank() }?.text
-            AlertDialog(
-                onDismissRequest = dismiss,
-                title = { Text("Session details") },
-                text = {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        item { Text(session.cwd) }
-                        item { Text("Pi ID: ${session.piId}") }
-                        if (reply != null) item {
-                            TextButton(onClick = {
-                                val copied = reply.length <= 100_000 && runCatching {
-                                    val clipboard = checkNotNull(context.getSystemService(ClipboardManager::class.java))
-                                    clipboard.setPrimaryClip(replyClip(reply))
-                                }.isSuccess
-                                val message = if (copied) "Reply copied." else "Cannot copy this reply."
-                                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                            }) { Text("Copy last reply to clipboard") }
-                        }
-                        if (state.details.isEmpty()) item { Text(state.error ?: "Waiting for Pi…") }
-                        items(state.details) { detail -> Text("${detail.role}: ${detail.text}") }
-                        item { Text("Change these settings on the PC.") }
-                        if (canManage && !session.busy) {
-                            item {
-                                TextButton(onClick = { dismiss(); dispatch(Action.Clone) }) { Text("Clone session") }
-                            }
-                            item {
-                                TextButton(onClick = { dismiss(); dispatch(Action.Reload) }) { Text("Reload Pi resources") }
-                            }
-                            item {
-                                TextButton(onClick = { dismiss(); confirmQuit = true }) { Text("Quit session") }
-                            }
-                            item {
-                                Text("Pi uses the model to summarize older messages. This can cost money.")
-                                TextButton(onClick = { dismiss(); dispatch(Action.Compact) }) { Text("Compact session") }
-                            }
-                        }
+            SessionSheet("Session details", dismiss) {
+                item { Text(session.cwd, style = CodeStyle) }
+                if (session.piId.isNotBlank()) item { Text("Pi ID: ${session.piId}", style = CodeStyle, color = colors.onSurfaceVariant) }
+                if (reply != null) item {
+                    TextButton(onClick = {
+                        val copied = reply.length <= 100_000 && runCatching {
+                            val clipboard = checkNotNull(context.getSystemService(ClipboardManager::class.java))
+                            clipboard.setPrimaryClip(replyClip(reply))
+                        }.isSuccess
+                        val message = if (copied) "Reply copied." else "Cannot copy this reply."
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    }) { Text("Copy last reply to clipboard") }
+                }
+                if (state.details.isEmpty()) item { Text(state.error ?: "Waiting for Pi…") }
+                items(state.details) { detail ->
+                    if (detail.role == "Model") SectionLabel("PC settings · Read only")
+                    Text("${detail.role}: ${detail.text}", Modifier.padding(vertical = 4.dp))
+                }
+                if (canManage && !session.busy) {
+                    item { SectionLabel("Manage session") }
+                    item { TextButton(onClick = { dismiss(); dispatch(Action.Clone) }) { Text("Clone session") } }
+                    item { TextButton(onClick = { dismiss(); dispatch(Action.Reload) }) { Text("Reload Pi resources") } }
+                    item {
+                        TextButton(onClick = { dismiss(); dispatch(Action.Compact) }) { Text("Compact session") }
+                        Text("Pi uses the model to summarize older messages. This can cost money.",
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
-                },
-                confirmButton = { TextButton(onClick = dismiss) { Text("Close") } },
-            )
+                    item { TextButton(onClick = { dismiss(); confirmQuit = true }) { Text("Quit session", color = colors.error) } }
+                }
+            }
         }
         if (confirmQuit && canManage && session?.busy == false) {
             AlertDialog(
@@ -301,56 +293,54 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
         val options = state.options
         if (showModels && canManage && session?.busy == false && options != null) {
             val dismiss = { showModels = false }
-            ModalBottomSheet(
-                onDismissRequest = dismiss,
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = colors.surface,
-            ) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Model and thinking", Modifier.weight(1f).semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge)
-                    IconButton(onClick = dismiss) { Icon(Icons.Default.Close, "Close") }
+            var query by remember { mutableStateOf("") }
+            val models = options.models.filter { it.contains(query.trim(), ignoreCase = true) }
+            SessionSheet("Model and thinking", dismiss) {
+                item {
+                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Find a model") }, leadingIcon = { Icon(Icons.Default.Search, null) })
                 }
-                LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = PaddingValues(16.dp)) {
-                    item { SectionLabel("Model") }
-                    items(options.models) { model ->
-                        OptionRow(model, model == options.model) { dispatch(Action.Model(model)) }
+                item { SectionLabel("Thinking") }
+                item {
+                    LazyRow(Modifier.fillMaxWidth()) {
+                        items(options.levels) { level ->
+                            val selected = level == options.thinking
+                            TextButton(onClick = { dispatch(Action.Thinking(level)) }, enabled = !selected,
+                                modifier = Modifier.heightIn(min = 48.dp)
+                                    .background(if (selected) colors.primaryContainer else Color.Transparent, MaterialTheme.shapes.medium)
+                                    .semantics { if (selected) stateDescription = "Selected" }) {
+                                Text(level, color = if (selected) colors.onPrimaryContainer else colors.onSurface, maxLines = 1)
+                            }
+                        }
                     }
-                    item { SectionLabel("Thinking") }
-                    items(options.levels) { level ->
-                        OptionRow(level, level == options.thinking) { dispatch(Action.Thinking(level)) }
-                    }
+                }
+                item { SectionLabel("Model") }
+                if (models.isEmpty()) item { Text("No matching models.") }
+                items(models) { model ->
+                    OptionRow(model, model == options.model) { dispatch(Action.Model(model)) }
                 }
             }
         }
         if (canManage && state.forkPoints != null) {
             val dismiss = { dispatch(Action.DismissFork) }
-            AlertDialog(
-                onDismissRequest = dismiss,
-                title = { Text("Session tree") },
-                text = {
-                    LazyColumn(Modifier.fillMaxWidth()) {
-                        item {
-                            Text(if (state.forkPoints.isEmpty()) "No messages." else "Open a reply here or fork a new session.")
-                        }
-                        items(state.forkPoints, key = { it.entryId }) { point ->
-                            Column {
-                                if (point.inactive) Text("Other branch")
-                                Text("${point.role}: ${point.text}")
-                                Row {
-                                    if (point.role == "assistant") {
-                                        TextButton(onClick = { dispatch(Action.Navigate(point.entryId)) }) { Text("Open") }
-                                    }
-                                    if (!point.inactive) {
-                                        TextButton(onClick = { dispatch(Action.Fork(point.entryId)) }) { Text("Fork here") }
-                                    }
-                                }
+            SessionSheet("Session tree", dismiss) {
+                if (state.forkPoints.isEmpty()) item { Text("No messages.") }
+                items(state.forkPoints, key = { it.entryId }) { point ->
+                    Column(Modifier.fillMaxWidth().padding(start = if (point.inactive) 16.dp else 0.dp, top = 6.dp)
+                        .background(colors.surfaceContainer, MaterialTheme.shapes.medium).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                        if (point.inactive) Text("Other branch", color = colors.tertiary, style = MaterialTheme.typography.labelMedium)
+                        Text("${point.role}: ${point.text}")
+                        Row {
+                            if (point.role == "assistant") {
+                                TextButton(onClick = { dispatch(Action.Navigate(point.entryId)) }) { Text("Open") }
+                            }
+                            if (!point.inactive) {
+                                TextButton(onClick = { dispatch(Action.Fork(point.entryId)) }) { Text("Fork here") }
                             }
                         }
                     }
-                },
-                confirmButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
-            )
+                }
+            }
         }
         if (rename && canManage) {
             var name by remember { mutableStateOf(session.name) }
@@ -365,6 +355,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                         label = { Text("Session name") },
                         singleLine = true,
                         isError = invalid,
+                        supportingText = { Text("${name.codePointCount(0, name.length)} / 120") },
                     )
                 },
                 confirmButton = {
@@ -396,6 +387,23 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SessionSheet(title: String, dismiss: () -> Unit, content: LazyListScope.() -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = dismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            IconButton(onClick = dismiss) { Icon(Icons.Default.Close, "Close") }
+        }
+        LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding(),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp), content = content)
+    }
+}
+
 @Composable
 private fun SectionLabel(label: String) {
     Text(label, Modifier.padding(horizontal = 12.dp, vertical = 10.dp).semantics { heading() },
@@ -405,7 +413,7 @@ private fun SectionLabel(label: String) {
 @Composable
 private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
         .background(if (selected) colors.primaryContainer else Color.Transparent, MaterialTheme.shapes.medium)
         .clickable(enabled = !selected, onClick = onClick)
         .semantics { if (selected) stateDescription = "Selected" }
@@ -489,7 +497,7 @@ private fun PairingScreen(state: UiState, onForget: () -> Unit, dispatch: (Actio
 private fun OfflineBanner(onRetry: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -499,7 +507,11 @@ private fun OfflineBanner(onRetry: () -> Unit) {
                     .semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.labelLarge,
             )
-            TextButton(onClick = onRetry) { Text("Reconnect") }
+            TextButton(onClick = onRetry) {
+                Icon(Icons.Default.Refresh, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Reconnect")
+            }
         }
     }
 }
@@ -710,16 +722,9 @@ private fun Transcript(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             if (expanded) {
-                AlertDialog(
-                    onDismissRequest = { expanded = false },
-                    title = { Text("Extension updates") },
-                    text = {
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(state.panels) { panel -> TranscriptMessage(panel.role, panel.text) }
-                        }
-                    },
-                    confirmButton = { TextButton(onClick = { expanded = false }) { Text("Close") } },
-                )
+                SessionSheet("Extension updates", { expanded = false }) {
+                    items(state.panels) { panel -> TranscriptMessage(panel.role, panel.text) }
+                }
             }
         }
         val buttons = remember(state.commands) {

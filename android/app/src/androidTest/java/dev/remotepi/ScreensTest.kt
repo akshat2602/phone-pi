@@ -326,9 +326,17 @@ class ScreensTest {
         compose.setContent { Screens(ui.value) { actions.add(it) } }
         compose.onNodeWithContentDescription("Model: pc/a. Thinking: low").performClick()
         compose.onNodeWithText("pc/a").assertIsNotEnabled()
+        compose.onNodeWithText("Find a model").performTextInput("missing")
+        compose.onNodeWithText("No matching models.").assertExists()
+        compose.onNodeWithText("Find a model").performTextReplacement("PC/B")
+        compose.onNodeWithText("pc/a").assertDoesNotExist()
         compose.onNodeWithText("pc/b").performClick()
         compose.runOnIdle { ui.value = ui.value.copy(options = options.copy(model = "pc/b")) }
         compose.onNodeWithText("pc/b").assertIsNotEnabled()
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("high", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertEquals(1, layouts.single().lineCount)
         compose.onNodeWithText("high").performClick()
         compose.runOnIdle {
             assertEquals(listOf(Action.Model("pc/b"), Action.Thinking("high")), actions)
@@ -416,7 +424,7 @@ class ScreensTest {
         }
         compose.onNodeWithText("Demo").performClick()
         compose.onNodeWithText("Automatic retry: Off").assertIsDisplayed()
-        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithContentDescription("Close").performClick()
         compose.onNodeWithText("Take control").assertIsDisplayed()
     }
 
