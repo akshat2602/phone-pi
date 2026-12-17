@@ -2,6 +2,7 @@
 
 Read [TODO.md](TODO.md), [GOAL.md](GOAL.md), [README.md](README.md), and [PLAN.md](PLAN.md) before each change. Use the [design notes](docs/design.md) for technical decisions.
 
+- For every design, UI or UX task, read and apply the [Remote Pi design skill](.agents/skills/remote-pi-design/SKILL.md). Include this rule in delegated work. Get owner approval for screens before UI implementation.
 - Update the tracker with decisions, evidence, blockers, and the next action. Keep it current across context resets.
 - Work on one approved milestone at a time. Map each product change to a requirement ID.
 - Complete the [milestone review](PLAN.md#milestone-review) before the next milestone. Stop on unexplained scope changes or failed checks.

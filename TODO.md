@@ -5,6 +5,8 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M6, base `b15ab9b`. Verify R1–R11 for release. Include the requested R8 QR and systemd changes. Exclude R12. The owner approved the GitHub push and test APK workflow.
 
+**Design review (R1–R7, R9–R10):** The owner approved the direction, not implementation. The [design skill](.agents/skills/remote-pi-design/SKILL.md) records the rules. The local gallery compares 173 views in two themes. Next, compare app and code fonts, tighter spacing and cards from real synthetic tool output. Wait for screen approval.
+
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
 **Physical trial (R8):** The owner scanned a QR code with [Android RC 3](https://github.com/akshat2602/phone-pi/releases/tag/android-rc.3). The PC did not receive the request.
