@@ -134,6 +134,7 @@ func (r Request) Validate(local bool) error {
 
 type Session struct {
 	ID            string `json:"id"`
+	ViewID        string `json:"viewId,omitempty"`
 	PiID          string `json:"piId,omitempty"`
 	Parent        string `json:"parent,omitempty"`
 	ParentPiID    string `json:"parentPiId,omitempty"`
@@ -179,20 +180,22 @@ type Options struct {
 }
 
 type Frame struct {
-	Options  *Options  `json:"options,omitempty"`
-	Commands []Command `json:"commands,omitempty"`
-	Type     string    `json:"type"`
-	ID       uint64    `json:"id,omitempty"`
-	Error    string    `json:"error,omitempty"`
-	Sessions []Session `json:"sessions,omitempty"`
-	Session  *Session  `json:"session,omitempty"`
-	Epoch    uint64    `json:"epoch,omitempty"`
-	Control  bool      `json:"control"`
-	Ready    bool      `json:"ready"`
-	Data     []byte    `json:"data,omitempty"`
-	Messages []Message `json:"messages,omitempty"`
-	Tools    []Message `json:"tools,omitempty"`
-	Panels   []Message `json:"panels,omitempty"`
-	Delta    string    `json:"delta,omitempty"`
-	Dialog   *Dialog   `json:"dialog,omitempty"`
+	Receipt    string    `json:"receipt,omitempty"`
+	ResetDelta bool      `json:"resetDelta,omitempty"`
+	Options    *Options  `json:"options,omitempty"`
+	Commands   []Command `json:"commands,omitempty"`
+	Type       string    `json:"type"`
+	ID         uint64    `json:"id,omitempty"`
+	Error      string    `json:"error,omitempty"`
+	Sessions   []Session `json:"sessions,omitempty"`
+	Session    *Session  `json:"session,omitempty"`
+	Epoch      uint64    `json:"epoch,omitempty"`
+	Control    bool      `json:"control"`
+	Ready      bool      `json:"ready"`
+	Data       []byte    `json:"data,omitempty"`
+	Messages   []Message `json:"messages,omitempty"`
+	Tools      []Message `json:"tools,omitempty"`
+	Panels     []Message `json:"panels,omitempty"`
+	Delta      string    `json:"delta,omitempty"`
+	Dialog     *Dialog   `json:"dialog,omitempty"`
 }

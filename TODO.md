@@ -11,6 +11,28 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 The offline build, lint, eight JVM tests and 28 emulator tests passed. The large text test checked separate Stop and Release actions. I checked both themes and the 200% busy view. Next: revise tool previews and check the type study. Physical accessibility checks remain open.
 
+**M6 sync correction (R2, R3, R4, R10), base `440a239`.** Keep protocol v1, Linux control and full snapshots. Exclude UI changes, navigation and command replay.
+
+The bridge assigns a view ID when Pi replaces the branch. A new watch keeps that ID. Android clears local input on a view change.
+With an older service, an epoch change also clears input because Android cannot verify the branch.
+
+A prompt receipt confirms dispatch to the Pi API, not completion. A child receipt confirms launch only. The service does not store receipts for reconnects.
+
+Go race tests and vet passed for eight packages. The internal tests used the integration tag and synthetic data.
+The first JVM run exposed an incorrect test expectation. Android must ignore control events from other sessions.
+
+After the test correction, all 11 JVM tests passed offline. Android test sources compiled. Lint reported one icon warning and no errors.
+
+PR #2 review (R2, R3, R4, R10): The bridge keeps the view ID across extension reloads and canceled navigation. A fork or a different tree leaf gets a new ID. The control epoch still changes independently.
+
+Android clears partial text on an empty legacy message without a view ID. With a view ID, an empty message needs `resetDelta` to clear partial text.
+
+After merge `3e26a2c`, all eight Go packages passed race tests and vet with the integration tag. `TestChildLinks` checked the launch receipt and parent view with the family checks.
+
+All 13 offline JVM tests passed. Android test sources compiled. Lint found no errors and one icon warning.
+
+The independent reviewer verified the fixes and merged PR #2 at `c502144`. Next: test the composer with the sync changes. The phone trial remains open.
+
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
 **M6 · R3–R5:** The owner limited this change to the service, protocol and tests. Managed children retain the launch parent Pi ID while they run. A fork or switch removes obsolete live links.
