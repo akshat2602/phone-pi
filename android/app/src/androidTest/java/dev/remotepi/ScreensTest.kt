@@ -75,11 +75,13 @@ class ScreensTest {
     }
 
     @Test fun inspectToolOutputAndKeepErrorsVisible() {
-        val long = "status\n".repeat(9)
+        val long = "read\n" + "status\n".repeat(9) + "latest line"
         compose.setContent {
             Screens(UiState(paired = true, connected = true, current = session, ready = true,
-                messages = listOf(Message("toolResult", long), Message("toolError", "Check failed")))) {}
+                messages = listOf(Message("toolResult", long, tool = "read", target = "axis.kt"), Message("toolError", "Check failed")))) {}
         }
+        compose.onNodeWithText("Read file · axis.kt").assertIsDisplayed()
+        compose.onNodeWithText("status\nlatest line").assertIsDisplayed()
         compose.onNodeWithText("Check failed").assertIsDisplayed()
         compose.onNodeWithText("Show full output").performClick()
         compose.onNodeWithText("Show less").performClick()

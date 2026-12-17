@@ -33,7 +33,10 @@ data class ModelOptions(
 data class Command(val name: String, val source: String, val button: String = "")
 
 @Serializable
-data class Message(val role: String, val text: String, val entryId: String = "", val inactive: Boolean = false)
+data class Message(
+    val role: String, val text: String, val entryId: String = "", val inactive: Boolean = false,
+    val callId: String = "", val tool: String = "", val target: String = "",
+)
 
 @Serializable
 data class Attachment(val mimeType: String, val data: String)

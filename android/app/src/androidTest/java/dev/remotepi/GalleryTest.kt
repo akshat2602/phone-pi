@@ -46,7 +46,8 @@ class GalleryTest {
                 Message("assistant", "I fixed the redirect in auth.ts.\n\nThe router sent you to the login page before the app could restore your saved session.\n\nIt now waits for that session before it checks your login.\n\nAll 12 tests passed.")))
         val busy = chat.copy(current = session.copy(busy = true), draft = session.id to "Check private tabs, too.",
             messages = chat.messages + Message("user", "Can you check Firefox, too?"),
-            tools = listOf(Message("tool", "Run Firefox tests\nnpx playwright test login.spec.ts\n  --project=firefox\nSign in with email: OK\nRefresh with a valid session")))
+            tools = listOf(Message("tool", "bash\nRunning 2 tests\nFirefox\nSign in with email: OK\nRefresh with a valid session",
+                tool = "bash", target = "npx playwright test", callId = "sample")))
         val pc = chat.copy(current = session.copy(owner = "pc"), control = false)
         val ui = mutableStateOf(UiState())
         val scale = mutableStateOf(1f)

@@ -713,7 +713,7 @@ private fun Transcript(
             // Anchor the bottom even when a tool starts before the first reply token.
             item(key = "bottom") { Spacer(Modifier.height(1.dp)) }
             items(state.tools) { tool ->
-                TranscriptMessage(tool.role, tool.text, if (state.connected) "In progress" else "Last update")
+                ToolCard(tool, state.connected)
             }
             if (state.delta.isNotEmpty()) item(key = "latest") {
                 val replyStatus = if (state.connected) "Live reply" else "Partial reply"
@@ -721,7 +721,8 @@ private fun Transcript(
             }
             items(count = state.messages.size, key = { state.messages.lastIndex - it }) { index ->
                 val message = state.messages[state.messages.lastIndex - index]
-                TranscriptMessage(message.role, message.text)
+                if (message.role == "toolResult" || message.role == "toolError") ToolCard(message, state.connected)
+                else TranscriptMessage(message.role, message.text)
             }
             if (state.messages.isEmpty() && state.delta.isEmpty()) {
                 item { Text("No messages yet.", style = MaterialTheme.typography.bodyMedium) }
@@ -805,6 +806,55 @@ internal fun replyClip(text: String): ClipData = ClipData.newPlainText("Pi reply
 }
 
 @Composable
+private fun ToolCard(message: Message, connected: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val failed = message.role == "toolError"
+    val active = message.role == "tool"
+    val name = message.tool.ifBlank { message.text.substringBefore('\n') }
+    val action = when (name) {
+        "bash" -> "Run command"
+        "read" -> "Read file"
+        "edit" -> "Edit file"
+        "write" -> "Write file"
+        "ls" -> "List files"
+        "grep", "find" -> "Search"
+        "subagent" -> "Run subagent"
+        else -> if (message.tool.isNotBlank()) "Run ${message.tool}" else "Tool output"
+    }
+    val output = if (message.tool.isNotBlank() || action != "Tool output")
+        message.text.substringAfter('\n', "") else message.text
+    val status = when {
+        failed -> "Failed"
+        active && !connected -> "Last update"
+        active -> "In progress"
+        else -> "Complete"
+    }
+    val tint = when {
+        failed -> colors.onErrorContainer
+        active -> colors.secondary
+        else -> colors.primary
+    }
+    var expanded by remember(message.callId, message.role) { mutableStateOf(false) }
+    val fold = output.length > 160 || output.count { it == '\n' } >= 3
+    val preview = if (fold && !expanded) output.trimEnd().takeLast(240).lines().takeLast(2).joinToString("\n") else output
+    Column(Modifier.fillMaxWidth().background(if (failed) colors.errorContainer else colors.surfaceContainer,
+        MaterialTheme.shapes.medium).padding(horizontal = 10.dp, vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (!active) Icon(if (failed) Icons.Default.Close else Icons.Default.Check, null, Modifier.size(16.dp), tint = tint)
+            Text(if (message.target.isBlank()) action else "$action · ${message.target}",
+                Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text(status, style = MaterialTheme.typography.labelMedium, color = tint)
+        }
+        if (preview.isNotEmpty()) Text(preview, style = CodeStyle,
+            color = if (failed) colors.onErrorContainer else colors.onSurface,
+            maxLines = if (fold && !expanded) 3 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+        if (fold) TextButton(onClick = { expanded = !expanded }) {
+            Text(if (expanded) "Show less" else "Show full output")
+        }
+    }
+}
+
+@Composable
 private fun TranscriptMessage(role: String, text: String, replyStatus: String? = null) {
     val colors = MaterialTheme.colorScheme
     if (role == "user") {
@@ -817,13 +867,9 @@ private fun TranscriptMessage(role: String, text: String, replyStatus: String? =
         return
     }
     val assistant = role == "assistant"
-    val tool = role in listOf("tool", "toolError", "toolResult")
-    val failed = role == "toolError" || role == "error"
+    val failed = role == "error"
     val title = when (role) {
         "assistant" -> if (replyStatus == null) "Pi" else "Pi · $replyStatus"
-        "tool" -> if (replyStatus == null) "Tool" else "Tool · $replyStatus"
-        "toolError" -> "Tool failed"
-        "toolResult" -> "Tool result"
         "warning" -> "Warning"
         "error" -> "Error"
         "info" -> "Notice"
@@ -839,17 +885,11 @@ private fun TranscriptMessage(role: String, text: String, replyStatus: String? =
             Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
                 color = when {
                     failed -> colors.onErrorContainer
-                    role == "warning" || role == "tool" -> colors.tertiary
+                    role == "warning" -> colors.tertiary
                     else -> colors.primary
                 })
         }
-        var expanded by remember(role) { mutableStateOf(false) }
-        val collapse = tool && !failed && (text.length > 240 || text.count { it == '\n' } >= 4)
-        Text(text, style = if (tool) CodeStyle else MaterialTheme.typography.bodyMedium,
-            color = if (failed) colors.onErrorContainer else colors.onSurface,
-            maxLines = if (collapse && !expanded) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
-        if (collapse) TextButton(onClick = { expanded = !expanded }) {
-            Text(if (expanded) "Show less" else "Show full output")
-        }
+        Text(text, style = MaterialTheme.typography.bodyMedium,
+            color = if (failed) colors.onErrorContainer else colors.onSurface)
     }
 }

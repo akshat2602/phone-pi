@@ -149,6 +149,9 @@ type Session struct {
 }
 
 type Message struct {
+	CallID   string `json:"callId,omitempty"`
+	Tool     string `json:"tool,omitempty"`
+	Target   string `json:"target,omitempty"`
 	Inactive bool   `json:"inactive,omitempty"`
 	EntryID  string `json:"entryId,omitempty"`
 	Role     string `json:"role"`

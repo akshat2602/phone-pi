@@ -35,7 +35,11 @@ The independent reviewer verified the fixes and merged PR #2 at `c502144`. At `2
 
 **Typography (R1, R2, R4):** The owner approved pair A and both SIL Open Font License 1.1 notices. Android uses Adwaita Sans from `adwaita-fonts` 51.0 and [JetBrains Mono NL 2.304](https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304). Both fonts and notices in the APK matched the source files byte for byte.
 
-The offline build, 13 JVM tests and 29 emulator tests passed. Lint reported one warning and no errors. I checked both themes, code, paths and 200% text. Next: revise tool previews. The phone trial remains open.
+The offline build, 13 JVM tests and 29 emulator tests passed. Lint reported one warning and no errors. I checked both themes, code, paths and 200% text. The phone trial remains open.
+
+**Tool cards (R2, R9, R10):** The bridge sends call identity, tool type and a limited target. It omits arbitrary shell arguments from titles. Android shows the latest lines with expandable output.
+
+The service and wire packages passed race tests with integration and vet. The Android build, lint and 29 emulator tests passed. Next: test navigation and recent path suggestions.
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 

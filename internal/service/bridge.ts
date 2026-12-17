@@ -10,17 +10,36 @@ type Action = { op: "clone" | "reload" | "stop" | "compact" | "details" | "butto
   | { op: "answer" | "cancelDialog"; ticket: string; piId: string; text: string }
   | { op: "result"; ticket: string; error?: string; text: string };
 
-type Message = { role: string; toolName?: string; isError?: boolean; content?: string | { type: string; text?: string; name?: string }[]; errorMessage?: string };
+type Message = { role: string; toolName?: string; toolCallId?: string; isError?: boolean; content?: string | { type: string; text?: string; name?: string; id?: string; arguments?: unknown }[]; errorMessage?: string };
 
-function display(message: Message) {
+// Never forward shell arguments, file contents or extension input as labels.
+function toolTarget(name: string, args: unknown) {
+  if (!args || typeof args !== "object") return;
+  if (name === "bash" && "command" in args && typeof args.command === "string") {
+    return args.command.trim().match(/^(go test|git (?:diff|status)|npm test|npx playwright test|pytest|cargo test)(?=\s|$)/)?.[1];
+  }
+  if (["read", "write", "edit", "ls", "grep", "find"].includes(name) && "path" in args && typeof args.path === "string") {
+    const file = args.path.split("/").pop();
+    if (file && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(file)) return file.slice(-96);
+  }
+}
+
+function display(message: Message, targets?: Map<string, string>) {
   const content = message.content;
   const text = typeof content === "string" ? content : content?.map(part => {
     if (part.type === "text") return part.text;
-    if (part.type === "toolCall") return part.name;
+    if (part.type === "toolCall" && part.id && part.name) {
+      const target = toolTarget(part.name, part.arguments);
+      if (target) targets?.set(part.id, target);
+    }
     if (part.type === "image") return "[Image]";
   }).filter(Boolean).join("\n");
   if (message.role === "toolResult") {
-    return { role: message.isError ? "toolError" : "toolResult", text: [message.toolName, text].filter(Boolean).join("\n") };
+    const callId = message.toolCallId;
+    const target = callId ? targets?.get(callId) : undefined;
+    if (callId) targets?.delete(callId);
+    return { role: message.isError ? "toolError" : "toolResult", callId, target, tool: message.toolName,
+      text: [message.toolName, text].filter(Boolean).join("\n") };
   }
   return { role: message.role, text: [text, message.errorMessage].filter(Boolean).join("\n") };
 }
@@ -97,9 +116,11 @@ export default function remote(pi: ExtensionAPI) {
       .map(({ name, source }) => ({ name, source, button: source === "extension" ? buttons.get(name) : undefined }));
   }
 
+  const targets = new Map<string, string>();
   function snapshot(ctx: ExtensionContext, branchChanged = false) {
     const sessions = ctx.sessionManager;
-    const messages = sessions.getBranch().flatMap(entry => entry.type === "message" ? [display(entry.message)] : []);
+    targets.clear();
+    const messages = sessions.getBranch().flatMap(entry => entry.type === "message" ? [display(entry.message, targets)] : []);
     emit("ready", { viewId: link.viewId, panels: panels(), branchChanged, options: options(ctx), commands: commands(), piId: sessions.getSessionId(), path: sessions.getSessionFile(), cwd: sessions.getCwd(),
       name: sessions.getSessionName(), messages: messages.filter(m => m.text), busy: !ctx.isIdle() });
   }
@@ -312,30 +333,33 @@ export default function remote(pi: ExtensionAPI) {
   });
   pi.on("session_info_changed", event => { emit("name", { name: event.name }); });
   pi.on("agent_start", () => { emit("busy"); });
-  const tools = new Map<string, { role: string; text: string }>();
+  const tools = new Map<string, { role: string; text: string; callId: string; tool: string; target?: string }>();
   function progress() {
     emit("tools", { messages: [...tools.values()] });
   }
   pi.on("tool_execution_start", event => {
-    tools.set(event.toolCallId, { role: "tool", text: event.toolName });
+    const target = toolTarget(event.toolName, event.args);
+    if (target) targets.set(event.toolCallId, target);
+    tools.set(event.toolCallId, { role: "tool", text: event.toolName, tool: event.toolName, callId: event.toolCallId, target });
     progress();
   });
   pi.on("tool_execution_update", event => {
     const result = event.partialResult;
-    if (!tools.has(event.toolCallId) || !Array.isArray(result?.content)) return;
+    const active = tools.get(event.toolCallId);
+    if (!active || !Array.isArray(result?.content)) return;
     const text = display({ role: "tool", content: result.content }).text.slice(-2048);
     if (!text) return;
-    tools.set(event.toolCallId, { role: "tool", text: event.toolName + "\n" + text });
+    active.text = event.toolName + "\n" + text;
     progress();
   });
   pi.on("tool_execution_end", event => {
     if (tools.delete(event.toolCallId)) progress();
   });
-  pi.on("agent_settled", () => { tools.clear(); emit("idle"); });
+  pi.on("agent_settled", () => { tools.clear(); targets.clear(); emit("idle"); });
   pi.on("message_update", ({ assistantMessageEvent: event }) => {
     if (event.type === "text_delta") emit("delta", { text: event.delta });
   });
-  pi.on("message_end", ({ message }) => { emit("message", { message: display(message) }); });
+  pi.on("message_end", ({ message }) => { emit("message", { message: display(message, targets) }); });
   // Pi 1.10 shares one UI context. Its prompt events omit choices and deadlines.
   type Question = { id: string; kind: string; title: string; message: string; choices: string[];
     deadline: number; remote: boolean; finish: (answer?: string) => boolean };

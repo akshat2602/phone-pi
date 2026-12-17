@@ -306,7 +306,7 @@ func TestReconnectDuringToolOutput(t *testing.T) {
 	phone.send(wire.Request{Op: wire.Prompt, Session: ready.Session.ID, Epoch: ready.Epoch, Text: "show progress"})
 	phone.wait("tools")
 	partial := phone.wait("tools").Tools
-	if len(partial) != 1 || !strings.Contains(partial[0].Text, "partial") {
+	if len(partial) != 1 || partial[0].Tool != "bash" || partial[0].CallID == "" || partial[0].Target != "" || !strings.Contains(partial[0].Text, "partial") {
 		t.Fatal("missing partial tool output")
 	}
 	phone.conn.Close()
@@ -320,7 +320,7 @@ func TestReconnectDuringToolOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 	result := phone.wait("message").Messages
-	if len(result) != 1 || result[0].Role != "toolResult" || !strings.Contains(result[0].Text, "partial\ncomplete") {
+	if len(result) != 1 || result[0].CallID != partial[0].CallID || result[0].Role != "toolResult" || !strings.Contains(result[0].Text, "partial\ncomplete") {
 		t.Fatal("missing final tool output")
 	}
 	resume <- struct{}{}
@@ -350,7 +350,8 @@ func TestPhoneToolResults(t *testing.T) {
 	ready := phone.wait("snapshot")
 	phone.send(wire.Request{Op: wire.Prompt, Session: ready.Session.ID, Epoch: ready.Epoch, Text: "read fixtures"})
 	for _, role := range []string{"toolResult", "toolError"} {
-		if tools := phone.wait("tools").Tools; len(tools) != 1 || tools[0].Text != "read" {
+		tools := phone.wait("tools").Tools
+		if len(tools) != 1 || tools[0].Text != "read" || tools[0].Tool != "read" || tools[0].Target == "" {
 			t.Fatal("missing read progress")
 		}
 		if len(phone.wait("tools").Tools) != 0 {
@@ -359,6 +360,9 @@ func TestPhoneToolResults(t *testing.T) {
 		messages := phone.wait("message").Messages
 		if len(messages) != 1 || messages[0].Role != role || !strings.HasPrefix(messages[0].Text, "read\n") {
 			t.Fatalf("missing %s", role)
+		}
+		if messages[0].CallID != tools[0].CallID || messages[0].Target != tools[0].Target {
+			t.Fatal("tool result lost its identity or target")
 		}
 		if role == "toolResult" && !strings.Contains(messages[0].Text, "sample result") {
 			t.Fatal("missing file content")
