@@ -16,7 +16,18 @@ The offline installer test passed. I did not change network access or restart th
 **General release condition:** Users must be able to pair without Tailscale setup or policy edits. Test a restricted network before general release.
 The R12 relay is one option. The current direct connection cannot bypass a tailnet policy.
 
-**Next:** Verify the Android pairing correction before the next [physical trial](docs/release-checks.md#physical-trial-gate).
+**Next:** Test QR pairing and session access on the phone with Android RC 4. Continue the [physical trial](docs/release-checks.md#physical-trial-gate).
+
+R8: Android now waits for the authenticated session connection before it shows Sessions. QR pairing no longer shows a manual fingerprint prompt.
+After a lost response, Reconnect checks the same key without another scan.
+
+The first run passed 27 of 28 tests. The test expected Forget instead of Forget PC in the confirmation dialog.
+After the test correction, all 28 emulator tests and eight JVM tests passed. Lint reported seven warnings and no errors.
+
+The Android 15 emulator accepted the RC 3 upgrade and stopped after testing. The PC pairing and command tests passed with race checks.
+The offline installation test passed with a fresh build.
+
+RC 4 APK SHA-256: `8cb211a0fbf3ad5b70172dd2e3b434f5c92f35d7d0386b6879201b5baee3cc90`.
 
 The Android redesign covers `1423779..5b930af` (R1, R2, R3, R4, R6, R8, R10).
 The GitHub download passed the SHA-256 check and matched the tested APK byte for byte.

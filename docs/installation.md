@@ -27,6 +27,10 @@ Do not open a public port.
 2. Open Remote Pi on the phone and select **Scan QR code**. Scan the code within two minutes.
 
 The first valid scan grants access to Pi with your account permissions. Keep the code private.
+You do not need to compare codes. Remote Pi checks access before it shows the session list.
+
+If the PC does not confirm pairing, check TCP port 8443 and select **Reconnect**.
+If the PC denies access, select **Forget PC** and scan a new code from `remote-pi pair`.
 The service starts at login and uses your installed Pi. It does not need a terminal.
 If Tailscale is missing or offline, installation finishes with a warning. The service checks again every 15 seconds.
 

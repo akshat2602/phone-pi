@@ -21,7 +21,7 @@ import okhttp3.WebSocketListener
 
 class RemoteModel(app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
     private val connection = Connection(app)
-    private val updates = MutableStateFlow(UiState(paired = connection.paired()))
+    private val updates = MutableStateFlow(UiState(verifyAccess = connection.hasRecord()))
     val state = updates.asStateFlow()
     private var socket: WebSocket? = null
     private var foreground = false
@@ -29,13 +29,12 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
     private var requestId = 0L
     private var retry: Job? = null
     private var backoff = 1000L
-    private var pairing = false
     private var opening = 0L
 
     fun start() {
         if (foreground) return
         foreground = true
-        if (state.value.paired) connect()
+        if (state.value.paired || state.value.verifyAccess) connect()
     }
 
     fun stop() {
@@ -56,6 +55,12 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
 
     private fun lost(revoked: Boolean = false) {
         disconnect()
+        if (state.value.verifyAccess) {
+            updates.value = state.value.copy(error = if (revoked)
+                "PC denied access. Select Forget PC and scan a new code."
+            else "Cannot reach the PC. Check Tailscale access to TCP port 8443 and select Reconnect.")
+            return
+        }
         updates.value = state.value.copy(error = if (revoked) "PC denied access. Check pairing." else "Connection lost. Check Tailscale.")
         if (!revoked && foreground) {
             retry = viewModelScope.launch {
@@ -67,8 +72,9 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
     }
 
     private fun connect() {
-        if (!foreground || !state.value.paired) return
+        if (!foreground || !(state.value.paired || state.value.verifyAccess)) return
         disconnect()
+        if (state.value.verifyAccess) updates.value = state.value.copy(error = null)
         val attempt = generation
         val listener = object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
@@ -79,7 +85,7 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
                     }
                     socket = webSocket
                     backoff = 1000L
-                    updates.value = state.value.copy(connected = true, error = null)
+                    updates.value = state.value.copy(paired = true, verifyAccess = false, connected = true, error = null)
                     val selected = saved.get<String>("session")
                     if (selected == null) send(Op.list) else send(Op.watch, selected)
                 }
@@ -178,20 +184,18 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
     }
 
     private fun pair(invitation: String) {
-        if (pairing || state.value.paired) return
-        pairing = true
+        if (state.value.pairing || state.value.paired || state.value.verifyAccess) return
+        updates.value = UiState(pairing = true)
         viewModelScope.launch {
-            try {
-                connection.pair(invitation) { code -> updates.value = UiState(pendingFingerprint = code) }
-                updates.value = UiState(paired = true)
-                connect()
+            val status = try {
+                connection.pair(invitation)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                updates.value = UiState(error = "Pairing failed. Check Tailscale and request a new invitation.")
-            } finally {
-                pairing = false
+                null
             }
+            updates.value = pairingResult(status, connection.hasRecord())
+            if (status == 204) connect()
         }
     }
 

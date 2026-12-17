@@ -10,6 +10,9 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollToIndex
@@ -61,6 +64,29 @@ class ScreensTest {
         compose.onNodeWithText("Show full output").performClick()
         compose.onNodeWithText("Show less").performClick()
         compose.onNodeWithText("Show full output").assertExists()
+    }
+
+    @Test fun pairingNeedsConfirmedAccess() {
+        val ui = mutableStateOf(UiState(pairing = true))
+        val actions = mutableListOf<Action>()
+        compose.setContent { Screens(ui.value) { actions.add(it) } }
+        compose.onNodeWithText("Contacting the PC…").assertIsDisplayed()
+        compose.onNodeWithText("fingerprint", substring = true).assertDoesNotExist()
+        compose.runOnIdle { ui.value = pairingResult(null, true) }
+        compose.onNodeWithText("Sessions").assertDoesNotExist()
+        compose.onNodeWithText("TCP port 8443", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Reconnect").performClick()
+        compose.onNodeWithText("Forget PC").performClick()
+        compose.onNode(hasText("Forget PC") and hasAnyAncestor(isDialog())).performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(Action.Retry, Action.Forget), actions)
+            ui.value = pairingResult(403, false)
+        }
+        compose.onNodeWithText("PC refused pairing.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Scan QR code").assertIsDisplayed()
+        compose.runOnIdle { ui.value = pairingResult(204, true) }
+        compose.onNodeWithText("Checking access…").assertIsDisplayed()
+        compose.onNodeWithText("Sessions").assertDoesNotExist()
     }
 
     @Test fun pairWithCamera() {

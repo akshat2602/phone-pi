@@ -36,7 +36,8 @@ data class Attachment(val mimeType: String, val data: String)
 data class UiState(
     val paired: Boolean = false,
     val connected: Boolean = false,
-    val pendingFingerprint: String? = null,
+    val pairing: Boolean = false,
+    val verifyAccess: Boolean = false,
     val error: String? = null,
     val sessions: List<Session> = emptyList(),
     val options: ModelOptions? = null,
@@ -60,6 +61,13 @@ data class UiState(
     val draft: Pair<String, String>? = null,
 ) {
     val dialogOpen get() = dialog != null
+}
+
+internal fun pairingResult(status: Int?, hasRecord: Boolean): UiState = when {
+    status == 204 -> UiState(verifyAccess = true)
+    status == 403 -> UiState(error = "PC refused pairing. Run remote-pi pair and scan a new code.")
+    hasRecord -> UiState(verifyAccess = true, error = "No confirmation from the PC. Check Tailscale access to TCP port 8443. Select Reconnect to check this key.")
+    else -> UiState(error = "Pairing failed. Run remote-pi pair and scan a new code.")
 }
 
 internal fun UiState.disconnected() = copy(

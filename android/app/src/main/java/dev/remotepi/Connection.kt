@@ -17,7 +17,6 @@ import java.io.IOException
 import java.net.Proxy
 import java.security.KeyPairGenerator
 import java.security.KeyStore
-import java.security.MessageDigest
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.security.spec.ECGenParameterSpec
@@ -42,7 +41,7 @@ internal class Connection(context: Context) {
     private val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
     private var client: OkHttpClient? = null
 
-    fun paired() = record.baseFile.exists()
+    fun hasRecord() = record.baseFile.exists()
 
     private fun configure(pc: Pc): OkHttpClient {
         val cert = CertificateFactory.getInstance("X.509").generateCertificate(
@@ -71,23 +70,20 @@ internal class Connection(context: Context) {
             .build()
     }
 
-    suspend fun pair(invitation: String, showCode: (String) -> Unit) = withContext(Dispatchers.IO) {
-        check(!paired())
+    suspend fun pair(invitation: String) = withContext(Dispatchers.IO) {
+        check(!hasRecord())
         val (pc, token) = Pc.invitation(invitation)
         val spec = KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_SIGN)
             .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
             .setDigests(KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_NONE)
             .build()
-        val key = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").apply {
+        KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").apply {
             initialize(spec)
         }.generateKeyPair()
-        val code = MessageDigest.getInstance("SHA-256").digest(key.public.encoded).take(8)
-            .joinToString("") { "%02x".format(it) }
         val http = configure(pc)
         client = http
         val request = Request.Builder().url("https://${pc.address}/pair")
             .header("Remote-Pi-Invite", token).post(ByteArray(0).toRequestBody()).build()
-        withContext(Dispatchers.Main) { showCode(code) }
         val out = record.startWrite()
         try {
             out.write(pc.encode().toByteArray())
@@ -97,16 +93,10 @@ internal class Connection(context: Context) {
             throw failure
         }
         check(record.readFully().decodeToString() == pc.encode())
-        val status = try {
-            http.newCall(request).execute().use { it.code }
-        } catch (_: IOException) {
-            // The PC can approve before the response is lost. Check the same key on /session.
-            return@withContext
-        }
-        if (status == 403) {
-            forget()
-            error("PC refused pairing.")
-        }
+        // Keep the key if the response is lost. Only the PC can confirm access.
+        val status = http.newCall(request).execute().use { it.code }
+        if (status == 403) forget()
+        status
     }
 
     suspend fun connect(listener: WebSocketListener) = withContext(Dispatchers.IO) {

@@ -13,6 +13,18 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class ConnectionTest {
+    @Test fun onlyNoContentStartsAccessVerificationWithoutAnError() {
+        for (code in listOf(null, 200, 302, 500)) {
+            val pending = pairingResult(code, true)
+            assertTrue(!pending.paired && pending.verifyAccess && pending.error != null)
+            assertTrue(pending.disconnected().verifyAccess)
+        }
+        val rejected = pairingResult(403, false)
+        assertTrue(!rejected.paired && !rejected.verifyAccess && rejected.error != null)
+        val accepted = pairingResult(204, true)
+        assertTrue(!accepted.paired && accepted.verifyAccess && accepted.error == null)
+    }
+
     @Test fun forgetClosesTheOldClientOffTheCallerThread() {
         val caller = Thread.currentThread()
         val canceled = CountDownLatch(1)

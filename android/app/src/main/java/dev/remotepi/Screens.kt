@@ -174,7 +174,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
             ) {
                 Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
                     if (!state.paired) {
-                        PairingScreen(state.pendingFingerprint, state.error) { dispatch(Action.Pair(it)) }
+                        PairingScreen(state, { showForget = true }, dispatch)
                     } else {
                         if (!state.connected) OfflineBanner { dispatch(Action.Retry) }
                         state.error?.takeIf { it.isNotBlank() }?.let { ErrorText(it) }
@@ -370,7 +370,7 @@ fun Screens(state: UiState, dispatch: (Action) -> Unit) {
                 dismissButton = { TextButton(onClick = { rename = false }) { Text("Cancel") } },
             )
         }
-        if (state.paired && showForget) {
+        if ((state.paired || state.verifyAccess) && showForget) {
             AlertDialog(
                 onDismissRequest = { showForget = false },
                 title = { Text("Forget this PC?") },
@@ -407,7 +407,7 @@ private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PairingScreen(fingerprint: String?, error: String?, onPair: (String) -> Unit) {
+private fun PairingScreen(state: UiState, onForget: () -> Unit, dispatch: (Action) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val height = maxHeight
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = height).padding(14.dp),
@@ -420,28 +420,28 @@ private fun PairingScreen(fingerprint: String?, error: String?, onPair: (String)
         PairIllustration()
         Spacer(Modifier.height(10.dp))
         Text(
-            if (fingerprint == null) "Pair with your PC" else "Connect to PC",
+            "Pair with your PC",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.height(12.dp))
-        if (fingerprint != null) {
-            Text("For a manual PC prompt, approve only if the fingerprints match.")
-            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
-                Text(
-                    text = fingerprint,
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontFamily = FontFamily.Monospace,
-                )
+        if (state.pairing || state.verifyAccess) {
+            if (state.error == null) {
+                Text(if (state.pairing) "Contacting the PC…" else "Checking access…",
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            } else {
+                ErrorText(state.error)
+                Button(onClick = { dispatch(Action.Retry) }) { Text("Reconnect") }
+                TextButton(onClick = onForget) { Text("Forget PC") }
             }
+            Spacer(Modifier.weight(1f))
         } else {
             var scanError by remember { mutableStateOf(false) }
             val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
                 val text = result.contents
                 if (text != null && runCatching { Pc.invitation(text) }.isSuccess) {
-                    onPair(text)
+                    dispatch(Action.Pair(text))
                 } else if (result.originalIntent != null) {
                     scanError = true
                 }
@@ -470,8 +470,8 @@ private fun PairingScreen(fingerprint: String?, error: String?, onPair: (String)
                 Text("Scan QR code", style = MaterialTheme.typography.titleMedium)
             }
             if (scanError) ErrorText("Check camera access and scan a Remote Pi code.")
+            state.error?.let { ErrorText(it) }
         }
-        error?.takeIf { it.isNotBlank() }?.let { ErrorText(it) }
         }
     }
 }
