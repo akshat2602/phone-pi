@@ -7,7 +7,10 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** Publish the Android test upgrade from `1423779` (R1, R2, R3, R4, R6, R8, R10). Keep the [physical trial](docs/release-checks.md#physical-trial-gate) separate.
+**Next:** The owner will install [Android RC 3](https://github.com/akshat2602/phone-pi/releases/tag/android-rc.3) for the [physical trial](docs/release-checks.md#physical-trial-gate).
+
+The Android redesign covers `1423779..5b930af` (R1, R2, R3, R4, R6, R8, R10).
+The GitHub download passed the SHA-256 check and matched the tested APK byte for byte.
 
 The offline debug build, seven JVM tests and 27 emulator tests passed. Lint found no errors, six version warnings and one icon warning.
 Android 15 accepted the upgrade from version code 2 to 3 with the same v2 signer.
