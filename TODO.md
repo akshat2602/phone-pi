@@ -53,7 +53,9 @@ The offline build, 15 JVM tests, 30 emulator tests and RC 4 upgrade passed. Lint
 
 The APK uses the RC 4 signer. SHA-256: `5398459df90d285b4bfc4f27c5ee33287e81f4be47bea1fe95c69a70e3866310`. The local comparison gallery contains 15 views per theme.
 
-Next: ask before publication or a PC service update. Verify the phone trial separately. The installed PC service needs an update for tool targets and live identity checks.
+The owner approved publication. I pushed `main` and `android-rc.5` at `7088689` and published the [private prerelease](https://github.com/akshat2602/phone-pi/releases/tag/android-rc.5). The downloaded APK and checksum file matched the local files byte for byte.
+
+Next: verify the phone trial separately. Ask before a PC service update for tool targets and live identity checks.
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
