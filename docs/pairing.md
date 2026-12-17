@@ -6,7 +6,7 @@ Do not pair an untrusted phone. A paired device can control Pi with the permissi
 ## Prerequisites
 
 - Linux with a `tailscale0` interface, Pi, and the [local launcher](linux.md).
-- Android 10 or later with Tailscale. Restrict tailnet access to the two test devices.
+- Android 10 or later with Tailscale. Check [Tailscale access to TCP port 8443](installation.md#tailscale-access).
 - JDK 17, Gradle 8.11.1, Android SDK 35, and an authorized Android test device for device tests.
 
 ## Build checks

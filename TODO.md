@@ -7,7 +7,16 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Owner decision:** Finish all local implementation and release checks before the phone trial. Do not start an interim demo. Keep the physical and separate network checks open until the final trial.
 
-**Next:** The owner will install [Android RC 3](https://github.com/akshat2602/phone-pi/releases/tag/android-rc.3) for the [physical trial](docs/release-checks.md#physical-trial-gate).
+**Physical trial (R8):** The owner scanned a QR code with [Android RC 3](https://github.com/akshat2602/phone-pi/releases/tag/android-rc.3). The PC did not receive the request.
+Tailscale reported 43 drops to TCP port 8443 with no matching rule.
+
+The owner changed the test tailnet policy. The installer shows a wildcard grant and explains how to restrict it.
+The offline installer test passed. I did not change network access or restart the service.
+
+**General release condition:** Users must be able to pair without Tailscale setup or policy edits. Test a restricted network before general release.
+The R12 relay is one option. The current direct connection cannot bypass a tailnet policy.
+
+**Next:** Verify the Android pairing correction before the next [physical trial](docs/release-checks.md#physical-trial-gate).
 
 The Android redesign covers `1423779..5b930af` (R1, R2, R3, R4, R6, R8, R10).
 The GitHub download passed the SHA-256 check and matched the tested APK byte for byte.

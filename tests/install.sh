@@ -12,6 +12,8 @@ printf '%s\n' '#!/bin/sh' 'exec /bin/cp "$HOME/candidate" "$4"' > "$sandbox/bin/
 chmod +x "$sandbox/bin/systemctl" "$sandbox/bin/go"
 cp "$1" "$sandbox/candidate"
 PATH=$sandbox/bin ./install.sh > "$sandbox/output" 2>&1 || { tail -10 "$sandbox/output"; exit 1; }
+grep -Fq '{"src":["*"],"dst":["*"],"ip":["tcp:8443"]}' "$sandbox/output"
+grep -Fq 'https://login.tailscale.com/admin/acls' "$sandbox/output"
 grep -q 'Warning: Remote Pi is installed' "$sandbox/output"
 grep -q 'enable --now remote-pi.service' "$sandbox/commands"
 grep -q '^ExecStart=%h/.local/bin/remote-pi serve --phone auto$' "$XDG_CONFIG_HOME/systemd/user/remote-pi.service"

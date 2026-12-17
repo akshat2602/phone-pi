@@ -41,8 +41,15 @@ WantedBy=default.target
 EOF
 systemctl --user daemon-reload
 systemctl --user enable --now remote-pi.service
+cat <<'EOF'
+Before pairing, allow TCP port 8443 in https://login.tailscale.com/admin/acls
+If no rule covers this connection, add this entry to the grants array:
+  {"src":["*"],"dst":["*"],"ip":["tcp:8443"]}
+This default example allows access to port 8443 on all tailnet devices, not only Remote Pi.
+For less access, restrict src to your phone and dst to your PC.
+EOF
 if ! "$bin" check-tailnet; then
-    echo 'Warning: Remote Pi is installed. Phone access will start when Tailscale connects.' >&2
+    echo 'Warning: Remote Pi is installed. Connect Tailscale before pairing.' >&2
 elif [ -t 0 ] && [ -t 1 ]; then
     exec "$bin" pair
 else

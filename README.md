@@ -4,7 +4,7 @@ Remote Pi will let you control [Pi](https://github.com/earendil-works/pi) on Lin
 The same Pi process will keep its tools, files, and conversation on the PC when you switch devices.
 
 **Status: Linux and emulator handoff passed. Physical phone verification remains open.** See the [Linux test guide](docs/linux.md) and [pairing test](docs/pairing.md).
-**Pair:** Run `./install.sh` on Linux. Scan the private QR code in the Android app.
+**Pair:** [Allow TCP port 8443 on your tailnet](docs/installation.md#tailscale-access). Run `./install.sh` on Linux. Scan the private QR code in the Android app.
 The service starts at login. Run `remote-pi pair` for a new code.
 
 Download the [Android test APK](https://github.com/akshat2602/phone-pi/releases) from a prerelease.

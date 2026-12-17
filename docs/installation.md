@@ -2,7 +2,24 @@
 
 Use your normal Pi account on Linux with systemd, Go, `qrencode` and a private `XDG_RUNTIME_DIR`.
 Use the [Android test APK](https://github.com/akshat2602/phone-pi/releases) with QR support on Android 10 or later. The first candidate, RC 1, does not support QR codes.
-Both devices need Tailscale for pairing. Restrict tailnet access to your phone.
+Both devices need Tailscale for pairing.
+
+## Tailscale access
+
+Allow TCP port 8443 from the phone to the PC before you scan the QR code.
+If an existing rule allows this connection, skip this step.
+Otherwise, ask a tailnet administrator to add this entry to the `grants` array in [Access controls](https://login.tailscale.com/admin/acls).
+
+```json
+{"src":["*"],"dst":["*"],"ip":["tcp:8443"]}
+```
+
+This example allows all tailnet sources to reach TCP port 8443 on all destinations, including other services.
+For less access, restrict `src` to your phone and `dst` to your PC.
+You can use [device tags](https://tailscale.com/kb/1068/tags) instead of IP addresses.
+
+Keep the existing rules. The installer shows the example but does not change your policy.
+Do not open a public port.
 
 ## Install and pair
 
