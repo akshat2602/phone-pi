@@ -4,7 +4,18 @@
 
 ### Android design reset — Pi (R1–R11)
 
-- [ ] Pi (R1): review pending design-language choices before seeking approval. No product screens yet.
+- [ ] Review infrastructure (R1): stage a local review route and separate versioned response without changing ballots or saved feedback.
+- [ ] Review controls (R1): allow a separate, explicit language decision and local change requests.
+- [ ] Inventory editor (R1–R11): consolidate five Android workflow audits and prioritize redesign regressions.
+- [ ] Emulator QA (R1–R2): reproduce narrow IME and busy action crowding on the unchanged Android app.
+- [ ] Session QA (R3–R5, R10): verify failed navigation ownership and reconnect identity against service code.
+- [ ] State QA (R1–R2, R10): check attachment retention and stale reply labels against actual state transitions.
+- [ ] System editor (R1–R2): record the selected visual rules, inferred adaptations and evidence separately from approval.
+- [ ] Specimen shell (R1): compose a responsive two-theme component review with shared type and color roles.
+- [ ] Reading sample (R1–R2): demonstrate opposing edges and genuine incremental synthetic output.
+- [ ] Changes sample (R1–R2): demonstrate signed diffs, grouped reads, code and test outcomes.
+- [ ] Controls sample (R1): demonstrate selection, compact menus, field states and sheet dismissal.
+- [ ] Pi (R1): review the consolidated specimen before information architecture and screen proposals.
 - [ ] Verify real-provider replies and live say separately (Pi, R2).
 
 ### M6 release (R1–R11) — open
@@ -17,7 +28,7 @@ Base `b15ab9b`. Includes the owner-requested QR pairing and systemd changes, not
 - [ ] Confirm the first release's setup requirements with the owner: can first-release users be asked to install Tailscale and adjust its access rules, or must pairing work without those steps from day one? The [README](README.md#scope-decisions) assumes Tailscale first; earlier notes require setup-free pairing and a restricted-network test before general release. Leave both in place pending confirmation.
 - [ ] Get approval for physical device access and any network changes or PC restart needed for the trial.
 - [ ] Pair by QR on the phone; verify access, second-pair rejection, revocation and replacement.
-- [ ] Verify physical TalkBack navigation and handoff during output.
+- [ ] Verify handoff during output.
 - [ ] Check live `say` replies and child navigation. The RC 5 spot check did not cover these.
 - [ ] Test direct and relayed connections separately across different networks; verify recovery without duplicate prompts or automatic takeover.
 - [ ] Check backup and log privacy, and verify saved history after restarting the PC.
@@ -30,11 +41,13 @@ Base `b15ab9b`. Includes the owner-requested QR pairing and systemd changes, not
 
 ### Unscheduled — not started
 
+- [ ] Future work (R1, owner deferred): verify physical-device accessibility and TalkBack navigation, including handoff during output. Keep automated accessibility checks active.
+
 - [ ] Verify durable session identity and extension ownership before grouping saved history (R3–R5).
 
 ## Verification
 
-No implemented items are awaiting verification.
+- [ ] Pi (R1–R11): validate conversation, session, extension, pairing and layout inventories against the implementation and targeted checks.
 
 ## Decisions and history
 
@@ -75,3 +88,5 @@ The [plan](PLAN.md) records milestone decisions; the [release checks](docs/relea
 - [x] Reference agents (R1–R6, R9–R10): reviewed OpenCode scroll, interruption and follow-up captures. Checked [research](docs/agent-interface-research.md) against both Android studies, synthetic harnesses and primary sources. Qualified nested approvals, scroll thresholds, temporary chats and stale navigation. Design contract links and Markdown checks passed.
 - [x] Board agents (R1–R2): eight isolated Chromium suites passed on the 46-comparison checkpoint. Checked 220 choices, previous mappings, stale saves, dropped responses, keyboard focus at 200% text and reduced motion. Previews did not cast votes.
 - [x] Pi and live QA (R1): read-only rollout checks at 360 and 1440 px restored all 38 votes and five notes with unchanged checksums. Verified sheet replay, five conversation layouts in both themes and eight guest frames. Refresh older tabs before voting.
+- [x] Pi and release editor (R1): deferred physical accessibility and TalkBack verification to future work. Checked all 11 release rows and retained unrelated physical trial checks.
+- [x] Language and interaction audits (R1–R2): mapped 46 responses and five notes. Five of six rejected sets have replacements; infer compact menu spacing without shrinking touch targets. Local Chromium verified both chosen typefaces and 246 text samples at ≥4.5:1. Avoid muted text on fills; Android font packaging is separate.

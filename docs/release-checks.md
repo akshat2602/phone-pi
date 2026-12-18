@@ -40,7 +40,7 @@ Disposable Go overlays connected the emulator through temporary ADB tunnels with
 
 | ID | Local evidence | Remaining check or limit |
 | --- | --- | --- |
-| R1 | Compose and Material 3 screens, long transcript and large text tests | Physical TalkBack navigation |
+| R1 | Compose and Material 3 screens, long transcript and large text tests | Emulator and static accessibility checks remain required. Physical accessibility checks are deferred (see below). |
 | R2 | `TestAndroidWorkflow`, `TestAndroidAnswers`, `TestBusyInput`, `TestImagePrompt`, `TestPhoneToolResults` | One PNG or JPEG per regular prompt |
 | R3 | `TestAndroidM3`, `TestSimultaneousTakeover`, `TestDelayedPromptCannotCrossSessions` | Physical handoff on separate networks |
 | R4 | `TestAndroidHistory`, `TestResumeBranch`, `TestPhoneTree`, `TestPhoneFork` and service restart | Saved history cannot restore a live process |
@@ -52,6 +52,8 @@ Disposable Go overlays connected the emulator through temporary ADB tunnels with
 | R10 | `TestAndroidRecovery`, `TestReconnectDuringToolOutput` and binary restart | Physical network changes and PC restart |
 | R11 | Kotlin app, Go service and Pi integration with TypeScript fixtures | No Python or other target platform |
 
+**R1 future work:** The owner deferred physical-device accessibility and TalkBack navigation tests, including during handoff while output streams. These tests remain unverified and do not block M6.
+
 ## Physical trial gate
 
 Finish local checks and get the [required permissions](../GOAL.md#permissions) before starting. Use synthetic content and follow the [pairing and revocation checks](pairing.md). Never record an invitation or a real session in a test report.
@@ -59,6 +61,6 @@ Finish local checks and get the [required permissions](../GOAL.md#permissions) b
 - Verify the actual APK hash. Test the phone and PC on different networks without an ADB tunnel.
 - Check the active path with `tailscale status` during traffic. Record only the path type and outcome, not peer details.
 - Verify a direct path and a relay path separately. A successful connection alone does not prove either path.
-- Check TalkBack, handoff during output, exclusive control, stale input rejection, child control, live `say` replies, interruption, recovery and duplicate prompts.
+- Check handoff during output, exclusive control, stale input rejection, child control, live `say` replies, interruption, recovery and duplicate prompts.
 - Reject a second active pair. Test revocation during a stream and rejection of the old key. Pair a replacement and use the same PC button.
 - Check backup and log privacy. Verify saved history after a PC restart. Remove temporary access and test data.
