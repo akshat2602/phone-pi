@@ -4,17 +4,16 @@
 
 ### Android design reset — Pi (R1–R11)
 
-- [ ] Review infrastructure (R1): stage a local review route and separate versioned response without changing ballots or saved feedback.
-- [ ] Review controls (R1): allow a separate, explicit language decision and local change requests.
-- [ ] Inventory editor (R1–R11): consolidate five Android workflow audits and prioritize redesign regressions.
-- [ ] Emulator QA (R1–R2): reproduce narrow IME and busy action crowding on the unchanged Android app.
-- [ ] Session QA (R3–R5, R10): verify failed navigation ownership and reconnect identity against service code.
-- [ ] State QA (R1–R2, R10): check attachment retention and stale reply labels against actual state transitions.
-- [ ] System editor (R1–R2): record the selected visual rules, inferred adaptations and evidence separately from approval.
-- [ ] Specimen shell (R1): compose a responsive two-theme component review with shared type and color roles.
-- [ ] Reading sample (R1–R2): demonstrate opposing edges and genuine incremental synthetic output.
-- [ ] Changes sample (R1–R2): demonstrate signed diffs, grouped reads, code and test outcomes.
-- [ ] Controls sample (R1): demonstrate selection, compact menus, field states and sheet dismissal.
+- [ ] Board integration (R1): link the review, retire the partial preview and prepare a rollback-safe local launcher.
+- [ ] Specimen integrator (R1–R2): assemble the responsive shell, review controls and all three samples in isolation.
+- [ ] Interaction QA (R1–R2): verify combined light/dark interactions, type and narrow reflow.
+- [ ] Decision QA (R1): verify approval scope, stale decision rejection and original ballot compatibility.
+- [ ] Ownership regression (R3, R5): keep retained control visible and releasable after failed navigation.
+- [ ] Context regression (R4, R10): identify a changed Pi session or branch on reconnect.
+- [ ] Draft regression (R2, R10): preserve pending same-view attachments after Back without resending.
+- [ ] Reply regression (R2, R10): distinguish cached and ended output from active generation.
+- [ ] Contrast regression (R1, R8): verify the light Forget PC action at 4.5:1 or higher.
+- [ ] Redesign regression (R1–R2): keep Stop, Steer, Queue and transcript visible under IME pressure; verify after approved UI changes.
 - [ ] Pi (R1): review the consolidated specimen before information architecture and screen proposals.
 - [ ] Verify real-provider replies and live say separately (Pi, R2).
 
@@ -47,7 +46,8 @@ Base `b15ab9b`. Includes the owner-requested QR pairing and systemd changes, not
 
 ## Verification
 
-- [ ] Pi (R1–R11): validate conversation, session, extension, pairing and layout inventories against the implementation and targeted checks.
+- [ ] Pi (R1–R2): check the assembled paper and slate samples, dismissal, type, streaming and diff outcomes.
+- [ ] Review QA (R1): verify the local review route, versioned decisions, conflict handling and unchanged ballot data.
 
 ## Decisions and history
 
@@ -90,3 +90,5 @@ The [plan](PLAN.md) records milestone decisions; the [release checks](docs/relea
 - [x] Pi and live QA (R1): read-only rollout checks at 360 and 1440 px restored all 38 votes and five notes with unchanged checksums. Verified sheet replay, five conversation layouts in both themes and eight guest frames. Refresh older tabs before voting.
 - [x] Pi and release editor (R1): deferred physical accessibility and TalkBack verification to future work. Checked all 11 release rows and retained unrelated physical trial checks.
 - [x] Language and interaction audits (R1–R2): mapped 46 responses and five notes. Five of six rejected sets have replacements; infer compact menu spacing without shrinking touch targets. Local Chromium verified both chosen typefaces and 246 text samples at ≥4.5:1. Avoid muted text on fills; Android font packaging is separate.
+- [x] Language editor and reviewer (R1–R2): independently checked [design-language draft](docs/android-design-language.md) against all comparisons, five replacements, selected icon behavior, font inventory and contrast. Marked inferred adaptations. No screen approval.
+- [x] Workflow auditors (R1–R11): [preservation checklist and ranked findings](docs/android-workflow-audit.md) checked against source, 20 race-enabled service repetitions per ownership case, isolated Kotlin state assertions and Android 15 instrumentation with synthetic content. The keyboard-open test reproduced zero visible bounds for the transcript and busy actions with model and extension rows at 320 × 640 dp and 200% text. Findings remain open above.
