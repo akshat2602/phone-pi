@@ -4,8 +4,7 @@
 
 ### Android design reset — Pi (R1–R11)
 
-- [ ] Board integration (R1): link the review, retire the partial preview and prepare a rollback-safe local launcher.
-- [ ] Specimen integrator (R1–R2): assemble the responsive shell, review controls and all three samples in isolation.
+- [ ] Review rollout (R1): deliver verified language samples locally; confirm existing votes and notes are intact.
 - [ ] Interaction QA (R1–R2): verify combined light/dark interactions, type and narrow reflow.
 - [ ] Decision QA (R1): verify approval scope, stale decision rejection and original ballot compatibility.
 - [ ] Ownership regression (R3, R5): keep retained control visible and releasable after failed navigation.
@@ -14,7 +13,7 @@
 - [ ] Reply regression (R2, R10): distinguish cached and ended output from active generation.
 - [ ] Contrast regression (R1, R8): verify the light Forget PC action at 4.5:1 or higher.
 - [ ] Redesign regression (R1–R2): keep Stop, Steer, Queue and transcript visible under IME pressure; verify after approved UI changes.
-- [ ] Pi (R1): review the consolidated specimen before information architecture and screen proposals.
+- [ ] Pi (R1): obtain language approval before proposing product screens.
 - [ ] Verify real-provider replies and live say separately (Pi, R2).
 
 ### M6 release (R1–R11) — open
@@ -92,3 +91,4 @@ The [plan](PLAN.md) records milestone decisions; the [release checks](docs/relea
 - [x] Language and interaction audits (R1–R2): mapped 46 responses and five notes. Five of six rejected sets have replacements; infer compact menu spacing without shrinking touch targets. Local Chromium verified both chosen typefaces and 246 text samples at ≥4.5:1. Avoid muted text on fills; Android font packaging is separate.
 - [x] Language editor and reviewer (R1–R2): independently checked [design-language draft](docs/android-design-language.md) against all comparisons, five replacements, selected icon behavior, font inventory and contrast. Marked inferred adaptations. No screen approval.
 - [x] Workflow auditors (R1–R11): [preservation checklist and ranked findings](docs/android-workflow-audit.md) checked against source, 20 race-enabled service repetitions per ownership case, isolated Kotlin state assertions and Android 15 instrumentation with synthetic content. The keyboard-open test reproduced zero visible bounds for the transcript and busy actions with model and extension rows at 320 × 640 dp and 200% text. Findings remain open above.
+- [x] Structure agents (R1–R7, R10): checked the [proposed task hierarchy](docs/android-workflow-audit.md#proposed-task-hierarchy) against the workflow inventory and ownership rules. Search return behavior is a proposal; no screen approval or implementation.

@@ -53,3 +53,15 @@ Sources: [Pi bridge](../internal/service/bridge.ts), [TestOpenQuestionHandoff an
 Both Go service cases reproduced in 20 race-enabled runs each. Neither exercised Android; the UI consequences are inferred from source. See [service events](../internal/service/events.go), `service.go`, `RemoteModel.kt` and `Protocol.kt`.
 
 **R1, R11:** Keep native Kotlin Compose/Material 3, Go on Linux and TypeScript only for Pi integration. Check [Screens.kt](../android/app/src/main/java/dev/remotepi/Screens.kt), [Design.kt](../android/app/src/main/java/dev/remotepi/Design.kt) and [ScreensTest](../android/app/src/androidTest/java/dev/remotepi/ScreensTest.kt). Static, automated and emulator checks remain required: both themes, contrast, non-color cues, named 48 dp targets, focus, 200% text, long output, narrow widths, clipping, cutouts, system insets, gesture/three-button navigation and Back with keyboard open/closed. Physical accessibility and TalkBack are **deferred, not passed**. The separate [physical trial](release-checks.md#physical-trial-gate) remains required.
+
+## Proposed task hierarchy
+
+**R1–R7, R10 · Not approved or implemented.** See the [Android design language draft](android-design-language.md).
+
+**Sessions → one conversation.** Watch live work read-only; take control explicitly. Start in a chosen project or resume eligible history on its original branch and in its original directory. Both grant control before Pi is ready. Reconnect read-only. Flag changed work. Restore drafts, attachments and delivery warnings only for the same view. Never resend automatically.
+
+**Return by entry path (proposed change).** Back currently follows an eligible parent regardless of entry. Back would dismiss the keyboard first. From a child opened through its parent, Back would watch that verified live parent. From a child opened via search, Back would detach and restore the query and position in Sessions. Keep Parent available separately. A successful switch releases prior control; a rejected switch must leave the original conversation and Release accessible.
+
+**Read and intervene.** Keep actual partial replies and tool results readable. A structured question takes priority over sending; only the controller can answer. Tool output never authorizes action. While Pi replies, the controller can request interruption (Stop reply), redirect work (Steer now) or follow up (Queue next). During compaction, offer only Stop compaction.
+
+**With the keyboard open**, prioritize readable output, questions, the draft and fully labeled busy actions over model settings, session management and extension controls, even at 200% text.
