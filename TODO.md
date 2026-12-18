@@ -2,6 +2,16 @@
 
 ## Work in progress
 
+### A07 feedback confirmation — remaining checks (R1–R2, R9–R10)
+
+The local gallery fix is deployed. Keep owner data out of Git; do not infer the owner’s browser, feedback status or decision from synthetic results. Do not reload, resubmit or change the owner’s tab.
+
+- [ ] Local diagnostics agent (R9–R10): check review server health with read-only local GETs only, without accessing raw feedback.
+- [ ] Durability reviewer (R9–R10): check persistence using GET-only metadata, never raw feedback; report unknown if inconclusive.
+- [ ] API investigator (R9–R10): trace save, persistence and confirmation independently on an isolated API with synthetic data only.
+- [ ] Version reviewer (R1, R10): check cache and review-version handling for a single open tab using synthetic data.
+- [ ] Recovery reviewer (R1, R10): test recovery from an unconfirmed save in an isolated open tab without losing or duplicating the draft.
+
 ### Agent interaction mapping — owner approval pending (R1–R11)
 
 The mapping-only gallery is live for [interaction map](docs/agent-interaction-map.md) review. Under the [design contract](.agents/skills/remote-pi-design/SKILL.md), language approval, previews and example notes do not approve the map. Keep conversation proposals, comparisons and implementation on hold until explicit map approval. Native UI implementation also requires separate screen approval.
@@ -143,3 +153,10 @@ The [plan](PLAN.md) records milestone decisions; the [release checks](docs/relea
 - [x] Release team (R1–R11): local mapping-only rollout passed preflight and verification. All 46 votes, five notes and the prior design language decision were preserved.
 - [x] Live read-only QA (R1–R11): both themes passed at 360 × 800 and 1440 × 960 with 18 guarded GETs, 16 jumps, no client errors and no writes. The first map decision was pending.
 - [x] Tracker coordinator (R1–R11): checked the rollout summary against the 61 mapped IDs and confirmed the approval gate and held work remain intact.
+
+### A07 feedback confirmation — synthetic checks and local rollout (R1–R2, R9–R10)
+
+- [x] Browser investigator: on the exact synthetic single-tab repro, WebKitGTK 2.54.4 sent `Origin: null` under `no-referrer` and received 403. With `strict-origin`, the valid Origin passed the unchanged server guard (200).
+- [x] Independent acceptance QA: replaced the hung harness check with a bounded true reload and a fresh browser process. Synthetic feedback was confirmed saved, with one POST total and map approval still pending in the fixture. Also passed 18 Chromium cases and 14 independent in-memory scenarios.
+- [x] Guarded rollout operator: deployed exact release HTML `1508a08e…`; only the local gallery HTML changed. Guarded deployment and GET verification passed: live HTML used `strict-origin` and no longer showed the misleading other-tab error. The fix retains full-snapshot GET recovery without automatic resend. No owner feedback or decision was verified.
+- [x] Tracker editor: recorded sanitized rollout evidence and checked the A07-only staged diff for scope, privacy and whitespace.
