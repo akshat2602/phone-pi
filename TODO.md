@@ -2,18 +2,50 @@
 
 ## Work in progress
 
-### Android design reset — Pi (R1–R11)
+### Agent interaction mapping — owner approval pending (R1–R11)
 
-- [ ] Review rollout (R1): deliver verified language samples locally; confirm existing votes and notes are intact.
-- [ ] Interaction QA (R1–R2): verify combined light/dark interactions, type and narrow reflow.
-- [ ] Decision QA (R1): verify approval scope, stale decision rejection and original ballot compatibility.
+**Continue all interaction designs, review pages and feedback mechanisms.** The approved design language does not approve the map. Hold dependent conversation proposals, comparisons and implementation until the owner explicitly approves the current map version. Native UI implementation also requires separate screen approval.
+
+- [ ] Mapping server agent (R1–R11): serve only the interaction gallery and its individual review pages, with no conversation screens.
+- [ ] Mapping server agent (R1–R11): bind the owner’s map decision to the reviewed version, independent of the language decision.
+- [ ] Gallery feedback agent (R1–R10): let the owner add and edit notes on each example by its stable ID.
+- [ ] Gallery feedback agent (R1–R10): offer an explicit decision on the whole map, separate from previews and example notes.
+- [ ] Independent gate QA (R1–R11): verify that language approval, previews, notes and stale map decisions cannot approve the current map.
+- [ ] Release operator (R1–R11): launch the checked mapping-only review locally without replacing existing decisions or feedback.
+- [ ] Read-only QA (R1–R11): check the live gallery and individual feedback pages without writes; confirm no conversation screens are exposed.
+- [ ] Pi (R1–R11): obtain the owner’s explicit approval of the current interaction map before resuming dependent work.
+
+### Interaction gallery and review — Pi (R1–R11)
+
+Use the [design contract](.agents/skills/remote-pi-design/SKILL.md) and retain the map’s existing example IDs.
+
+- [ ] A visual agent (R1–R2): show reply examples with genuine partial output from a synthetic stream, interruption and completion.
+- [ ] T visual agent (R1–R2, R9): show tool activity, results, errors and diffs using real output from synthetic commands.
+- [ ] I visual agent (R1–R3, R6–R7): show intervention examples for questions, permissions, steering and extension actions under different control states.
+- [ ] S visual agent (R1, R3–R5, R8–R10): show session examples distinguishing live and saved work, child sessions, handoff and reconnect.
+- [ ] Interaction gallery designer (R1–R7): show concrete Pi interaction patterns from the reviewed map using synthetic examples.
+- [ ] Interaction gallery designer (R1–R10): merge the A/T/I/S examples into the gallery shell with their individual feedback pages.
+- [ ] Gallery QA (R1–R10): verify the merged A/T/I/S examples against the mapped IDs, data sources and fallbacks in both themes.
+- [ ] Gallery QA (R1–R10): test saving and editing example notes separately from the map decision in an isolated review.
+- [ ] Release coordinator (R1–R3): stage the gallery for local review and run QA against the design contract.
+- [ ] Release verifier (R1–R3): verify the staged local review opens without changing votes, notes or the separate language decision.
+
+### Android design reset — dependent work on hold pending map approval (R1–R11)
+
+- [ ] Screen comparison QA (R1–R3, R10): check matched current and proposed C01–C06 views side by side in both themes, including narrow and keyboard-open states.
+- [ ] Baseline agent (R1–R3, R10): capture six matched synthetic states of current Android Screens in both themes and measure system insets.
+- [ ] Review service agent (R1–R3): stage independent conversation review decisions and a synthetic streaming route without invalidating the language decision.
+- [ ] Comparison agent (R1): build the side-by-side C01–C06 review frame and explicit screen-only feedback.
+- [ ] Conversation agent (R1–R3, R10): design a single coherent proposed reading, streaming, watching and recovery experience.
+- [ ] Fixture agent (R2): prepare actual small file changes and tool results with expandable raw output.
+- [ ] Narrow agent (R1–R2): demonstrate the space budget for the keyboard-open stress case.
 - [ ] Ownership regression (R3, R5): keep retained control visible and releasable after failed navigation.
 - [ ] Context regression (R4, R10): identify a changed Pi session or branch on reconnect.
 - [ ] Draft regression (R2, R10): preserve pending same-view attachments after Back without resending.
 - [ ] Reply regression (R2, R10): distinguish cached and ended output from active generation.
 - [ ] Contrast regression (R1, R8): verify the light Forget PC action at 4.5:1 or higher.
 - [ ] Redesign regression (R1–R2): keep Stop, Steer, Queue and transcript visible under IME pressure; verify after approved UI changes.
-- [ ] Pi (R1): obtain language approval before proposing product screens.
+- [ ] Pi (R1–R3, R10): verify proposed conversation states and obtain screen approval before native UI changes.
 - [ ] Verify real-provider replies and live say separately (Pi, R2).
 
 ### M6 release (R1–R11) — open
@@ -45,12 +77,11 @@ Base `b15ab9b`. Includes the owner-requested QR pairing and systemd changes, not
 
 ## Verification
 
-- [ ] Pi (R1–R2): check the assembled paper and slate samples, dismissal, type, streaming and diff outcomes.
-- [ ] Review QA (R1): verify the local review route, versioned decisions, conflict handling and unchanged ballot data.
+No implemented items are awaiting verification.
 
 ## Decisions and history
 
-- **Android reset (R1–R11):** Previous visual and screen approvals are superseded. Use the [design contract](.agents/skills/remote-pi-design/SKILL.md) and vote on generic samples first.
+- **Android reset (R1–R11):** Pre-reset approvals are superseded. The owner approved only the [design language](docs/android-design-language.md). The [interaction map](docs/agent-interaction-map.md) and subsequent screens each require [separate approval](.agents/skills/remote-pi-design/SKILL.md#review-gate).
 - **Historical fonts:** Existing bundled font notices still apply until those assets are removed.
 - **Sync (R2–R4, R10):** PR #2 (`c502144`) kept protocol v1, Linux control and full snapshots. See [control and recovery](docs/design.md#control-and-recovery) for view IDs and receipts.
 - **Managed children (R3–R5):** The owner limited this change to service, protocol and tests. A live child retains its launch parent's Pi ID; a fork or switch removes obsolete links. The service blocks resume and switch for known pi-subagents storage layouts but keeps history rows visible. A path alone is not proof of ownership.
@@ -92,3 +123,16 @@ The [plan](PLAN.md) records milestone decisions; the [release checks](docs/relea
 - [x] Language editor and reviewer (R1–R2): independently checked [design-language draft](docs/android-design-language.md) against all comparisons, five replacements, selected icon behavior, font inventory and contrast. Marked inferred adaptations. No screen approval.
 - [x] Workflow auditors (R1–R11): [preservation checklist and ranked findings](docs/android-workflow-audit.md) checked against source, 20 race-enabled service repetitions per ownership case, isolated Kotlin state assertions and Android 15 instrumentation with synthetic content. The keyboard-open test reproduced zero visible bounds for the transcript and busy actions with model and extension rows at 320 × 640 dp and 200% text. Findings remain open above.
 - [x] Structure agents (R1–R7, R10): checked the [proposed task hierarchy](docs/android-workflow-audit.md#proposed-task-hierarchy) against the workflow inventory and ownership rules. Search return behavior is a proposal; no screen approval or implementation.
+- [x] Specimen and QA agents (R1–R2): desktop and mobile review of both themes, real synthetic stream chunks, fixture diffs, success/failure, dismissal, validation and compact controls. Isolated Chromium retests confirmed immediate touch fill and cancellation, no highlight replay after interruption, one active announcement channel, reduced motion and no preview writes.
+- [x] Review QA (R1): disposable launcher and browser checks covered 220 ballot choices, opening review without losing unsaved notes, separate decisions and edits, restart, stale tabs, failed saves and invalidation on actual changes only during voting.
+- [x] Pi and live QA (R1): read-only Chromium passed at 360 and 1440 px with both themes, real synthetic partials and Stop/Replay. All 46 votes and five notes retained their checksums. The separate local language decision was approved. This does not approve any screen.
+- [x] Language editor (R1): recorded approval of the visual system only, retaining proposal labels for native adaptations. Verified 37 links and 13 anchors.
+- [x] Tracker editor (R1–R11): recorded the separate map approval gate. Checked active and held assignments, prior language edits and evidence by section and hash. Git diff check passed.
+- [x] Baseline agent (R1–R3, R10): capture cleanup exited 0. Confirmed emulator shutdown and ADB cleanup only; screenshot coverage and accuracy remain unverified.
+- [x] Event mapper (R2): checked [22 reply states](docs/agent-interaction-map.md#a--replies) against bridge events and Android filtering. Thinking and retry settings are not live events; real-provider replies and live `say` remain unverified.
+- [x] Tools mapper (R2, R9): checked [10 tool interactions](docs/agent-interaction-map.md#t--tools) against target filtering, preview limits and result roles. Untrusted output is not a permission request or a verified patch.
+- [x] Authority mapper (R2–R3, R6–R7): checked [12 interventions](docs/agent-interaction-map.md#i--intervention) against session control, question deadlines, command registration and PC-only exceptions.
+- [x] Family mapper (R3–R5, R8–R10): checked [17 session interactions](docs/agent-interaction-map.md#s--sessions) against launch, parent identity, reserved history, pairing and reconnect behavior.
+- [x] Visual director (R1–R7): checked proposed reading, activity, result and action patterns against the approved language and available signals. This is not gallery or screen approval.
+- [x] Mapping editor and independent reviewer (R1–R11): reconciled 61 interaction IDs with the workflow checklist, including compaction, session controls, pairing and recovery. The [six workflow risks](docs/android-workflow-audit.md#ranked-risks-and-required-checks) remain open.
+- [x] Docs and Git coordinator (R1–R11): checked all 61 IDs, 135 local links (45 heading and 47 source anchors), evidence and gaps across five documents. Both tests passed under `go test -count=1 -v ./internal/wire`. Documentation scope, privacy and whitespace checks passed.

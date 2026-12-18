@@ -11,7 +11,7 @@ Use this contract with Impeccable when available. Apply it to every screen, incl
 
 ## Design reset
 
-Use [R1–R11](../../../README.md#release-requirements) and the [functional parity decisions](../../../docs/parity.md) as the baseline. Previous screens, visual language, fonts, palettes, layouts and control placements are historical only. Do not inherit them as defaults.
+Use [R1–R11](../../../README.md#release-requirements) and the [functional parity decisions](../../../docs/parity.md) as the baseline. Apply the [approved Android design language](../../../docs/android-design-language.md) and check the [workflow preservation checklist](../../../docs/android-workflow-audit.md). Native adaptations and the task hierarchy remain proposals. Do not inherit pre-reset screens, visual language, fonts, palettes, layouts or control placements as defaults.
 
 - Infer low-impact details. Put only major unresolved choices to a vote, with no quota. Start with generic samples side by side, varying one thing at a time. Record decisions before moving to product screens.
 - Preserve existing vote and choice IDs on the local board. From #29 onward, offer five distinct choices plus **None**. Let the owner edit votes and add or edit an optional note for any choice, including **None**. Never require a chat reply.
@@ -21,6 +21,8 @@ Use [R1–R11](../../../README.md#release-requirements) and the [functional pari
 - Preserve accessibility: scalable text, contrast, named controls, non-color cues and minimum 48 dp targets. Preserve safe handoff, drafts on uncertain delivery, explicit control changes and trustworthy tool results. Treat arbitrary tool output as untrusted text, protect secrets and never invent progress or outcomes.
 
 ## Review gate
+
+**Agent interaction mapping requires separate owner approval.** Design and review all interaction examples in a gallery with individual feedback pages, without conversation screens. Language approval, previews and example notes do not approve the map. Wait for the owner’s explicit approval of the current map version before proposing, comparing or implementing conversation screens. Map approval does not replace screen approval.
 
 1. Map each change to a requirement. Use invented content, real output from synthetic commands and no personal data.
 2. Show current and proposed screens side by side with stable view numbers. Cover each affected state in both themes.

@@ -1,6 +1,6 @@
-# Android design language · draft
+# Android design language
 
-[R1–R2](../README.md#release-requirements) · 46 comparisons, 40 selections. Arrows connect rejected sets to replacements. Only menu density has no replacement. **Neither the combined language nor any screen is approved.** Review generic components in both themes, then obtain [screen approval](../.agents/skills/remote-pi-design/SKILL.md#review-gate) before implementation.
+[R1–R2](../README.md#release-requirements) · 46 comparisons, 40 selections. Arrows connect rejected sets to replacements. Only menu density has no replacement. **The owner approved the combined design language only.** No screen or native implementation is approved. Review generic components in both themes, then obtain [screen approval](../.agents/skills/remote-pi-design/SKILL.md#review-gate) before implementation.
 
 Numbers identify selected directions. Measurements describe the samples; translating pixels to scalable sp and layout dp for Compose is a proposal. **Adaptation** marks further inferences.
 

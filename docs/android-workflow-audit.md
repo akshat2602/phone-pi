@@ -56,7 +56,7 @@ Both Go service cases reproduced in 20 race-enabled runs each. Neither exercised
 
 ## Proposed task hierarchy
 
-**R1–R7, R10 · Not approved or implemented.** See the [Android design language draft](android-design-language.md).
+**R1–R7, R10 · Not approved or implemented.** Approval covers only the [Android design language](android-design-language.md).
 
 **Sessions → one conversation.** Watch live work read-only; take control explicitly. Start in a chosen project or resume eligible history on its original branch and in its original directory. Both grant control before Pi is ready. Reconnect read-only. Flag changed work. Restore drafts, attachments and delivery warnings only for the same view. Never resend automatically.
 
