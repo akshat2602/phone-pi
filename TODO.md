@@ -4,8 +4,9 @@
 
 ### Android design reset — Pi (R1–R11)
 
-- [ ] Inspect remote sessions using synthetic data. Blocked: the official download pages link to Google Play; the installed AVD lacks Play. Obtain supported builds or approval for a Play image first.
-- [ ] Present generic design-language comparisons for owner votes before screen design.
+- [ ] Pi (R1): continue generic design comparisons on the local board after the first four votes. No screen approval yet.
+- [ ] ChatGPT emulator study (Pi, R1): APKMirror returned HTTP 403. Needs a supplied verified build. Claude deferred.
+- [ ] Verify live Remote Pi replies including say separately (Pi, R2).
 
 ### M6 release (R1–R11) — open
 
@@ -62,3 +63,6 @@ The [plan](PLAN.md) records milestone decisions; the [release checks](docs/relea
 - [x] Reviewed the staged diff and ran `git diff --cached --check` with no errors.
 - [x] Pi (R1–R11): retired prior visual approvals. Verified all 11 release rows remain, R2 requires partial replies before completion, and parity notes resolve. Git diff check passed.
 - [x] Pi (R1, R2): checked all three publisher download pages and Play listings against the Android 15 AVD configuration (Play disabled). Reviewed official stills and served the first generic reading comparison locally (HTTP 200).
+- [x] Pi and scouts (R1–R2): checked bridge text_delta, Protocol.kt delta append and say filtering, Screens.kt IME insets and OpenAI’s [illustrated mobile demo](https://learn.chatgpt.com/docs/mobile#remote-demo) (iPhone, not an Android capture).
+- [x] Pi (R1–R2): OpenCode 0.9.11 GitHub digest and APK signature verified. On Android 15, observed a partial then final synthetic reply with a simulated punch-hole, gesture and three-button navigation. Both Back actions dismissed the keyboard. Removed tunnel and stopped emulator.
+- [x] Pi (R1): Chromium verified local ballot selection, edits, rejection, persistence on reload, summary and 360 px layout on a separate test port. Local board and votes stay outside Git.
