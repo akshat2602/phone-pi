@@ -4,9 +4,7 @@
 
 ### Android design reset — Pi (R1–R11)
 
-- [ ] Final integration agent (R1): combine and check sheet, icon, menu, form and action playback, including #37.
-- [ ] Independent persistence QA (R1): verify guarded voting and draft recovery in disposable copies.
-- [ ] Independent playback QA (R1): check integrated interactions, references, layout and accidental vote protection.
+- [ ] Pi (R1): review pending design-language choices before seeking approval. No product screens yet.
 - [ ] Verify real-provider replies and live say separately (Pi, R2).
 
 ### M6 release (R1–R11) — open
@@ -36,7 +34,7 @@ Base `b15ab9b`. Includes the owner-requested QR pairing and systemd changes, not
 
 ## Verification
 
-- [ ] Pi (R1–R2): verify the combined checkpoint with isolated votes, notes, stale tabs, playback, both themes and keyboard checks before local rollout.
+No implemented items are awaiting verification.
 
 ## Decisions and history
 
@@ -75,3 +73,5 @@ The [plan](PLAN.md) records milestone decisions; the [release checks](docs/relea
 - [x] Stream agents (R2): TestServiceHandoff passed. One-off TestAndroidStream passed in 4.04 s with a synthetic provider, loopback-only test build and mTLS. Compose showed a partial reply before and after reconnect, then final output without duplicate send. ProtocolRenderTest passed 2/2 per navigation mode with a simulated cutout; active say input hidden, completed result visible.
 - [x] Reference agents (R1–R2): 26 sanitized ChatGPT guest stills captured waiting, partial text, scroll-away, return to latest, interruption and Back swipe. This establishes visible behavior only.
 - [x] Reference agents (R1–R6, R9–R10): reviewed OpenCode scroll, interruption and follow-up captures. Checked [research](docs/agent-interface-research.md) against both Android studies, synthetic harnesses and primary sources. Qualified nested approvals, scroll thresholds, temporary chats and stale navigation. Design contract links and Markdown checks passed.
+- [x] Board agents (R1–R2): eight isolated Chromium suites passed on the 46-comparison checkpoint. Checked 220 choices, previous mappings, stale saves, dropped responses, keyboard focus at 200% text and reduced motion. Previews did not cast votes.
+- [x] Pi and live QA (R1): read-only rollout checks at 360 and 1440 px restored all 38 votes and five notes with unchanged checksums. Verified sheet replay, five conversation layouts in both themes and eight guest frames. Refresh older tabs before voting.
