@@ -2,12 +2,68 @@
 
 ## Work in progress
 
-### OpenCode Mobile native Compose preview — approval gates
+### Approved native screen integration (R1–R11)
 
-The owner requested direct reuse of pinned first-party Kotlin/Compose slices, not screenshot reconstruction. The isolated, render-only source snapshot in [previews/oc-native/](previews/oc-native/README.md) is tracked; generated outputs are ignored. The preview retains Remote Pi’s agreed font families and applies the verified upstream type scale and weights.
+Integration baseline: `005a4c9`. The owner approved all 14 native preview screens in chat and separately authorized integrating them into the actual Android app while preserving existing functionality. Reuse the pinned first-party Kotlin/Compose slices in [previews/oc-native/](previews/oc-native/README.md), not screenshot reconstructions. The isolated preview remains render-only, and generated outputs stay out of Git. Apply the [Remote Pi design skill](.agents/skills/remote-pi-design/SKILL.md) to each UI assignment. This work stays within open M6 and existing requirements; it does not authorize physical access, software publication or exceptions to the [standing permissions](GOAL.md#permissions). Private review data and website decisions remain untouched.
 
-- [ ] Owner gate coordinator (R1): obtain and record explicit owner approval of the preview screens; isolated visual acceptance is not owner approval.
-- [ ] Product integrator (R1–R6): keep production integration on hold pending explicit screen approval and separate authorization to integrate. Public distribution requires separate approval.
+#### Production seams and parallel work
+
+- [ ] Android integration lead (R1–R11): define typed state and callback interfaces between the approved Compose slices and the production app.
+- [ ] Workflow reviewer (R1–R11): map the production seams to the [workflow preservation checklist](docs/android-workflow-audit.md) before parallel UI edits.
+- [ ] Worktree coordinator (R1–R11): prepare isolated worktrees from the agreed production seams for non-overlapping lanes.
+
+#### Theme, typography and assets
+
+- [ ] Theme integrator (R1): apply the approved theme to the production app.
+- [ ] Icon integrator (R1): apply the approved icons to production controls.
+- [ ] Typography integrator (R1): apply the approved font families and weight mappings from the [Android design language](docs/android-design-language.md#current-typography-override-r1).
+- [ ] Asset reviewer (R1, R11): inspect production attribution and licenses for reused code, icons and fonts before bundling.
+- [ ] Packaging reviewer (R1, R11): inspect the Android APK for the intended faces and required notices; retain notices for any assets still bundled.
+- [ ] Theme regression owner (R1, R8): verify the Forget PC action reaches at least 4.5:1 in the light theme.
+
+#### Conversation shell, sessions and navigation
+
+- [ ] Header integrator (R1, R3–R5, R10): wire the approved conversation header to real session identity, status and actions.
+- [ ] Shell integrator (R1–R3): place the production transcript and composer in the approved conversation shell.
+- [ ] Session integrator (R1, R3–R5, R10): wire the drawer to real live and saved sessions, including search and resume.
+- [ ] Launch integrator (R2, R4): wire new sessions to real project selection and launch.
+- [ ] Navigation integrator (R1, R4–R5, R10): preserve production Back and IME behavior across the conversation, panels and session navigation.
+- [ ] Ownership regression owner (R3, R5): keep retained control visible and releasable after failed navigation.
+- [ ] Context regression owner (R4, R10): identify a changed Pi session or branch on reconnect.
+
+#### Composer and panels
+
+- [ ] Model integrator (R6): wire the model panel to real model and thinking controls.
+- [ ] Attachment integrator (R2): wire the attachment panel to the real picker and draft state.
+- [ ] Command integrator (R6–R7): wire the commands panel to real project actions without bypassing validation.
+- [ ] Composer integrator (R2–R3, R6): connect idle and busy composer actions to production state and callbacks.
+- [ ] Draft regression owner (R2, R10): preserve pending same-view attachments after Back on uncertain delivery without resending.
+- [ ] Layout regression owner (R1–R2): keep Stop, Steer, Queue and the transcript visible under narrow IME pressure at 200% text.
+
+#### Transcript and conversation states
+
+- [ ] Transcript integrator (R2): render real transcript results and streamed reply states from production events.
+- [ ] Question integrator (R2–R3, R7): render real questions and preserve control, dismissal and deadline behavior.
+- [ ] Read-only integrator (R3, R10): render real watch and offline states without granting input or taking control.
+- [ ] Reply regression owner (R2, R10): distinguish cached and ended output from active generation.
+
+#### Merge and verification
+
+- [ ] Android unit test owner (R1–R11): add focused tests for the changed production state and actions.
+- [ ] Compose test owner (R1–R7, R10): add regression coverage for the integrated screens and preserved workflows.
+- [ ] Capture harness owner (R1–R7, R10): prepare a local harness that captures the actual Android app with synthetic content.
+- [ ] Worktree coordinator (R1–R11): merge the isolated lanes in dependency order and resolve overlap against the production seams.
+- [ ] Build verifier (R1, R11): run the offline Android build.
+- [ ] Lint verifier (R1, R11): run Android lint offline.
+- [ ] Unit test verifier (R1–R11): run Android unit tests offline.
+- [ ] Emulator verifier (R1–R7, R10): run Compose instrumentation locally on the emulator.
+- [ ] Live reply verifier (R2): observe partial and final replies in the actual app against a local synthetic provider.
+- [ ] Reconnect verifier (R2, R10): verify live synthetic output survives reconnect without duplicate sends or automatic takeover.
+- [ ] Handoff verifier (R2–R3): verify Linux–Android control handoff during a live synthetic reply.
+- [ ] Visual reviewer (R1): compare actual app captures with the approved 14 preview scenes in both themes.
+- [ ] Independent scope reviewer (R1–R11): compare the integration diff with `005a4c9` and check that it preserves the approved workflows without scope drift.
+- [ ] Independent accessibility reviewer (R1): check labels, focus, contrast, 48 dp targets, non-color cues, clipping and system insets at narrow widths and 200% text in both navigation modes, with IME and Back.
+- [ ] Git coordinator (R1–R11): verify and record atomic integration commits and a clean tracked tree without generated or private data.
 
 ### A07 feedback confirmation — remaining checks (R1–R2, R9–R10)
 
@@ -21,18 +77,8 @@ The local gallery fix is deployed. Keep owner data out of Git; do not infer the 
 
 Handoff: choose the cheaper model by assignment for all next work — Luna for routine checks/edits, Sol for code and minor interpretation, Astra only for orchestration or complex decisions.
 
-### Android design reset — conversation review permitted, native UI on hold (R1–R11)
+### Android conversation — remaining check (R2)
 
-The owner's conditional chat go-ahead now applies to the [verified revised interaction map](docs/agent-interaction-map.md). The website response remains pending and the original votes are preserved; no additional vote is required for this map. Conversation proposals and comparisons may proceed as review artifacts only. Keep native UI on hold until separate screen approval under the [design contract](.agents/skills/remote-pi-design/SKILL.md#review-gate).
-
-The C01–C06 comparison passed private loopback checks. It is not a public release. The owner rejected the C01–C06 screen proposal in chat; its pending-screen approval item is superseded. This records neither approval nor denial of any other screen and does not change website decisions.
-
-- [ ] Ownership regression (R3, R5): keep retained control visible and releasable after failed navigation.
-- [ ] Context regression (R4, R10): identify a changed Pi session or branch on reconnect.
-- [ ] Draft regression (R2, R10): preserve pending same-view attachments after Back without resending.
-- [ ] Reply regression (R2, R10): distinguish cached and ended output from active generation.
-- [ ] Contrast regression (R1, R8): verify the light Forget PC action at 4.5:1 or higher.
-- [ ] Redesign regression (R1–R2): keep Stop, Steer, Queue and transcript visible under IME pressure; verify after approved UI changes.
 - [ ] Verify real-provider replies and live say separately (Pi, R2).
 
 ### M6 release (R1–R11) — open
@@ -68,7 +114,8 @@ No implemented items are awaiting verification.
 
 ## Decisions and history
 
-- **Android reset (R1–R11):** Pre-reset approvals are superseded. The owner first approved the [design language](docs/android-design-language.md) only. Conversation review stayed on hold until the requested map revisions were incorporated and verified, fulfilling the owner's conditional chat go-ahead. The [revised map](docs/agent-interaction-map.md) and subsequent screens have [separate approval gates](.agents/skills/remote-pi-design/SKILL.md#review-gate).
+- **Android reset (R1–R11):** Pre-reset approvals are superseded. The owner first approved the [design language](docs/android-design-language.md) only. Conversation review stayed on hold until the requested map revisions were incorporated and verified, fulfilling the owner's conditional chat go-ahead for the [revised map](docs/agent-interaction-map.md). The website response remains pending and the original votes are preserved; no additional map vote is required. The owner rejected the earlier C01–C06 proposal in chat after private loopback checks; that proposal remains rejected and no website decision changed.
+- **Native screen and integration approvals (R1–R11):** The owner's chat approval of all 14 native preview screens at `005a4c9` satisfies the separate [screen gate](.agents/skills/remote-pi-design/SKILL.md#review-gate) for those screens only. The owner also authorized integrating them into the production Android app with existing functionality preserved. This lifts the production integration hold for that baseline, not for other proposals. Physical trial, publication and M6 limits still apply.
 - **Historical fonts:** Existing bundled font notices still apply until those assets are removed.
 - **Sync (R2–R4, R10):** PR #2 (`c502144`) kept protocol v1, Linux control and full snapshots. See [control and recovery](docs/design.md#control-and-recovery) for view IDs and receipts.
 - **Managed children (R3–R5):** The owner limited this change to service, protocol and tests. A live child retains its launch parent's Pi ID; a fork or switch removes obsolete links. The service blocks resume and switch for known pi-subagents storage layouts but keeps history rows visible. A path alone is not proof of ownership.
@@ -187,4 +234,10 @@ Completed for exact candidate `6e46e74d9afad3a2acc0e35bc956759f173f4a45314037219
 - [x] Final visual QA: verified the non-color marker for highlighted `/check` at 7.80:1 light and 5.59:1 dark. Remaining Writing frame differences were native keyboard navigation icons. All canonical captures were accepted for isolated visual review only.
 - [x] Private viewer: guarded disposable install and restore passed. Browser checks passed in 30 isolated contexts at 360 and 1440 px. Separate checks verified the hashes of all 28 unedited embedded PNGs, the MIT notice and CSP. The existing private site now links from its root to `/mobile`, and its board routing was updated. Live GET-only verification matched the validated viewer bytes and confirmed all five historical responses and their pages were unchanged.
 
-No votes changed and no new approvals were recorded. There was no public release or production integration, and no real-provider or physical-device verification.
+At isolated review close, no votes changed and no owner approval had yet been recorded. There was no public release or production integration, and no real-provider or physical-device verification.
+
+### Native Compose preview — owner approvals (R1–R11)
+
+- [x] Owner screen gate (R1): the owner explicitly approved all 14 native preview screens from `005a4c9` in chat, separate from isolated visual acceptance.
+- [x] Owner integration gate (R1–R11): the owner explicitly authorized starting production Android integration of those screens in chat, with existing functionality preserved.
+- [x] Tracker/Git coordinator (R1–R11): verified 14 scenes at the baseline, 28 local links including 15 anchors, 41 assigned integration items and six regressions listed once each. Only `TODO.md` changes; private review history and M6 limits remain intact.
