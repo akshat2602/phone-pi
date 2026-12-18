@@ -4,9 +4,10 @@
 
 ### Android design reset — Pi (R1–R11)
 
-- [ ] Pi (R1): continue generic design comparisons on the local board after the first four votes. No screen approval yet.
-- [ ] ChatGPT study beyond welcome (Pi, R1): continuing implies acceptance of terms; ask owner first. Claude deferred.
-- [ ] Verify live Remote Pi replies including say separately (Pi, R2).
+- [ ] Final integration agent (R1): combine and check sheet, icon, menu, form and action playback, including #37.
+- [ ] Independent persistence QA (R1): verify guarded voting and draft recovery in disposable copies.
+- [ ] Independent playback QA (R1): check integrated interactions, references, layout and accidental vote protection.
+- [ ] Verify real-provider replies and live say separately (Pi, R2).
 
 ### M6 release (R1–R11) — open
 
@@ -35,7 +36,7 @@ Base `b15ab9b`. Includes the owner-requested QR pairing and systemd changes, not
 
 ## Verification
 
-No implemented items are awaiting verification.
+- [ ] Pi (R1–R2): verify the combined checkpoint with isolated votes, notes, stale tabs, playback, both themes and keyboard checks before local rollout.
 
 ## Decisions and history
 
@@ -67,3 +68,10 @@ The [plan](PLAN.md) records milestone decisions; the [release checks](docs/relea
 - [x] Pi (R1–R2): OpenCode 0.9.11 GitHub digest and APK signature verified. On Android 15, observed a partial then final synthetic reply with a simulated punch-hole, gesture and three-button navigation. Both Back actions dismissed the keyboard. Removed tunnel and stopped emulator.
 - [x] Pi (R1): Chromium verified local ballot selection, edits, rejection, persistence on reload, summary and 360 px layout on a separate test port. Local board and votes stay outside Git.
 - [x] Pi (R1): ChatGPT 1.2026.342 base and three installed splits matched OpenAI’s published signing fingerprint. Verified welcome screen with punch-hole and both navigation modes, stopped emulator and checked the comparison loads in Chromium.
+- [x] Pi and scouts (R1–R2): reviewed OpenCode follow-scroll behavior, documented provider settings and delayed-output harness gaps. ChatGPT guest mode showed partial then complete text. Nine sanitized captures passed standalone gallery checks. Both navigation modes used a simulated inset and Back key, not physical gestures.
+- [x] Pi and ballot QA (R1): Chromium verified corrected heading sizes, retention and editing at 360 and 1440 px. First eight choices: compact sans, cool slate, crisp corners, 16 px text, warm paper, 20 px headings; no first-set accent. Replacement pairs pass AA. Keep adding independent comparisons without waiting on votes.
+- [x] Pi and fixture QA (R2): reviewed synthetic stream pause capture; Chromium tests confirmed nine shared updates, equal finals, reduced-motion underline and no vote from Start. This is not a Remote Pi runtime result.
+- [x] Ballot agents (R1): live 39-comparison review at 360 and 1440 px verified editable notes, three options through #28 and five from #29, plus None. All 28 earlier picks matched. Isolated Chromium verified 178 choices, note changes and compatibility. Major design decisions only; infer secondary details. No fixed vote count or screen approval.
+- [x] Stream agents (R2): TestServiceHandoff passed. One-off TestAndroidStream passed in 4.04 s with a synthetic provider, loopback-only test build and mTLS. Compose showed a partial reply before and after reconnect, then final output without duplicate send. ProtocolRenderTest passed 2/2 per navigation mode with a simulated cutout; active say input hidden, completed result visible.
+- [x] Reference agents (R1–R2): 26 sanitized ChatGPT guest stills captured waiting, partial text, scroll-away, return to latest, interruption and Back swipe. This establishes visible behavior only.
+- [x] Reference agents (R1–R6, R9–R10): reviewed OpenCode scroll, interruption and follow-up captures. Checked [research](docs/agent-interface-research.md) against both Android studies, synthetic harnesses and primary sources. Qualified nested approvals, scroll thresholds, temporary chats and stale navigation. Design contract links and Markdown checks passed.
