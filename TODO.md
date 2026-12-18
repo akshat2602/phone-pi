@@ -18,22 +18,15 @@ Handoff: choose the cheaper model by assignment for all next work — Luna for r
 
 The owner's conditional chat go-ahead now applies to the [verified revised interaction map](docs/agent-interaction-map.md). The website response remains pending and the original votes are preserved; no additional vote is required for this map. Conversation proposals and comparisons may proceed as review artifacts only. Keep native UI on hold until separate screen approval under the [design contract](.agents/skills/remote-pi-design/SKILL.md#review-gate).
 
-- [ ] Baseline agent (R1–R3, R10): review and package six matched synthetic captures of current Android C01–C06 in both themes; verify accuracy and measure system insets.
-- [ ] Comparison agent (R1): build a responsive current/proposed C01–C06 comparison frame with stable view IDs and explicit screen-only feedback.
-- [ ] Review service agent (R1–R3, R9–R10): stage a separate conversation decision and synthetic streaming route; guard rollout and rollback without changing the language decision, gallery feedback or votes.
-- [ ] Conversation agent (R1–R3, R10): build an interactive proposal faithful to the map for transcript reading and streaming, shared activity, intervention, control and recovery modes.
-- [ ] Fixture agent (R2): prepare a verified small changes result and tool results with expandable raw output for the proposal.
-- [ ] Narrow agent (R1–R2): demonstrate transcript and intervention space with the keyboard open.
-- [ ] Integration QA (R1–R3, R9–R10): integrate the comparison and proposal in isolation; verify the separate decision, synthetic interactions and preservation before rollout.
-- [ ] Visual approval QA (R1–R3, R10): compare matched current/proposed C01–C06 in both themes, including narrow and keyboard-open states.
-- [ ] Technical approval QA (R1–R3, R9–R10): verify sources and fallbacks, interaction and accessibility checks, and the guarded rollout before requesting screen approval.
+The C01–C06 comparison passed private loopback checks. It is not a public release, and its separate conversation review decision remains pending.
+
 - [ ] Ownership regression (R3, R5): keep retained control visible and releasable after failed navigation.
 - [ ] Context regression (R4, R10): identify a changed Pi session or branch on reconnect.
 - [ ] Draft regression (R2, R10): preserve pending same-view attachments after Back without resending.
 - [ ] Reply regression (R2, R10): distinguish cached and ended output from active generation.
 - [ ] Contrast regression (R1, R8): verify the light Forget PC action at 4.5:1 or higher.
 - [ ] Redesign regression (R1–R2): keep Stop, Steer, Queue and transcript visible under IME pressure; verify after approved UI changes.
-- [ ] Pi (R1–R3, R10): verify proposed conversation states and obtain screen approval before native UI changes.
+- [ ] Pi (R1–R3, R10): record explicit owner approval of C01–C06 before any native UI changes.
 - [ ] Verify real-provider replies and live say separately (Pi, R2).
 
 ### M6 release (R1–R11) — open
@@ -167,3 +160,15 @@ The [plan](PLAN.md) records milestone decisions; the [release checks](docs/relea
 - [x] Browser and preservation QA (R1–R11): all 61 synthetic feedback saves survived reload, and the seven live links rendered in the corrected browser check. The raw anchor parser and two-line verifier failures were test errors. The fixed comparison passed five negative and positive synthetic cases; read-only GET verified all 61 original responses and seven notes exactly unchanged. No feedback contents are recorded here.
 - [x] Owner gate (R1–R11): incorporation, independent verification and deployment fulfilled the conditional chat go-ahead for the revised map only. The website response is still pending; no further map vote is required. Conversation review may proceed, but no screens or native UI implementation are approved.
 - [x] Tracker/Git coordinator (R1–R11): verified all 61 IDs, 85 local map links and anchors, and the two-file staged docs diff. Scope, privacy and `git diff --cached --check` passed.
+
+### Conversation comparison — isolated and private loopback checks (R1–R3, R9–R10)
+
+Completed for exact candidate `6e46e74d9afad3a2acc0e35bc956759f173f4a45314037219b92639229e94ba8` only. From `0815cfce`, only the C03 button's disabled state changed. This is private loopback review, not public release or owner approval of C01–C06.
+
+- [x] Comparison assembly and visual QA (R1–R3, R10): verified the integrated C01–C06 shell, interactive proposal, synthetic stream and results, and matched current/proposed views. The pack has 12 Android 15 emulator gesture captures in both themes; the standard light view clips icons, current C06 shows neither transcript nor intervention, and simulated cutout insets have no hardware silhouette. The shell passed 96 stub configurations before integration.
+- [x] Isolated C06 QA (R1–R3): all eight narrow cases passed, covering 288 and 328 px at 200% with the keyboard open. Subject review covered both themes and navigation modes, compact identity and reply status, and the empty **Steer** warning with two lines still visible.
+- [x] Isolated C03 QA (R1–R2): stepped through preparation, named tool reading, waiting for the result, then separate final results. Verified mutual exclusion of the synthetic stream and tool preview: **Try live reply** disables when entering the preview and re-enables on return to results.
+- [x] Isolated C02/C06 QA (R1–R2): the unchanged behavior covered by the earlier 13/13 pass includes preserving draft and stream through theme changes, holding scroll after hiding and showing the proposal, and retaining **More** focus and Escape dismissal when streaming completes.
+- [x] Isolated feedback and rollout QA (R1, R9–R10): synthetic Chromium and WebKit persistence and the integrated rollout guard reran on the exact final bytes and passed. The separate screen decision had also passed 92 synthetic HTTP cases.
+- [x] Loopback rollout and preservation QA (R1, R9–R10): guarded local preflight passed. After the service start, both GET-only checks passed: the helper verified the upgrade and the full canonical feedback comparison matched. The approved language and original interaction responses are unchanged; the separate conversation review decision is pending.
+- [x] Live read-only browser QA (R1–R3, R9–R10): both themes passed at 360 and 1440 px across all C01–C06 views, including the C03 cue and return to results and the C06 busy controls. Browser smoke made only two allowed GETs.
