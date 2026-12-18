@@ -12,6 +12,11 @@ local.properties
 .env.*
 !.env.example
 
+# Optional local Impeccable install
+/.agents/skills/impeccable/
+/.impeccable/
+/.codex/hooks.json
+
 # skills:start
 /.agents/skills/adaptive
 /.agents/skills/agp-9-upgrade

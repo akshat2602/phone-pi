@@ -1,30 +1,57 @@
 # Work tracker
 
-**Current: M6 release verification** (base `b15ab9b`, R1–R11). Scope includes the owner-requested QR pairing and systemd changes, not R12. [M1–M5 passed their milestone reviews](PLAN.md#m1-review-pass-for-feasibility). M6 has not passed.
+## Work in progress
 
-## Next and blockers
+### M6 release (R1–R11) — open
 
-- [x] Verify local builds and run Go race tests, Android unit tests, lint and emulator tests. See [release evidence](docs/release-checks.md).
-- [x] Document [installation, recovery and removal](docs/installation.md). The initial history scan stopped at `e9ab129`; check later commits before any publication.
-- [ ] Finish local release checks before requesting approval for the [final physical trial](docs/release-checks.md#physical-trial-gate). No interim demo. RC 6 is local only; ask separately before publishing it.
-- [ ] Verify live `say` replies and child navigation on the phone. The RC 5 spot check did not complete the trial. Full QR pairing, TalkBack, separate networks, direct and relayed paths, revocation, privacy and restart remain open.
+Base `b15ab9b`. Includes the owner-requested QR pairing and systemd changes, not R12. M6 has not passed.
+
+- [ ] Finish local release checks before requesting approval for the [final physical trial](docs/release-checks.md#physical-trial-gate). No interim demo.
+- [ ] Extend the sensitive-data history scan beyond `e9ab129` before any publication.
+- [ ] Get separate approval before publishing RC 6, which is local only.
+- [ ] Confirm the first release's setup requirements with the owner: can first-release users be asked to install Tailscale and adjust its access rules, or must pairing work without those steps from day one? The [README](README.md#scope-decisions) assumes Tailscale first; earlier notes require setup-free pairing and a restricted-network test before general release. Leave both in place pending confirmation.
+- [ ] Get approval for physical device access and any network changes or PC restart needed for the trial.
+- [ ] Pair by QR on the phone; verify access, second-pair rejection, revocation and replacement.
+- [ ] Verify physical TalkBack navigation and handoff during output.
+- [ ] Check live `say` replies and child navigation. The RC 5 spot check did not cover these.
+- [ ] Test direct and relayed connections separately across different networks; verify recovery without duplicate prompts or automatic takeover.
+- [ ] Check backup and log privacy, and verify saved history after restarting the PC.
 - [ ] Complete the M6 review against R1–R11 and deliver the build, instructions, evidence and limitations to the owner.
 
-**Scope question for the owner:** [README.md](README.md#scope-decisions) uses Tailscale for the initial release and defers the R12 relay. The tracker also recorded a general-release condition: users must be able to pair without Tailscale setup or policy edits, with a restricted-network test before general release. Is the initial release the private Tailscale-based delivery, with that condition gating a later general release, or must the initial release also meet it? Neither requirement is removed pending confirmation.
+### After the initial release — not started
 
-## Decisions and open follow-ups
+- [ ] Implement the [R12 self-hosted relay](README.md#future-requirement).
+- [ ] Verify R12 with Tailscale disabled, including end-to-end encryption and metadata-only retention.
+
+### Unscheduled — not started
+
+- [ ] Verify durable session identity and extension ownership before grouping saved history (R3–R5).
+
+## Verification
+
+No implemented items are awaiting verification.
+
+## Decisions and history
 
 - **Android redesign (R1–R7, R9–R10):** The owner approved The Control Line, the tighter mockups, revised controls and tool preview. The local gallery compares 173 views in both themes and the preview uses seven synthetic commands. The [design contract](.agents/skills/remote-pi-design/SKILL.md) holds the UI rules. Keep agent-generated UI out of this redesign.
 - **Typography (R1, R2, R4):** The owner approved pair A and both SIL Open Font License 1.1 notices: Adwaita Sans from `adwaita-fonts` 51.0 and JetBrains Mono NL 2.304. Both fonts and notices matched the files in the APK byte for byte.
 - **Sync (R2–R4, R10):** PR #2 (`c502144`) kept protocol v1, Linux control and full snapshots. See [control and recovery](docs/design.md#control-and-recovery) for view IDs and receipts.
-- **Managed children (R3–R5):** The owner limited this change to service, protocol and tests. A live child retains its launch parent's Pi ID; a fork or switch removes obsolete links. The service blocks resume and switch for known pi-subagents storage layouts but keeps history rows visible. A path alone is not proof of ownership. Verify durable identity and extension ownership before grouping saved history.
+- **Managed children (R3–R5):** The owner limited this change to service, protocol and tests. A live child retains its launch parent's Pi ID; a fork or switch removes obsolete links. The service blocks resume and switch for known pi-subagents storage layouts but keeps history rows visible. A path alone is not proof of ownership.
 - **PC-only parity exceptions (R6):** See the [owner-approved decisions](docs/parity.md#initial-release-decisions).
-
-## After the initial release
-
-- **R12:** Implement and verify the [self-hosted relay requirement](README.md#future-requirement), including a test with Tailscale disabled.
 - **Idea, not approved scope (R2, R7, R9):** Let the agent propose phone-aware results using a versioned schema and a fixed set of native components. Keep original tool output and plain-text fallback. Treat proposals as untrusted data, not code; preserve ownership checks. Owner references: [OpenAI](https://openai.com/index/gpt-6-for-everyone/) and [OpenUI](https://www.openui.com/blog/how-chatgpt-intelligent-ui-works).
 
-## History
+### History
 
 The [plan](PLAN.md) records milestone decisions; the [release checks](docs/release-checks.md) record M6 evidence. For earlier candidate hashes, mockup iterations, test retries and one-time approvals, run `git show a9f87ca:TODO.md`.
+
+## Completed
+
+- [x] M1–M5 passed their [milestone reviews](PLAN.md#m1-review-pass-for-feasibility).
+- [x] Ran local M6 builds, Go race tests, Android unit tests, lint and emulator tests. See [release evidence](docs/release-checks.md) for candidate-specific results; the final physical trial remains open.
+- [x] Documented [installation, recovery and removal](docs/installation.md).
+
+### Tracker workflow and local skills
+
+- [x] Added granular task, ownership and verification rules to `AGENTS.md`. Checked tracker section order and reviewed the open work and decisions against the previous tracker. All 63 local Markdown links and anchors passed.
+- [x] Hid the local Impeccable skill, settings and hooks. `git check-ignore` confirmed all four paths are ignored, the tracked design skill is not, and `skills-lock.json` is unchanged.
+- [x] Reviewed the staged diff and ran `git diff --cached --check` with no errors.
