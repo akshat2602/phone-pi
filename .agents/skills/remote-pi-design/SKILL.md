@@ -9,43 +9,14 @@ description: Apply to every Remote Pi design, UI or UX task, including mockups, 
 
 Use this contract with Impeccable when available. Apply it to every screen, including dialogs, menus, extension controls and errors. These are design rules, not claims about current support.
 
-## Visual language (R1, R6, R7)
+## Design reset
 
-- Use native Compose and Material 3. Give the conversation more space than the controls.
-- Use Adwaita Sans for the interface. Use JetBrains Mono NL for code, commands, paths and diffs.
-- Use 18 sp for sheet headings and 15 sp for session titles. Use 13 sp for body text and actions, with 18 sp body line height. Use 12 sp for metadata and code.
-- Use scalable sp units. Reduce decorative padding before you reduce legibility. Keep touch targets at least 48 dp in each dimension.
-- Align related content. Use indentation and spacing instead of nested cards. Keep primary actions within thumb reach.
-- Use familiar icons with accessible names. Pair color with a shape, position or text. Keep words for ambiguity, risk and recovery.
-- Use the same roles in both themes. Check contrast on the actual background, including disabled and selected states.
+Use [R1–R11](../../../README.md#release-requirements) and the [functional parity decisions](../../../docs/parity.md) as the baseline. Previous screens, visual language, fonts, palettes, layouts and control placements are historical only. Do not inherit them as defaults.
 
-| Role | Dracula | Alucard |
-| --- | --- | --- |
-| Surface | `#282A36` | `#FFFBEB` |
-| Text | `#F8F8F2` | `#1F1F1F` |
-| Phone action | `#BD93F9` | `#644AC9` |
-| PC control | `#FFB86C` | `#994412` |
-| Activity | `#8BE9FD` | `#036A96` |
-| Success | `#73ED9E` | `#126938` |
-| Error | `#FF999E` | `#B3202C` |
-
-## Tools and conversation (R2, R3, R9, R10)
-
-- Show an action, target and verified outcome instead of a bare tool name. Group related calls and preserve individual details.
-- Use call identity, arguments and structured results when available. Never guess progress, timing, test totals, intent or success.
-- Show activity without a percentage when the total is unknown. Keep the latest useful line visible. Make errors easy to inspect.
-- Treat arbitrary output as untrusted text, not Markdown or executable UI. Preserve the received text, mark truncation and protect secrets.
-- For example, `go test ./chart` supports “Run tests · ./chart”. It does not prove that any test passed.
-- The composer implies phone control. Omit redundant Phone control and Busy labels. Show who controls a read-only session.
-- Put the model selector at the left above the input. Keep Release in the session menu, separate from Stop reply.
-- Keep Steer and Queue distinct. Preserve drafts on uncertain delivery. Never retry automatically or restore control by navigation.
-
-## Navigation (R2, R4–R6)
-
-- Show verified subagents inside the parent chat. Use a compact expandable tree in Sessions instead of repeated Parent labels.
-- Preserve forks, orphan access and nested relationships. Back returns to the parent and its scroll position. Never infer a child from a title.
-- Distinguish history inspection from actions that start Pi. Suggest recent PC projects and matching paths without changing project trust.
-- Separate session facts from maintenance actions. Show consequences before destructive actions. Keep model search and thinking controls together.
+- Start with generic samples, not product screens. Compare alternatives side by side, changing one variable at a time. Ask for a short vote, including a “none” option. Record decisions before moving to screens.
+- Keep ChatGPT/Codex, Claude/Claude Code and OpenCode Mobile as references for everyday use and remote control. Distinguish observed behavior from promotional material and proposals.
+- Design for native phone use, not terminal mirroring. Show real partial replies during generation, never a replay of completed text. Verify with delayed output and reconnection.
+- Preserve accessibility: scalable text, contrast, named controls, non-color cues and minimum 48 dp targets. Preserve safe handoff, drafts on uncertain delivery, explicit control changes and trustworthy tool results. Treat arbitrary tool output as untrusted text, protect secrets and never invent progress or outcomes.
 
 ## Review gate
 

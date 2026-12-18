@@ -15,7 +15,7 @@ These are acceptance criteria, not a list of available features.
 | ID | What the user must be able to do |
 | --- | --- |
 | R1 | Use a native Kotlin app with Jetpack Compose and Material 3. Browse sessions and chat without a terminal or web view. |
-| R2 | Start a session in a chosen project, send prompts and attachments, and see live replies, tool progress, results, and errors. Steer, queue, cancel, and answer prompts from the phone. |
+| R2 | Start a session in a chosen project, send prompts and attachments, and read partial replies on the phone as Pi generates them, before completion. See live tool progress, results, and errors. Steer, queue, cancel, and answer prompts from the phone. |
 | R3 | Switch control between Linux and Android without a restart. Only one device can change a given session. The other can watch and take control explicitly. |
 | R4 | Find all active and saved Pi sessions across projects. Resume the correct branch in its original working directory. Distinguish live sessions from saved history. |
 | R5 | Ask Pi from the phone to start a separate subtask. See the child automatically and interact with it while the parent remains available. |

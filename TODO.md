@@ -2,6 +2,11 @@
 
 ## Work in progress
 
+### Android design reset — Pi (R1–R11)
+
+- [ ] Inspect remote sessions using synthetic data. Blocked: the official download pages link to Google Play; the installed AVD lacks Play. Obtain supported builds or approval for a Play image first.
+- [ ] Present generic design-language comparisons for owner votes before screen design.
+
 ### M6 release (R1–R11) — open
 
 Base `b15ab9b`. Includes the owner-requested QR pairing and systemd changes, not R12. M6 has not passed.
@@ -33,8 +38,8 @@ No implemented items are awaiting verification.
 
 ## Decisions and history
 
-- **Android redesign (R1–R7, R9–R10):** The owner approved The Control Line, the tighter mockups, revised controls and tool preview. The local gallery compares 173 views in both themes and the preview uses seven synthetic commands. The [design contract](.agents/skills/remote-pi-design/SKILL.md) holds the UI rules. Keep agent-generated UI out of this redesign.
-- **Typography (R1, R2, R4):** The owner approved pair A and both SIL Open Font License 1.1 notices: Adwaita Sans from `adwaita-fonts` 51.0 and JetBrains Mono NL 2.304. Both fonts and notices matched the files in the APK byte for byte.
+- **Android reset (R1–R11):** Previous visual and screen approvals are superseded. Use the [design contract](.agents/skills/remote-pi-design/SKILL.md) and vote on generic samples first.
+- **Historical fonts:** Existing bundled font notices still apply until those assets are removed.
 - **Sync (R2–R4, R10):** PR #2 (`c502144`) kept protocol v1, Linux control and full snapshots. See [control and recovery](docs/design.md#control-and-recovery) for view IDs and receipts.
 - **Managed children (R3–R5):** The owner limited this change to service, protocol and tests. A live child retains its launch parent's Pi ID; a fork or switch removes obsolete links. The service blocks resume and switch for known pi-subagents storage layouts but keeps history rows visible. A path alone is not proof of ownership.
 - **PC-only parity exceptions (R6):** See the [owner-approved decisions](docs/parity.md#initial-release-decisions).
@@ -55,3 +60,5 @@ The [plan](PLAN.md) records milestone decisions; the [release checks](docs/relea
 - [x] Added granular task, ownership and verification rules to `AGENTS.md`. Checked tracker section order and reviewed the open work and decisions against the previous tracker. All 63 local Markdown links and anchors passed.
 - [x] Hid the local Impeccable skill, settings and hooks. `git check-ignore` confirmed all four paths are ignored, the tracked design skill is not, and `skills-lock.json` is unchanged.
 - [x] Reviewed the staged diff and ran `git diff --cached --check` with no errors.
+- [x] Pi (R1–R11): retired prior visual approvals. Verified all 11 release rows remain, R2 requires partial replies before completion, and parity notes resolve. Git diff check passed.
+- [x] Pi (R1, R2): checked all three publisher download pages and Play listings against the Android 15 AVD configuration (Play disabled). Reviewed official stills and served the first generic reading comparison locally (HTTP 200).
