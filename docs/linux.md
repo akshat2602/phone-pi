@@ -15,7 +15,7 @@ go build -o build/remote-pi ./cmd/remote-pi
 ./build/remote-pi serve
 ```
 
-Keep this terminal open. Closing the service stops its Pi processes. Do not start a second service with a different runtime directory.
+Keep this terminal open. Closing the service stops its Pi processes. Without `--phone`, `serve` opens only the local Unix socket.
 The service uses its own environment for Pi. Configure providers and shell tools before you start it.
 
 In another terminal, run the binary from the project directory. Replace the example path with your build path.
@@ -42,8 +42,8 @@ This does not change where Pi saves new work. Only the managed launcher can enfo
 ## Check the build
 
 ```sh
-go vet -tags integration ./...
-go test -race -tags integration ./...
+go vet -tags integration ./cmd/... ./internal/...
+go test -race -tags integration ./cmd/... ./internal/...
 ```
 
 The integration tests start Pi with temporary project data. They use a mock provider for prompts.

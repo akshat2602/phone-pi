@@ -1,9 +1,8 @@
-# M6 local verification
+# M6 verification
 
-The target is one Android app and one Linux service for R1–R11. This record does not approve release or publication.
-See [installation and removal](installation.md), [build hashes](../TODO.md#m6-release-r1r11) and [PC-only actions](parity.md#initial-release-decisions).
+This record covers [R1–R11](../README.md#release-requirements). Test results do not approve release or publication. See the [work tracker](../TODO.md) for what's next.
 
-## Candidate and checks
+## Clean-checkout baseline
 
 The clean Git checkout was `e9ab129`. Go 1.27.3 built the Linux executable. Pi 1.10.0 used synthetic projects and a mock provider.
 
@@ -13,8 +12,8 @@ go test -count=1 -race -tags integration -timeout 5m ./...
 go vet -tags integration ./...
 ```
 
-All eight packages passed. The service restart check used the executable, private runtime storage and synthetic saved history.
-It checked the live name, stopped the service with SIGTERM and resumed the same Pi ID and directory after restart.
+All eight packages passed. The executable SHA-256 was `693dd9624f32d0f0fcd8a05a4936d8eef261a8cfd0aa5cc3d248b5506ca2f6b1`.
+The restart test checked the live name, stopped the service with SIGTERM and resumed the same Pi ID and directory with synthetic saved history. It did not reboot the PC.
 
 The Android build used JDK 17, Gradle 8.11.1 and SDK 35 from `build/android-tools/`.
 
@@ -23,11 +22,19 @@ gradle --offline --max-workers=2 --no-build-cache -p android clean :app:assemble
 apksigner verify --verbose android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Seven unit tests passed without skips. Lint reported one warning for the missing application icon and no errors. The debug APK passed v2 signature verification.
+Seven unit tests passed without skips. Lint reported one warning for the missing application icon and no errors. The debug APK passed v2 signature verification. Its SHA-256 was `7478f9889e3e054ec174914d327621494215e97dc284b44e8e8bbb7f1b3d4eec`.
 All 21 `ScreensTest` cases passed on RemotePi35 with Android 15 and the unmodified app.
 
-The live checks below used a separate app build. Only its address check changed to accept loopback instead of Tailscale.
+The live baseline checks in the requirement table used a separate app build. Only its address check changed to accept loopback instead of Tailscale.
 Disposable Go overlays connected the emulator through temporary ADB tunnels with mutual TLS. They are not part of the checked-in test suite.
+
+## Later candidates and spot checks
+
+- **QR RC 4:** Eight JVM and 28 emulator tests passed, including upgrade from RC 3. Go pairing and command race tests, the offline installer test and QR rendering checks passed. Lint reported seven warnings and no errors. In the earlier RC 3 phone attempt, a missing tailnet rule blocked TCP 8443. The owner changed the test policy; the installer only prints guidance.
+- **Sync and UI:** At `282da91`, Android build, lint, 13 JVM and 28 emulator tests passed. Go race tests and vet passed for all eight packages after the sync merge, including parent view and launch receipt coverage. Typography and tool-card runs passed 29 emulator tests; the navigation run passed 15 JVM and 30 emulator tests. See the [historical tracker](../TODO.md#history) for retries and visual checks.
+- **[Android RC 5](https://github.com/akshat2602/phone-pi/releases/tag/android-rc.5)** (`7088689`, private prerelease): Offline build, 15 JVM tests, 30 emulator tests and upgrade from RC 4 passed. All eight Go packages passed race tests and vet; lint had one warning and no errors. The APK used the RC 4 signer. The downloaded APK and checksum matched the tested files byte for byte. APK SHA-256: `5398459df90d285b4bfc4f27c5ee33287e81f4be47bea1fe95c69a70e3866310`.
+- **RC 5 service restart:** The approved restart stopped three idle Pi sessions and left pairing intact. The running executable matched the RC 5 build. The owner sent a phone message and confirmed the command card; child navigation was not verified.
+- **Local RC 6** (`f114e40`): Successful `say` results appear as assistant replies; errors stay visible. Upgrade from RC 5, 16 JVM tests and 30 emulator tests passed. Both themes and the APK signer were checked. Live phone replies remain unverified.
 
 ## Requirement evidence
 
@@ -47,14 +54,11 @@ Disposable Go overlays connected the emulator through temporary ADB tunnels with
 
 ## Physical trial gate
 
-Wait for separate permission before device access, installation, network changes or a PC restart. Use only synthetic content.
-Follow the [pairing procedure](pairing.md). Keep the QR code private. The first valid scan grants access. Never record an invitation or a real session in a test report.
+Finish local checks and get the [required permissions](../GOAL.md#permissions) before starting. Use synthetic content and follow the [pairing and revocation checks](pairing.md). Never record an invitation or a real session in a test report.
 
 - Verify the actual APK hash. Test the phone and PC on different networks without an ADB tunnel.
 - Check the active path with `tailscale status` during traffic. Record only the path type and outcome, not peer details.
 - Verify a direct path and a relay path separately. A successful connection alone does not prove either path.
-- Check TalkBack, handoff during output, stale input rejection, child control, interruption, recovery and duplicate prompts.
-- Test revocation during a stream and rejection of the old key. Pair a replacement and use the same PC button.
+- Check TalkBack, handoff during output, exclusive control, stale input rejection, child control, live `say` replies, interruption, recovery and duplicate prompts.
+- Reject a second active pair. Test revocation during a stream and rejection of the old key. Pair a replacement and use the same PC button.
 - Check backup and log privacy. Verify saved history after a PC restart. Remove temporary access and test data.
-
-M6 still needs the physical results, final review and owner delivery. R12 is outside this release.

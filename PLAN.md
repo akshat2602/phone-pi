@@ -67,11 +67,10 @@ Check test logs, storage, and backups for synthetic secrets. No public endpoint 
 
 ## M6. Verify the release
 
-**R1–R11.** No new features. Build from a clean checkout. Repeat the full paired-device scenario and negative security tests.
+**R1–R11.** Release verification, including the owner-approved QR pairing and systemd changes. Build from a clean checkout. Repeat the full paired-device scenario and negative security tests.
 
 - Run Go tests with race detection, Android unit tests, lint, Compose tests, and device tests. Record versions and results.
-- Get approval for the physical test and network changes after all other checks. Test the final build on a physical phone and Linux PC over separate networks.
-- Test direct and relayed Tailscale paths. Check revocation, duplicate writers, interrupted runs, and recovery after PC restart.
+- Complete the [physical trial gate](docs/release-checks.md#physical-trial-gate) after all other checks.
 - Document installation, launch, pairing, recovery, removal, and known limits. Check Git history for sensitive data before publication.
 
 **Exit:** Each requirement has evidence. The owner must approve scope changes, license choice, and publication separately.
@@ -143,7 +142,7 @@ The M1 terminal decision remains in force. Native answers to arbitrary extension
 Go and Android add mutual TLS, pairing, revocation and recovery (R8–R10).
 
 **Evidence:** Linux, Go 1.27.3, Pi 1.10.0, Android 15 x86_64 emulator, JDK 17 and Gradle 8.11.1.
-See the [tracker](TODO.md) for versions, test counts and fixes.
+See the [historical tracker](TODO.md#history) for test counts and fixes.
 
 - Go race tests (`go test -race -tags integration ./...`) covered replay, expiry, access before approval, second devices and revocation.
 - The debug build, protocol tests and two Compose tests passed. Lint had warnings but no errors.
@@ -200,7 +199,7 @@ Native extension questions, model controls and full command parity remain open f
 **Scope:** `9b806b7..0690bf0`. Product changes ended at `82dc2e9`. The last integration test change was `2acd6c0`.
 The 16 files cover the Pi bridge, service, wire types, Compose client, tests, tracker and [parity table](docs/parity.md).
 
-**Evidence:** See [M5 results](TODO.md#m5-parity-and-extensions-r2-r3-r6r8-r11) for focused runs and retries.
+**Evidence:** See the [historical tracker](TODO.md#history) for focused runs and retries.
 The service tests used `go test -race -tags integration -run <test> ./internal/service` with Pi 1.10.0 and synthetic data.
 Android 15 ran Compose tests via `adb shell am instrument` on RemotePi35.
 

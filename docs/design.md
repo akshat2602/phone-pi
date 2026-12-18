@@ -1,6 +1,6 @@
 # Design notes
 
-This proposal serves the [release requirements](../README.md). The first experiment must test the laptop interface before we select the Pi adapter.
+These notes explain the architecture behind the [release requirements](../README.md#release-requirements). See the [M1 review](../PLAN.md#m1-review-pass-for-feasibility) for the adapter decision.
 
 ## What Pi supports
 
@@ -17,10 +17,7 @@ We checked the installed Pi 1.10.0 documentation. The upstream links below can c
 
 The Linux service owns the session registry and control decisions. Android and the local client request actions. Neither writes session files.
 
-1. First test a managed Pi terminal with a small Pi integration for structured events and actions. Keep the terminal on Linux.
-2. Make the launcher control local input before it reaches Pi. Test shortcuts, paste, interrupts, and extension dialogs, not just submitted prompts.
-3. Compare this with a service-owned RPC process and a local test client. Check which laptop actions each approach loses.
-4. Select the smallest adapter that passes the checks. If neither works, stop and present the gaps before building the app.
+The service owns a pseudo-terminal for the Linux client. The Pi extension provides structured events and actions for Android. The launcher gates local input before it reaches Pi, including shortcuts, paste and interrupts. RPC alone did not preserve custom laptop UI.
 
 Do not run a terminal process and an RPC process against the same session file.
 A local user can bypass a launcher. Do not claim an operating system lock against arbitrary programs.
@@ -36,8 +33,9 @@ Test the actual child launcher. A background job or a saved transcript is not ne
 - Increment the generation on takeover or loss of control. Reject stale generations at dispatch, even after control returns to the same device.
 - Apply this rule to prompts, dialog replies, aborts, configuration, session changes, and extension actions. Never rely on disabled buttons.
 - Let accepted work finish across handoff. Transfer open questions with their IDs and deadlines. Accept each answer once.
-- Give commands request IDs. Distinguish acceptance from completion. Do not resend an uncertain command after a disconnect.
+- Give commands request IDs. Prompt receipts confirm dispatch to the Pi API; child receipts confirm launch. Neither confirms completion, and receipts are not replayed on reconnect. Do not resend an uncertain command after a disconnect.
 - Order events per session. After a gap, restore a consistent snapshot and stream later events. Include partial replies, pending dialogs, and current control.
+- A fork or a different tree leaf gets a new view ID, independent of the control epoch. Rewatching, extension reloads and canceled navigation preserve it. Android clears local input on a view change; with a legacy peer it falls back to the epoch. An empty message with a view ID clears partial text only when marked `resetDelta`; legacy empty messages clear it without that flag.
 - Bound each subscriber queue. A slow phone must not block Pi output. Resynchronize instead of silently dropping text.
 - After service failure, check for live children before resume. Report a stopped process honestly. Never replay past tool calls to reconstruct state.
 
@@ -49,7 +47,7 @@ The initial proposal used Tailscale Serve. M3 uses [mutual TLS directly on the T
 This lets the Linux service verify the phone certificate itself. Do not use a public endpoint.
 Restrict tailnet access to the intended devices. Use a user-only Unix socket for local control.
 
-- Authenticate the app separately from tailnet membership. The local `remote-pi pair` command approves one QR scan for two minutes. The first valid client certificate claims the invitation.
+- Authenticate the app separately from tailnet membership. See the [QR pairing procedure](installation.md#install-and-pair) for invitation handling.
 - Bind the pair to a device key in [Android Keystore](https://developer.android.com/privacy-and-security/keystore). Use standard authenticated protocols, not custom encryption.
 - Reject expired or reused invitations. Revocation must close active streams and invalidate credentials before replacement.
 - Follow [OWASP guidance](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html) for secure streams. Check authorization per message, validate input, and bound size and rate.

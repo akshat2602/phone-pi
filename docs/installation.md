@@ -1,7 +1,6 @@
 # Install Remote Pi
 
-Use your normal Pi account on Linux with systemd, Go, `qrencode` and a private `XDG_RUNTIME_DIR`.
-Use the [Android test APK](https://github.com/akshat2602/phone-pi/releases) with QR support on Android 10 or later. The first candidate, RC 1, does not support QR codes.
+Use your normal Pi account on Linux with systemd, Go 1.26 or later, `qrencode` and a private `XDG_RUNTIME_DIR`. Install a [test APK](https://github.com/akshat2602/phone-pi/releases) with QR support on Android 10 or later (not RC 1). Verify its checksum first.
 Both devices need Tailscale for pairing.
 
 ## Tailscale access
@@ -23,11 +22,10 @@ Do not open a public port.
 
 ## Install and pair
 
-1. Run `./install.sh` from the repository in a private terminal. It enables the user service and shows a QR code.
-2. Open Remote Pi on the phone and select **Scan QR code**. Scan the code within two minutes.
+1. Run `./install.sh` from the repository in a private terminal. It enables the user service and shows a QR code when Tailscale is online. Otherwise, connect Tailscale and run `remote-pi pair`.
+2. Open Remote Pi and select **Scan QR code**. Scan the entire code within two minutes. If it wraps, reduce the terminal font size and run `remote-pi pair` again.
 
-The first valid scan grants access to Pi with your account permissions. Keep the code private.
-You do not need to compare codes. Remote Pi checks access before it shows the session list.
+Anyone who can reach the service and obtain the code can claim the invitation and act with your Pi account permissions. Keep it private; never share it in a screenshot, bug report or clipboard. There is no manual fingerprint confirmation in this QR flow. Remote Pi checks access before it shows the session list.
 
 If the PC does not confirm pairing, check TCP port 8443 and select **Reconnect**.
 If the PC denies access, select **Forget PC** and scan a new code from `remote-pi pair`.
@@ -47,7 +45,7 @@ The service cannot adopt an existing standalone process. Close it before you res
 ## Verify and recover
 
 - Download `remote-pi-debug.apk` and `remote-pi-debug.apk.sha256` from the same release. Run `sha256sum -c remote-pi-debug.apk.sha256` before installation. Stop if verification fails.
-- Use the debug APK only for tests. Never install the loopback fixture on your phone. Physical verification remains open.
+- Use the debug APK only for tests. Never install the loopback fixture on your phone.
 - GitHub Actions uses temporary signing keys. If Android rejects an update, revoke the old pair before you uninstall the old app. Uninstallation deletes the local pairing key.
 - After connection loss, check Tailscale and select **Reconnect**. Check the latest reply before you resend anything.
 - After a PC restart, sign in with the same account and keep the same Tailscale address. Resume the saved session in its original project. A restart stops live Pi processes and cannot restore an unfinished tool or unsent draft.

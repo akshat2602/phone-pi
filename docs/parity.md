@@ -1,7 +1,6 @@
-# M1 compatibility record
+# Pi compatibility and parity
 
-Baseline: Pi 1.10.0 on Linux. The reference is the laptop interface, not the RPC command list.
-A command in a list is not proof that it works on Android. Android tests start at M3.
+Baseline: Pi 1.10.0 on Linux. The reference is the laptop interface, not the RPC command list. The tables distinguish command discovery, service evidence and Android verification.
 
 ## Initial release decisions
 
@@ -18,9 +17,9 @@ Terminal hotkeys, external editor shortcuts and the Pi changelog stay on the PC.
 | --- | --- | --- |
 | Prompt, attachments | `prompt` accepts text and images | `TestAndroidWorkflow` sent a prompt and a PNG through the system picker. |
 | Steer | `steer` | `TestBusyInput` verified delivery to Pi and rejection while idle. |
-| Queue or clear follow-up | `follow_up`, `clear_queue` | `TestBusyInput` verified Queue. `TestStopRestoresQueueToPC` verified that Stop reply restores queued text to the PC editor. The owner accepted PC-only removal without stopping the reply for this release. |
+| Queue or clear follow-up | `follow_up`, `clear_queue` | `TestBusyInput` verified Queue. `TestStopRestoresQueueToPC` verified that Stop reply restores queued text to the PC editor. Use the PC to clear the queue without stopping the reply. |
 | Interrupt | `abort` | `TestAndroidWorkflow` canceled a reply and sent another prompt. |
-| Shell and cancel | `bash`, `abort_bash` | PC only. `TestProjectCommands` verified rejection of `!` and `!!` before model dispatch. The owner accepted PC-only shell execution and cancellation for this release. |
+| Shell and cancel | `bash`, `abort_bash` | PC only. `TestProjectCommands` verified rejection of `!` and `!!` before model dispatch. |
 | /settings | No general settings dialog | Tap the title to read Steer, Queue, compaction and retry settings. Change them on the PC. |
 | /model | `get_available_models`, `set_model` | `TestModelOptions` verified the selected model in the provider request |
 | /thinking | `set_thinking_level` | `TestModelOptions` verified high in a new observer snapshot |

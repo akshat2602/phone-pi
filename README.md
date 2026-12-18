@@ -1,16 +1,12 @@
 # Remote Pi
 
-Remote Pi will let you control [Pi](https://github.com/earendil-works/pi) on Linux from a native Android app.
-The same Pi process will keep its tools, files, and conversation on the PC when you switch devices.
+Remote Pi lets you control [Pi](https://github.com/earendil-works/pi) on Linux from a native Android app. When you switch devices, the same Pi process keeps its tools, files and conversation on the PC.
 
-**Status: Linux and emulator handoff passed. Physical phone verification remains open.** See the [Linux test guide](docs/linux.md) and [pairing test](docs/pairing.md).
-**Pair:** [Allow TCP port 8443 on your tailnet](docs/installation.md#tailscale-access). Run `./install.sh` on Linux. Scan the private QR code in the Android app.
-The service starts at login. Run `remote-pi pair` for a new code.
+**Status:** Linux and emulator handoff passed. The [final physical trial](docs/release-checks.md#physical-trial-gate) remains open.
 
-Download the [Android test APK](https://github.com/akshat2602/phone-pi/releases) from a prerelease.
-See [installation, recovery and removal](docs/installation.md) and [local release evidence](docs/release-checks.md).
-The [goal](GOAL.md) and [work tracker](TODO.md) define the remaining work.
-See the [delivery plan](PLAN.md) and [design notes](docs/design.md).
+Start with [installation and pairing](docs/installation.md). For development, see the [Linux test guide](docs/linux.md), [pairing test](docs/pairing.md) and [project skills](AGENTS.md#project-skills).
+
+See the [work tracker](TODO.md) for what's next, the [goal](GOAL.md) for owner decisions, the [plan](PLAN.md) for milestone reviews and the [design notes](docs/design.md) for architecture.
 
 ## Release requirements
 
@@ -32,15 +28,12 @@ These are acceptance criteria, not a list of available features.
 
 ## Scope decisions
 
-- Use the Android emulator and Linux through M5. Complete all other checks before the owner connects a physical phone for the final proof of concept.
-  M6 still needs a physical handoff over separate networks and direct and relayed Tailscale tests.
-
 - Control applies **per session**. The phone can control one session while the laptop controls another.
 - Prefer live read-only views. If a client cannot show one safely, block its input and show where to continue.
 - We can change how Pi starts. A test CLI does not replace the normal laptop interface.
 - One pair replaces the original many-to-many goal for this release. A replacement phone must not inherit the old credential.
 - Use Tailscale for the initial release. Do not make it a permanent dependency.
-- Parity means equivalent actions, not a copy of the terminal layout. A visible limitation is still a gap unless the owner accepts it.
+- Parity means equivalent actions, not a copy of the terminal layout. See the [owner-approved PC-only exceptions](docs/parity.md#initial-release-decisions).
 - Pi still contacts its configured providers. The relay privacy rule does not change provider behavior.
 
 ## Future requirement
