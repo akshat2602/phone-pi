@@ -4,31 +4,10 @@
 
 ### Agent interaction mapping — owner approval pending (R1–R11)
 
-**Continue all interaction designs, review pages and feedback mechanisms.** The approved design language does not approve the map. Hold dependent conversation proposals, comparisons and implementation until the owner explicitly approves the current map version. Native UI implementation also requires separate screen approval.
+The mapping-only gallery is live for [interaction map](docs/agent-interaction-map.md) review. Under the [design contract](.agents/skills/remote-pi-design/SKILL.md), language approval, previews and example notes do not approve the map. Keep conversation proposals, comparisons and implementation on hold until explicit map approval. Native UI implementation also requires separate screen approval.
 
-- [ ] Mapping server agent (R1–R11): serve only the interaction gallery and its individual review pages, with no conversation screens.
-- [ ] Mapping server agent (R1–R11): bind the owner’s map decision to the reviewed version, independent of the language decision.
-- [ ] Gallery feedback agent (R1–R10): let the owner add and edit notes on each example by its stable ID.
-- [ ] Gallery feedback agent (R1–R10): offer an explicit decision on the whole map, separate from previews and example notes.
-- [ ] Independent gate QA (R1–R11): verify that language approval, previews, notes and stale map decisions cannot approve the current map.
-- [ ] Release operator (R1–R11): launch the checked mapping-only review locally without replacing existing decisions or feedback.
-- [ ] Read-only QA (R1–R11): check the live gallery and individual feedback pages without writes; confirm no conversation screens are exposed.
+- [ ] Pi (R1–R11): collect owner feedback on the interaction examples and address any requested changes.
 - [ ] Pi (R1–R11): obtain the owner’s explicit approval of the current interaction map before resuming dependent work.
-
-### Interaction gallery and review — Pi (R1–R11)
-
-Use the [design contract](.agents/skills/remote-pi-design/SKILL.md) and retain the map’s existing example IDs.
-
-- [ ] A visual agent (R1–R2): show reply examples with genuine partial output from a synthetic stream, interruption and completion.
-- [ ] T visual agent (R1–R2, R9): show tool activity, results, errors and diffs using real output from synthetic commands.
-- [ ] I visual agent (R1–R3, R6–R7): show intervention examples for questions, permissions, steering and extension actions under different control states.
-- [ ] S visual agent (R1, R3–R5, R8–R10): show session examples distinguishing live and saved work, child sessions, handoff and reconnect.
-- [ ] Interaction gallery designer (R1–R7): show concrete Pi interaction patterns from the reviewed map using synthetic examples.
-- [ ] Interaction gallery designer (R1–R10): merge the A/T/I/S examples into the gallery shell with their individual feedback pages.
-- [ ] Gallery QA (R1–R10): verify the merged A/T/I/S examples against the mapped IDs, data sources and fallbacks in both themes.
-- [ ] Gallery QA (R1–R10): test saving and editing example notes separately from the map decision in an isolated review.
-- [ ] Release coordinator (R1–R3): stage the gallery for local review and run QA against the design contract.
-- [ ] Release verifier (R1–R3): verify the staged local review opens without changing votes, notes or the separate language decision.
 
 ### Android design reset — dependent work on hold pending map approval (R1–R11)
 
@@ -136,3 +115,31 @@ The [plan](PLAN.md) records milestone decisions; the [release checks](docs/relea
 - [x] Visual director (R1–R7): checked proposed reading, activity, result and action patterns against the approved language and available signals. This is not gallery or screen approval.
 - [x] Mapping editor and independent reviewer (R1–R11): reconciled 61 interaction IDs with the workflow checklist, including compaction, session controls, pairing and recovery. The [six workflow risks](docs/android-workflow-audit.md#ranked-risks-and-required-checks) remain open.
 - [x] Docs and Git coordinator (R1–R11): checked all 61 IDs, 135 local links (45 heading and 47 source anchors), evidence and gaps across five documents. Both tests passed under `go test -count=1 -v ./internal/wire`. Documentation scope, privacy and whitespace checks passed.
+
+### Interaction map — isolated checks only
+
+- [x] Shell and targeting reviewer (R1–R10): confirmed distinct routes, titles, action hints and feedback identities for all 61 IDs, including A19 and S06.
+- [x] Reply fixes and independent review (R2, R6, R10): editable examples rejected shell input and unsupported slash commands. Reconnect described a changed view without inferring a branch change.
+- [x] Session fixes and independent review (R2–R5, R10): checked confirmed takeover, question alternatives and dismissal, uncertain Stop outcomes, distinct launch receipts, failures, orphan handling and direct reconnect versus Back.
+- [x] Tool fixes and independent review (R2, R5, R9–R10): checked active call removal, failed edit output, launch text versus live child links and interruption without a stale tool after reconnect.
+- [x] Mapping server and independent gate QA (R1–R11): synthetic recheck with the fixed server and initial HTML passed. All 61 feedback saves left approval pending. Unknown IDs were rejected; the reviewed version included stream content and timing.
+- [x] Release operator (R1–R11): the release helper passed synthetic startup validation and automatic rollback tests.
+
+### Initial merged interaction candidate — synthetic Chromium checks
+
+- [x] Interaction QA worker (R1–R10): opened all 61 IDs. S11 hint reached failed watch and retained Release after a late update. S07 launch routes, I06–I08 handoff and T10 inert output, unknown Stop and read-only reconnect passed. S09/S10 corrections were rechecked on the frozen build below.
+- [x] Interaction QA worker (R2, R10): A06 rendered eight HTTP chunks over 6.01 s including a 2.41 s gap. Stop kept partial text; switching showed no stale or duplicated words. No autoplay or preview POST. The detached request finished in the background.
+
+### Independent gallery checks
+
+- [x] Browser persistence QA (R1–R11): edited and restored 61/61 example notes. All 74 preview actions caused zero saves. Stale tabs, dropped replies, approval and revocation passed in the isolated review, not as owner decisions.
+- [x] Visual QA (R1–R3, R5, R10): independent visual checks passed for T10, S11 and jumps between examples.
+
+### Interaction map — frozen gallery and local rollout
+
+- [x] Gallery team and independent QA (R1–R11): verified the merged reply, tool, intervention and session examples: 61 unique review subjects in 37 groups with 24 related transitions.
+- [x] Interaction QA (R2–R3, R5): S09/S10 passed on desktop and mobile in both themes. Handoff preserved the open question; Idle kept Send disabled until resolution. Session end retained completed text. Dispatch alone added no You turn before the user message arrived.
+- [x] Layout QA (R1): all 76 related IDs were legible at 200% text at 320, 340, 360 and 1440 px. Empty rows stayed hidden. All 32 jump-and-return checks passed.
+- [x] Release team (R1–R11): local mapping-only rollout passed preflight and verification. All 46 votes, five notes and the prior design language decision were preserved.
+- [x] Live read-only QA (R1–R11): both themes passed at 360 × 800 and 1440 × 960 with 18 guarded GETs, 16 jumps, no client errors and no writes. The first map decision was pending.
+- [x] Tracker coordinator (R1–R11): checked the rollout summary against the 61 mapped IDs and confirmed the approval gate and held work remain intact.
