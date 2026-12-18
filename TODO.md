@@ -12,6 +12,8 @@ The local gallery fix is deployed. Keep owner data out of Git; do not infer the 
 - [ ] Version reviewer (R1, R10): check cache and review-version handling for a single open tab using synthetic data.
 - [ ] Recovery reviewer (R1, R10): test recovery from an unconfirmed save in an isolated open tab without losing or duplicating the draft.
 
+Handoff: choose the cheaper model by assignment for all next work — Luna for routine checks/edits, Sol for code and minor interpretation, Astra only for orchestration or complex decisions.
+
 ### Agent interaction mapping — owner approval pending (R1–R11)
 
 The mapping-only gallery is live for [interaction map](docs/agent-interaction-map.md) review. Under the [design contract](.agents/skills/remote-pi-design/SKILL.md), language approval, previews and example notes do not approve the map. Keep conversation proposals, comparisons and implementation on hold until explicit map approval. Native UI implementation also requires separate screen approval.
