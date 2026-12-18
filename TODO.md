@@ -14,22 +14,19 @@ The local gallery fix is deployed. Keep owner data out of Git; do not infer the 
 
 Handoff: choose the cheaper model by assignment for all next work — Luna for routine checks/edits, Sol for code and minor interpretation, Astra only for orchestration or complex decisions.
 
-### Agent interaction mapping — owner approval pending (R1–R11)
+### Android design reset — conversation review permitted, native UI on hold (R1–R11)
 
-The mapping-only gallery is live for [interaction map](docs/agent-interaction-map.md) review. Under the [design contract](.agents/skills/remote-pi-design/SKILL.md), language approval, previews and example notes do not approve the map. Keep conversation proposals, comparisons and implementation on hold until explicit map approval. Native UI implementation also requires separate screen approval.
+The owner's conditional chat go-ahead now applies to the [verified revised interaction map](docs/agent-interaction-map.md). The website response remains pending and the original votes are preserved; no additional vote is required for this map. Conversation proposals and comparisons may proceed as review artifacts only. Keep native UI on hold until separate screen approval under the [design contract](.agents/skills/remote-pi-design/SKILL.md#review-gate).
 
-- [ ] Pi (R1–R11): collect owner feedback on the interaction examples and address any requested changes.
-- [ ] Pi (R1–R11): obtain the owner’s explicit approval of the current interaction map before resuming dependent work.
-
-### Android design reset — dependent work on hold pending map approval (R1–R11)
-
-- [ ] Screen comparison QA (R1–R3, R10): check matched current and proposed C01–C06 views side by side in both themes, including narrow and keyboard-open states.
-- [ ] Baseline agent (R1–R3, R10): capture six matched synthetic states of current Android Screens in both themes and measure system insets.
-- [ ] Review service agent (R1–R3): stage independent conversation review decisions and a synthetic streaming route without invalidating the language decision.
-- [ ] Comparison agent (R1): build the side-by-side C01–C06 review frame and explicit screen-only feedback.
-- [ ] Conversation agent (R1–R3, R10): design a single coherent proposed reading, streaming, watching and recovery experience.
-- [ ] Fixture agent (R2): prepare actual small file changes and tool results with expandable raw output.
-- [ ] Narrow agent (R1–R2): demonstrate the space budget for the keyboard-open stress case.
+- [ ] Baseline agent (R1–R3, R10): review and package six matched synthetic captures of current Android C01–C06 in both themes; verify accuracy and measure system insets.
+- [ ] Comparison agent (R1): build a responsive current/proposed C01–C06 comparison frame with stable view IDs and explicit screen-only feedback.
+- [ ] Review service agent (R1–R3, R9–R10): stage a separate conversation decision and synthetic streaming route; guard rollout and rollback without changing the language decision, gallery feedback or votes.
+- [ ] Conversation agent (R1–R3, R10): build an interactive proposal faithful to the map for transcript reading and streaming, shared activity, intervention, control and recovery modes.
+- [ ] Fixture agent (R2): prepare a verified small changes result and tool results with expandable raw output for the proposal.
+- [ ] Narrow agent (R1–R2): demonstrate transcript and intervention space with the keyboard open.
+- [ ] Integration QA (R1–R3, R9–R10): integrate the comparison and proposal in isolation; verify the separate decision, synthetic interactions and preservation before rollout.
+- [ ] Visual approval QA (R1–R3, R10): compare matched current/proposed C01–C06 in both themes, including narrow and keyboard-open states.
+- [ ] Technical approval QA (R1–R3, R9–R10): verify sources and fallbacks, interaction and accessibility checks, and the guarded rollout before requesting screen approval.
 - [ ] Ownership regression (R3, R5): keep retained control visible and releasable after failed navigation.
 - [ ] Context regression (R4, R10): identify a changed Pi session or branch on reconnect.
 - [ ] Draft regression (R2, R10): preserve pending same-view attachments after Back without resending.
@@ -72,7 +69,7 @@ No implemented items are awaiting verification.
 
 ## Decisions and history
 
-- **Android reset (R1–R11):** Pre-reset approvals are superseded. The owner approved only the [design language](docs/android-design-language.md). The [interaction map](docs/agent-interaction-map.md) and subsequent screens each require [separate approval](.agents/skills/remote-pi-design/SKILL.md#review-gate).
+- **Android reset (R1–R11):** Pre-reset approvals are superseded. The owner first approved the [design language](docs/android-design-language.md) only. Conversation review stayed on hold until the requested map revisions were incorporated and verified, fulfilling the owner's conditional chat go-ahead. The [revised map](docs/agent-interaction-map.md) and subsequent screens have [separate approval gates](.agents/skills/remote-pi-design/SKILL.md#review-gate).
 - **Historical fonts:** Existing bundled font notices still apply until those assets are removed.
 - **Sync (R2–R4, R10):** PR #2 (`c502144`) kept protocol v1, Linux control and full snapshots. See [control and recovery](docs/design.md#control-and-recovery) for view IDs and receipts.
 - **Managed children (R3–R5):** The owner limited this change to service, protocol and tests. A live child retains its launch parent's Pi ID; a fork or switch removes obsolete links. The service blocks resume and switch for known pi-subagents storage layouts but keeps history rows visible. A path alone is not proof of ownership.
@@ -162,3 +159,11 @@ The [plan](PLAN.md) records milestone decisions; the [release checks](docs/relea
 - [x] Independent acceptance QA: replaced the hung harness check with a bounded true reload and a fresh browser process. Synthetic feedback was confirmed saved, with one POST total and map approval still pending in the fixture. Also passed 18 Chromium cases and 14 independent in-memory scenarios.
 - [x] Guarded rollout operator: deployed exact release HTML `1508a08e…`; only the local gallery HTML changed. Guarded deployment and GET verification passed: live HTML used `strict-origin` and no longer showed the misleading other-tab error. The fix retains full-snapshot GET recovery without automatic resend. No owner feedback or decision was verified.
 - [x] Tracker editor: recorded sanitized rollout evidence and checked the A07-only staged diff for scope, privacy and whitespace.
+
+### Revised interaction map — verified rollout and owner go-ahead
+
+- [x] Mapping and independent QA (R1–R11): all seven requested examples (A03, A05, A07, A10/T03, A13, A14, T08) passed after 14 corrections. Verified the deployed gallery SHA-256 `6a9112db2fdb8b40c5505e4d9bec5db93292e9c438d31541a0fa53a80344d066`, 37 groups and 61 routes.
+- [x] Browser QA (R1–R2): A07 passed 12 Chromium cases including both themes and 320 × 640 at 200% text. Eight streamed bursts included a 2.41 s gap; Start held reading position with no jump, and Jump to latest stayed inside the transcript viewport. This was gallery streaming, not a real-provider Android test.
+- [x] Browser and preservation QA (R1–R11): all 61 synthetic feedback saves survived reload, and the seven live links rendered in the corrected browser check. The raw anchor parser and two-line verifier failures were test errors. The fixed comparison passed five negative and positive synthetic cases; read-only GET verified all 61 original responses and seven notes exactly unchanged. No feedback contents are recorded here.
+- [x] Owner gate (R1–R11): incorporation, independent verification and deployment fulfilled the conditional chat go-ahead for the revised map only. The website response is still pending; no further map vote is required. Conversation review may proceed, but no screens or native UI implementation are approved.
+- [x] Tracker/Git coordinator (R1–R11): verified all 61 IDs, 85 local map links and anchors, and the two-file staged docs diff. Scope, privacy and `git diff --cached --check` passed.
