@@ -2,6 +2,17 @@
 
 ## Work in progress
 
+### Single Android implementation (R1–R11)
+
+The owner directed a fresh integration from `94d262f`: the approved native screens should replace the previous Android design, not coexist with it. Preserve Android and Pi behavior, app features, unrelated code and test evidence. Do not rewrite history or change private review data or feedback. The integration tasks below remain in scope under this direction.
+
+- [ ] Android cleanup owner (R1–R11): remove superseded UI code and assets after their replacements are wired to production behavior; do not leave a parallel implementation.
+- [ ] Documentation cleanup owner (R1–R11): remove superseded Android design references from current docs without losing test evidence.
+- [ ] Design skill cleanup owner (R1): remove superseded design references from the [Remote Pi design skill](.agents/skills/remote-pi-design/SKILL.md) while preserving workflow and review rules.
+- [ ] Preview cleanup owner (R1): retire the duplicate static preview only after the approved screens are ported to the actual app.
+- [ ] Regression verifier (R1–R11): demonstrate that the single Android implementation preserves app features and existing Android–Pi workflows using the checklist and local checks below.
+- [ ] Font redistribution reviewer (R1, R11): verify redistribution terms and required notices for every font proposed for the APK before bundling it.
+
 ### Approved native screen integration (R1–R11)
 
 Integration baseline: `005a4c9`. The owner approved all 14 native preview screens in chat and separately authorized integrating them into the actual Android app while preserving existing functionality. Reuse the pinned first-party Kotlin/Compose slices in [previews/oc-native/](previews/oc-native/README.md), not screenshot reconstructions. The isolated preview remains render-only, and generated outputs stay out of Git. Apply the [Remote Pi design skill](.agents/skills/remote-pi-design/SKILL.md) to each UI assignment. This work stays within open M6 and existing requirements; it does not authorize physical access, software publication or exceptions to the [standing permissions](GOAL.md#permissions). Private review data and website decisions remain untouched.
