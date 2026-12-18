@@ -4,6 +4,19 @@
 
 Numbers identify selected directions. Measurements describe the samples; translating pixels to scalable sp and layout dp for Compose is a proposal. **Adaptation** marks further inferences.
 
+## Current typography override (R1)
+
+Keep Remote Pi’s font families. Use the sizes and weights from [OpenCode Mobile Android 0.9.11’s `OpenCodeTypography.kt`](https://github.com/anomalyco/opencode-mobile/blob/4336aa02e4174c05d1c0fdbc519bc9d23b1c8f4e/android/core/src/main/kotlin/ai/opencode/core/ui/OpenCodeTypography.kt), including the pinned Android component’s overrides where it has them. The ballot results below are unchanged; their size and weight values are historical. All other design-language decisions still apply.
+
+- **Adwaita Sans** for prose and UI. Keep OpenCode’s Compose roles but set Adwaita’s `wght` axis explicitly: Light 340, Normal 440, Medium 530, SemiBold 600, Bold 670, ExtraBold 760. The bundled face has `wght` 100–900 (default 400) and `opsz` 14–32 (default 14); leave optical size at its default. Don’t substitute Compose’s nominal weight numbers for those axis values.
+- **FiraCode Nerd Font** for code and tool output, not the Mono or Propo variant. Match OpenMono’s role mapping with real faces: Regular for Normal and Medium, Bold for SemiBold and Bold. Don’t synthesize weights or apply the Adwaita axis values to these faces.
+
+For Pi-only labels, use the closest OpenCode role. Follow the [composer mappings](../previews/oc-native/src/composer/origins.md#typography-r1) for chips, actions, and watch/offline text, and the [transcript mappings](../previews/oc-native/src/thread/origins.md#typography-r1r2) for speakers, tool results, and request status. These records distinguish upstream overrides from preview adaptations.
+
+You/Pi speaker labels use 14 sp Medium, matching the nearest upstream author-name style. All diff text, including changed lines, totals, signs, and gutters, uses 13 sp Normal monospace. Use line tints and explicit `+`/`−` signs to distinguish changes, not bold.
+
+This is typography direction only. The [interaction-map and screen approval gates](../.agents/skills/remote-pi-design/SKILL.md#review-gate) remain separate; this does not approve product UI implementation or publication.
+
 ## Reading and spacing
 
 - **#1, #38, #39:** Adwaita Sans for reading; FiraCode Nerd Font Regular for code, not the Mono or Propo variant. **Adaptation:** Use Adwaita Sans for controls too.
@@ -11,7 +24,7 @@ Numbers identify selected directions. Measurements describe the samples; transla
 - **#8, #12, #35, #36:** Left-align 20 sp headings. Use bold menu section labels. **Adaptation:** Try 600 for general headings and 800 for section headings (700 fallback). Keep compact menu rows at a 48 dp minimum without extra padding. Grow with text; never overlap touch targets.
 - **#4, #23 → #41:** Use 4 dp corners where needed. Separate groups with whitespace alone, not cards, shadows or rules. **Adaptation:** Preserve the effective 24 dp gap (12 px grid gap plus surrounding padding), not another 24 dp on top of padding.
 
-Local Chromium rendered both chosen faces. The debug APK contains Adwaita Sans and JetBrains Mono NL, not FiraCode Nerd Font. Before packaging FiraCode Nerd Font, verify copyright, OFL and patched-glyph notices. Retain notices for existing assets while bundled.
+Local Chromium rendered both chosen faces. The product debug APK contains Adwaita Sans and JetBrains Mono NL, not FiraCode Nerd Font. The isolated preview APK packages FiraCode Nerd Font Regular and Bold; the preview runner checks the packaged notices. Before packaging FiraCode Nerd Font in the product, verify copyright, OFL and patched-glyph notices. Retain notices for existing assets while bundled.
 
 ## Color and contrast
 

@@ -2,6 +2,13 @@
 
 ## Work in progress
 
+### OpenCode Mobile native Compose preview — approval gates
+
+The owner requested direct reuse of pinned first-party Kotlin/Compose slices, not screenshot reconstruction. The isolated, render-only source snapshot in [previews/oc-native/](previews/oc-native/README.md) is tracked; generated outputs are ignored. The preview retains Remote Pi’s agreed font families and applies the verified upstream type scale and weights.
+
+- [ ] Owner gate coordinator (R1): obtain and record explicit owner approval of the preview screens; isolated visual acceptance is not owner approval.
+- [ ] Product integrator (R1–R6): keep production integration on hold pending explicit screen approval and separate authorization to integrate. Public distribution requires separate approval.
+
 ### A07 feedback confirmation — remaining checks (R1–R2, R9–R10)
 
 The local gallery fix is deployed. Keep owner data out of Git; do not infer the owner’s browser, feedback status or decision from synthetic results. Do not reload, resubmit or change the owner’s tab.
@@ -18,7 +25,7 @@ Handoff: choose the cheaper model by assignment for all next work — Luna for r
 
 The owner's conditional chat go-ahead now applies to the [verified revised interaction map](docs/agent-interaction-map.md). The website response remains pending and the original votes are preserved; no additional vote is required for this map. Conversation proposals and comparisons may proceed as review artifacts only. Keep native UI on hold until separate screen approval under the [design contract](.agents/skills/remote-pi-design/SKILL.md#review-gate).
 
-The C01–C06 comparison passed private loopback checks. It is not a public release, and its separate conversation review decision remains pending.
+The C01–C06 comparison passed private loopback checks. It is not a public release. The owner rejected the C01–C06 screen proposal in chat; its pending-screen approval item is superseded. This records neither approval nor denial of any other screen and does not change website decisions.
 
 - [ ] Ownership regression (R3, R5): keep retained control visible and releasable after failed navigation.
 - [ ] Context regression (R4, R10): identify a changed Pi session or branch on reconnect.
@@ -26,7 +33,6 @@ The C01–C06 comparison passed private loopback checks. It is not a public rele
 - [ ] Reply regression (R2, R10): distinguish cached and ended output from active generation.
 - [ ] Contrast regression (R1, R8): verify the light Forget PC action at 4.5:1 or higher.
 - [ ] Redesign regression (R1–R2): keep Stop, Steer, Queue and transcript visible under IME pressure; verify after approved UI changes.
-- [ ] Pi (R1–R3, R10): record explicit owner approval of C01–C06 before any native UI changes.
 - [ ] Verify real-provider replies and live say separately (Pi, R2).
 
 ### M6 release (R1–R11) — open
@@ -172,3 +178,13 @@ Completed for exact candidate `6e46e74d9afad3a2acc0e35bc956759f173f4a45314037219
 - [x] Isolated feedback and rollout QA (R1, R9–R10): synthetic Chromium and WebKit persistence and the integrated rollout guard reran on the exact final bytes and passed. The separate screen decision had also passed 92 synthetic HTTP cases.
 - [x] Loopback rollout and preservation QA (R1, R9–R10): guarded local preflight passed. After the service start, both GET-only checks passed: the helper verified the upgrade and the full canonical feedback comparison matched. The approved language and original interaction responses are unchanged; the separate conversation review decision is pending.
 - [x] Live read-only browser QA (R1–R3, R9–R10): both themes passed at 360 and 1440 px across all C01–C06 views, including the C03 cue and return to results and the C06 busy controls. Browser smoke made only two allowed GETs.
+
+### Native Compose preview — isolated review (R1–R6, R11)
+
+- [x] Reference and fixture checks: inspected eight synthetic full-app stills at 411 dp separately from OpenCode Mobile Android 0.9.11 source tracing of the transcript, dock, drawer, model sheets and toolbar. The standalone Notebook fixture passed 2/2 after the patch and 2/2 after clean patch application; this was not a product test.
+- [x] Source and Git scope: verified all 20 preview files and the [design-language update](docs/android-design-language.md), including the exact MIT notice, pinned provenance links and typography mappings. The repository changes are limited to preview source, harness and notices, the design-language update and this tracker. They contain no generated outputs, upstream assets, providers, production code or unrelated files.
+- [x] Final emulator render: fresh offline `sh previews/oc-native/run.sh render` passed (62 tasks). Captured 14 scenes in both themes at 360 × 800 dp and normal text scale with gesture navigation, plus a three-button Writing spot check. The fresh-boot inset check showed clipping (72/128); after warm-up, hard failures remained enforced and status-bar/cutout insets passed 128/128. The final checks passed 29/29, including Writing with the real emulator IME and Back.
+- [x] Final visual QA: verified the non-color marker for highlighted `/check` at 7.80:1 light and 5.59:1 dark. Remaining Writing frame differences were native keyboard navigation icons. All canonical captures were accepted for isolated visual review only.
+- [x] Private viewer: guarded disposable install and restore passed. Browser checks passed in 30 isolated contexts at 360 and 1440 px. Separate checks verified the hashes of all 28 unedited embedded PNGs, the MIT notice and CSP. The existing private site now links from its root to `/mobile`, and its board routing was updated. Live GET-only verification matched the validated viewer bytes and confirmed all five historical responses and their pages were unchanged.
+
+No votes changed and no new approvals were recorded. There was no public release or production integration, and no real-provider or physical-device verification.
