@@ -5,6 +5,10 @@ Check Git status and recent commits before you continue. Keep one milestone acti
 
 **Current:** M6, base `b15ab9b`. Verify R1–R11 for release. Include the requested R8 QR and systemd changes. Exclude R12. The owner approved the GitHub push and test APK workflow.
 
+**Project tools:** The owner approved a project-only install of `mobile-android-design` and all 44 skills from `android/skills`.
+The installer checked all 45 skills under `.agents/skills/`. No product code changed.
+On a new clone, run `npx skills install --frozen-lockfile --agent pi`. Use `/reload` in an active Pi session.
+
 **Redesign (R1–R7, R9–R10):** The owner approved the mockups and the tool preview. Apply the [design skill](.agents/skills/remote-pi-design/SKILL.md). The local gallery compares 173 views in two themes. The preview uses seven synthetic commands. Keep agent-generated UI out of this redesign.
 
 **Composer (R2, R3, R6):** The model selector now sits above the input on the left. A progress line replaces the busy label. The session menu contains Release. Stop reply stays near the draft.
