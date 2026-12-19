@@ -2,38 +2,21 @@
 
 ## Work in progress
 
-### Android review follow-ups (R1, R8)
+### Android upgrade (R8)
 
-- [ ] Dark-start gesture-pill contrast (R1): an earlier synthetic sample measured 1.17:1. The secure production launch requested dark system bars at first draw, frame commit and after settling; both light-appearance flags were false, but window flags are not pixel evidence. Verify the actual transient SystemUI pill contrast separately.
-- [ ] Upgrade verifier (R8): supplement upgrade checks on a disposable emulator. Verify synthetic record-shaped bytes survive the upgrade and an existing Android Keystore key remains usable. This does not establish actual pairing or real PC pairing-record retention.
+- [ ] Upgrade verifier (R8; probe blocked): Android refused independently signed instrumentation. Do not bypass it. Real pairing and saved-state retention across an in-place update remain unverified.
 
-### Fresh rewrite release coordination (R1–R11)
+### Post-RC release follow-ups (R1, R8, R11)
 
-The owner authorizes a verified normal push to the existing private origin and a new-UI private prerelease only. Target: `android-rc.7` / `versionCode 7`, after the push is verified. Nothing has been pushed or published for this rewrite. RC 6 remains legacy/local only and requires separate approval to publish. M6 is still open. No physical device access, network changes, service restart or general/public release without separate approval under the [standing permissions](GOAL.md#permissions).
+The owner-approved normal push and [owner-only private RC 7 prerelease](docs/release-checks.md#private-android-rc-7) were verified for the tested commit. RC 6 remains legacy/local only and requires separate approval to publish. M6 is still open. No physical device access, network changes, service restart or general/public release without separate approval under the [standing permissions](GOAL.md#permissions).
 
-- [ ] Privacy reviewer (R9, R11): recheck owner-only private origin and release access immediately before push and prerelease. Stop if access is broader or uncertain.
-- [ ] Privacy reviewer (R9, R11): scan the staged change, final outgoing history and candidate artifacts for secrets and private data. Keep generated evidence, pairing material and private content out of Git and release assets.
-- [ ] Release verifier (R8, R11): confirm intended signer and safe upgrade from the prior release; test upgrade without pairing or saved-state loss. Verify candidate signature, version, checksums and release contents.
-- [ ] Linux release verifier (R8, R11): after the Android RC, follow up separately on the coordinator Linux lane: an isolated stub service-manager query failure was allowed to overwrite an existing synthetic binary/unit before daemon-reload failed. Require confirmed safe inactive/not-found status before modifying; do not touch the real manager or PC service.
-- [ ] Regression-test owner (R8, R11): add a regression test proving an uncertain/failed service-manager query blocks install.sh from modifying the existing synthetic binary or unit before daemon-reload; use only an isolated stub and never the real manager or PC service.
-- [ ] Release verifier (R8, R11): check Linux installation, launch, recovery and removal against the documented steps; do not restart the PC service without approval.
-- [ ] Git coordinator (R1–R11): review final diff and atomic staged commits, check the index and tracked tree, and record the exact candidate after all fixes and checks.
-- [ ] Release coordinator (R1–R11): only after required verification, perform and verify the normal push, create the private RC 7 prerelease, and verify the downloaded APK's checksum and signature against the tested bytes.
+- [ ] Regression-test owner (R8, R11): with isolated stubs, verify inactive/not-found permit install and active or failed/uncertain queries leave the existing synthetic binary and unit unchanged before `daemon-reload`.
+- [ ] Linux smoke verifier (R8, R11): after the safe-status fix, smoke-test documented install, launch, recovery and removal in an isolated environment. Real systemd and a PC service restart remain separate checks; do not restart the PC service without approval.
 - [ ] Rights reviewer (R1, R11; blocked for sharing): resolve rights for 190 brand glyphs and verify redistribution terms before any shared APK, shared repository or public distribution. The same-owner private backup/RC decision does not grant these rights.
 
 ### Approved Android integration (R1–R11)
 
 The owner separately approved all 14 native scenes at `005a4c9` under the [screen gate](.agents/skills/remote-pi-design/SKILL.md#review-gate). The integration from `1f400c3` adapts OpenCode Mobile Android Kotlin/Compose from `4336aa02e4174c05d1c0fdbc519bc9d23b1c8f4e` with Anomaly’s MIT attribution. Keep one production UI backed by real Pi state and capability checks; no fixture content or simulated progress in production. Use the [Android design language](docs/android-design-language.md), [design skill](.agents/skills/remote-pi-design/SKILL.md) and [workflow preservation checklist](docs/android-workflow-audit.md). No private site or feedback changes are in scope.
-
-### Private owner feedback — open checks (R1–R2, R9–R10)
-
-The local save-confirmation fix is deployed. Do not modify the private site, responses, notes, decisions or the owner’s open review. Do not reload or resubmit on the owner’s behalf. Keep private material out of Git and do not infer the owner’s browser, save status or decision from synthetic results.
-
-- [ ] Local diagnostics agent (R9–R10): check review server health with read-only local GETs only, without accessing raw feedback.
-- [ ] Durability reviewer (R9–R10): check persistence using GET-only metadata, never raw feedback; report unknown if inconclusive.
-- [ ] API investigator (R9–R10): trace save, persistence and confirmation independently on an isolated API with synthetic data only.
-- [ ] Version reviewer (R1, R10): check cache and review-version handling for a single open tab using synthetic data.
-- [ ] Recovery reviewer (R1, R10): test recovery from an unconfirmed save in an isolated open tab without losing or duplicating the draft.
 
 ### Android conversation — remaining check (R2)
 
@@ -65,15 +48,17 @@ Base `b15ab9b`. Includes the owner-requested QR pairing and systemd changes, not
 
 ## Verification
 
-Earlier ordinary runs recorded 40 passes and 3 failures, then 48 passes and 6 failures, with 2 opt-in Gallery assumption skips each time. The prose-fix rerun passed 57 ordinary cases. The last pre-dialog run, `android-verify-test.q3B8KM`, passed 70 ordinary cases with 2 opt-in Gallery assumption skips. The corrected ordinary run and separate opt-in Gallery comparison are recorded under [Final Android integration verification](#final-android-integration-verification-r1r11); neither verifies the release artifact.
+- [ ] Linux release verifier guard (R8, R11): isolated failed-query no-write checks for `install.sh` remain required; active/failed query must preserve the existing synthetic binary and unit before `daemon-reload`.
 
-- [ ] Final Android candidate (R1–R11): repeat any snapshot-specific checks invalidated by further changes and verify the final artifact before release.
+Earlier ordinary runs recorded 40 passes and 3 failures, then 48 passes and 6 failures, with 2 opt-in Gallery assumption skips each time. The prose-fix rerun passed 57 ordinary cases. The last pre-dialog run, `android-verify-test.q3B8KM`, passed 70 ordinary cases with 2 opt-in Gallery assumption skips. The corrected ordinary run and separate opt-in Gallery comparison are recorded under [Final Android integration verification](#final-android-integration-verification-r1r11); neither verifies the release artifact. The [RC 7 evidence](docs/release-checks.md#private-android-rc-7) is separate. Repeat any checks invalidated by later changes before another candidate or the physical trial.
 
 ## Decisions and history
 
+- **Owner scope decision:** The owner dropped dark-start diagnostics, extra backup checks and review-site work. Leave existing app safeguards and historical feedback intact.
+
 <a id="revised-interaction-map--verified-rollout-and-owner-go-ahead"></a>
 
-- **Interaction mapping (R1–R11):** Incorporation, independent verification and deployment of the requested map revisions fulfilled the owner’s conditional chat approval of the [interaction map](docs/agent-interaction-map.md). The separate website response remains pending; no additional map vote is required. The chat approval of the 14 scenes is separate and does not authorize any other screens. Preserve all original owner feedback and decisions without interpreting or changing them.
+- **Interaction mapping (R1–R11):** Incorporation, independent verification and deployment of the requested map revisions fulfilled the owner’s conditional chat approval of the [interaction map](docs/agent-interaction-map.md). No additional map vote is required. The chat approval of the 14 scenes is separate and does not authorize any other screens.
 - **Synchronization (R2–R4, R10):** PR #2 (`c502144`) kept protocol v1, Linux control and full snapshots. [View IDs and receipts](docs/design.md#control-and-recovery) separate context, authority and dispatch. Don’t automatically resend uncertain work or take control after reconnect.
 - **Managed children (R3–R5):** The service owns live parent identity and drops obsolete links on fork or switch. Known pi-subagents history stays visible but cannot be resumed or switched to. A path alone does not prove ownership.
 - **Parity (R6–R7):** Keep the [owner-approved PC-only exceptions](docs/parity.md#initial-release-decisions). Resource discovery does not prove arbitrary third-party workflow execution. Phone-aware result proposals are not approved scope; tool output is untrusted data, not code or authority.
@@ -101,8 +86,8 @@ The [plan](PLAN.md#milestone-review) records milestone decisions. The [release c
 
 - [x] Guarded import at `1f400c3`: all ten lanes finished their implementation handoff before post-import corrections. Exact 63-file import including assets independently verified by diff hashes; index was empty. This verifies the import, not the subsequent edits or Android behavior.
 - [x] Go baseline (R2–R11): `go build -trimpath`, `go test -race -tags integration -count=1 -timeout 5m ./...` (all eight packages), and `go vet -tags integration ./...` passed offline on clean `1f400c3`. No Go changes in the rewrite.
-- [x] Prior history scan (R9, R11): `e9ab129..1f400c3` and 23 outgoing commits checked through `1f400c3`; no material blockers after manual triage of heuristic matches. Staged, final outgoing and artifact scans are still open.
-- [x] Private prerelease preflight (R9, R11): existing origin was private and owner-only at preflight. Decision: `android-rc.7` / `versionCode 7` after the verified push, not RC 6. The final privacy recheck remains open.
+- [x] Prior history scan (R9, R11): `e9ab129..1f400c3` and 23 outgoing commits checked through `1f400c3`; no material blockers after manual triage of heuristic matches. The final scan is recorded below.
+- [x] Private prerelease preflight (R9, R11): existing origin was private and owner-only at preflight. Decision: `android-rc.7` / `versionCode 7` after the verified push, not RC 6. The final access recheck is recorded below.
 - [x] Private-only attribution evidence (R1, R11): publisher records and installed bytes identified original Weather Icons metadata and SIL OFL 1.1, and 6,896 Material Design Icons credits. No missing specific notice was identified for same-owner private-only backup/RC. This does not clear 190 brand rights for sharing or public distribution and does not verify the packaged notices.
 
 ### Production integration planning (R1–R11)
@@ -222,7 +207,7 @@ These checks apply to the captured snapshot before the cold-restore-only correct
 - [x] Offline exit and rewatch (R4, R10): after the Android activity stopped with an unsent draft, the explicitly controlling PC sent `wire.Stop` and Pi exited. The automatic watch was rejected; a fresh list showed only Saved, with no auto-open, resend or takeover. Android requests were List → Start → Prompt → Watch → List; the synthetic provider received exactly one request.
 - [x] Local Forget (R8): Cancel preserved the local pairing record and Keystore alias. Confirmed Forget removed the record, its atomic sidecars, and the alias.
 - [x] PC registration after Forget (R8): the PC still rejected a fresh invitation, including after reopening its registration store. The local Forget did not revoke PC registration.
-- [x] Lifecycle lane (R2–R5, R8–R10, reviewed snapshots): Compose verifies pairing access gating and callbacks, no offline takeover, explicit takeover in watch mode, and retained draft/control with Stop and Release after rejected linked watches and late snapshots. `SessionLifecycleTest.reconnectWaitsForRequestedSnapshotAndIdentifiesChangedPiOrView` and `TestAndroidIdentity` cover changed work and same-view reload without automatic resend or takeover. `ConnectionTest.forgetClosesTheOldClientOffTheCallerThread` proves client cancellation only; the injected offline-exit case remains distinct from the isolated real-Pi and local Forget checks above. Final candidate and physical checks remain open.
+- [x] Lifecycle lane (R2–R5, R8–R10, reviewed snapshots): Compose verifies pairing access gating and callbacks, no offline takeover, explicit takeover in watch mode, and retained draft/control with Stop and Release after rejected linked watches and late snapshots. `SessionLifecycleTest.reconnectWaitsForRequestedSnapshotAndIdentifiesChangedPiOrView` and `TestAndroidIdentity` cover changed work and same-view reload without automatic resend or takeover. `ConnectionTest.forgetClosesTheOldClientOffTheCallerThread` proves client cancellation only; the injected offline-exit case remains distinct from the isolated real-Pi and local Forget checks above. RC 7 checks are recorded below; the physical checks remain open.
 - [x] Clear session search (R1, R4): the single-method `clearSearchRestoresRowsAndOfflineRowCannotOpen` retry in `android-verify-test.bnjiMx` selected the non-editable Parser row. Clear restored both drawer rows.
 - [x] Offline drawer row (R4, R10): in the same scratch Compose retry, tapping the offline row produced no action. This verifies fixture UI behavior, not an actual connection attempt.
 
@@ -233,4 +218,13 @@ These checks apply to the captured snapshot before the cold-restore-only correct
 - [x] Targeted Android 15 checks (R1, R2, R3, R5, R8, R10): all three selected tests passed in `evidence.UdafMK`. Continuous Back closed real LatinIME, then the model picker, then returned to the linked parent; the child and its control stayed unchanged through the first two presses, and only the expected open callbacks were emitted with injected watch frames. The unpaired `MainActivity` test checked secure-window appearance requests, not pixels. The dark 360 dp normal-text prose test found a 36 px gap and a fitting injected reply with all three animation scales at zero; it did not measure rendered motion. The earlier 200% text evidence is separate. This does not verify rapid or predictive Back, a live PC request, or physical behavior.
 - [x] Final primary Gallery comparison (R1): `build/android-verify-gallery.kwk9NV` passed 7 separate opt-in runs with 41 captures. Visual review of all 11 comparison sheets against `005a4c9`, including four pressure triptychs, found no new overlap or blank frame. Compared with `ALcv43`, 37 cropped app bodies matched exactly, two differed by one channel level, and two differed only at the caret. Ordinary Gallery assumption skips are not passes.
 - [x] Independent accessibility review and evidence consolidation (R1): bounded signoff on 12 keyboard-pressure captures and normal-size samples in both themes. Checks covered labels, focus, contrast, non-color cues, nonoverlapping 48 dp targets, clipping, cutout and insets, and reduced-motion settings. At 320 × 640 dp and 200% text in both navigation modes, the real-IME captures showed readable reply and draft, including with choices open and after Back. This does not establish physical-device accessibility, TalkBack, a rapid-Back guarantee, or secure dark-start gesture-pill pixel contrast.
-- [x] First reviewed Android commit (R1–R11): `f80f97e` contains the 62-path Android change. Staged-diff review and privacy triage found no material blocker for that commit. Remaining Git review, outgoing-history and artifact scans, and release verification are still open.
+- [x] First reviewed Android commit (R1–R11): `f80f97e` contains the 62-path Android change. Staged-diff review and privacy triage found no material blocker for that commit.
+
+### Private Android RC 7 (R1–R11)
+
+- [x] Git review (R1–R11): reviewed the second commit, `389bf98`, across 32 paths, including 20 preview deletions. Checked 195 local links, 105 fragments and all 61 interaction IDs. The tested checkout was clean with an empty index.
+- [x] Privacy review (R9, R11): triaged the final staged changes, 25 outgoing commits and candidate artifacts with no material finding. Four artifact matches on two OkHttp 4.12.0 public-suffix resources were identical to the cached dependency and both prior APKs. This was not an exhaustive scan.
+- [x] Access recheck (R9, R11): before push and before release, verified the expected private repository and owner/admin. No other collaborators, invitations, forks, hooks or deploy keys were listed; installed apps were not covered.
+- [x] Candidate build and tests (R1–R11): clean `389bf98` assembled `dev.remotepi` 7 / `0.1.0`; v2 signing matched RC 5 and local RC 6. Verified 3 fonts and 19 notices; lint had 0 errors and 2 prior warnings. Passed 54/54 JVM and 72 ordinary Android 15 tests; 2 opt-in Gallery skips are not passes. Separate operator-triggered Gallery evidence is above.
+- [x] Bounded upgrade check (R8): RC 5 → 7 and local RC 6 → 7 each retained a synthetic app-private file marker. The separate Keystore probe was blocked and no real pairing retention was established.
+- [x] Push and download verification (R8, R11): verified a normal `main` push of `389bf98` and the owner-only, non-latest [private RC 7 prerelease](docs/release-checks.md#private-android-rc-7) pinned to that commit. The downloaded `remote-pi-debug.apk` and `SHA256SUMS` matched the tested files byte for byte; checksum and signer verified. No legacy RC 6 release or shared distribution. M6 remains open.

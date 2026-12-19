@@ -4,7 +4,15 @@ This record covers [R1–R11](../README.md#release-requirements). The results be
 
 ## Private backup and redistribution boundary
 
-Authenticated same-owner private backup and RC 7 use only; this is not authorization to publish or distribute. Sharing with others remains blocked pending the R1/R11 Brand/Logo rights review, including the 190 Material Design Icons brand glyphs; this is not public clearance or a legal opinion.
+The owner approved a normal push to the existing private repository and the same-owner private RC 7 only. Sharing with others remains blocked pending the R1/R11 brand and logo rights review, including the 190 Material Design Icons brand glyphs. This is not public clearance or a legal opinion.
+
+## Private Android RC 7
+
+- **Git and access (R9, R11):** Reviewed the two integration commits; the second (`389bf98`) changed 32 paths, including 20 standalone preview deletions. Checked 195 local links, 105 fragments and all 61 interaction IDs. Before the push and again before release, verified the expected private repository and owner/admin. No other collaborators, invitations, forks, hooks or deploy keys were listed; installed apps were not covered.
+- **Candidate (R1–R11):** A clean checkout of `389bf98beb3e61a55b13ae0438db6e13786521d1` assembled `dev.remotepi` (`versionCode 7`, `versionName 0.1.0`). The v2 signature verified and the signer matched RC 5 and local RC 6. All 3 pinned fonts and 19 notices matched. Lint reported 0 errors and 2 prior warnings (`MissingApplicationIcon` and `GradleDependency`). All 54 JVM tests and 72 ordinary Android 15 tests passed; 2 opt-in Gallery skips are not passes. Operator-triggered Gallery runs are recorded under [integration snapshot results](#integration-snapshot-results-r1r11).
+- **Upgrade (R8):** RC 5 → 7 and local RC 6 → 7 each retained a synthetic file marker in app-private storage. In a separate probe Android refused independently signed instrumentation; the refusal was not bypassed. This did not verify Keystore key usability, real pairing retention or broader saved-state retention.
+- **Privacy triage (R9, R11):** No material finding in the staged changes, 25 outgoing commits or candidate artifacts. Four scanner matches on two OkHttp 4.12.0 public-suffix resources matched the cached dependency and both prior APKs byte for byte. This was not an exhaustive scan.
+- **Push and download (R8, R11):** Verified the normal `main` push and the owner-only, non-latest [private prerelease `android-rc.7`](https://github.com/akshat2602/phone-pi/releases/tag/android-rc.7) at the tested commit. The only uploaded assets were `remote-pi-debug.apk` and `SHA256SUMS`; both downloads matched the tested files byte for byte, and checksum and signer verification passed. APK SHA-256: `36f7049900ab82bef24038358a824a0d33ddd9ab6dd0af165e4ae1e613536333`. No legacy RC 6 release or shared distribution.
 
 ## Clean-checkout baseline
 
@@ -92,7 +100,7 @@ sh android/verify-android.sh test
 sh android/verify-android.sh gallery
 ```
 
-Before the physical trial, build and lint the final candidate offline, repeat JVM and emulator checks affected by later changes, and verify the [workflow checklist](android-workflow-audit.md). Capture the actual app in both themes against the [approved reference](android-design-language.md#capture-reference-and-limits) with synthetic data. Check production font redistribution terms and packaged notices. Repeat delayed synthetic replies, reconnect without duplicate sends or takeover, and Linux–Android handoff during output. Record the result and what was not exercised; isolated render checks do not count as runtime tests.
+Before the physical trial, use the tested RC 7 artifact or build and lint a replacement offline and repeat JVM and emulator checks affected by changes. Finish the [workflow checklist](android-workflow-audit.md), using synthetic actual-app captures in both themes against the [approved reference](android-design-language.md#capture-reference-and-limits). Verify packaged notices for any replacement artifact; redistribution rights remain a separate gate. Repeat delayed synthetic replies, reconnect without duplicate sends or takeover, and Linux–Android handoff during output. Record the result and what was not exercised; isolated render checks do not count as runtime tests.
 
 ## Requirement evidence
 
