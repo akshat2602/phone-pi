@@ -67,8 +67,9 @@ Check test logs, storage, and backups for synthetic secrets. No public endpoint 
 
 ## M6. Verify the release
 
-**R1–R11.** Release verification, including the owner-approved QR pairing and systemd changes. Build from a clean checkout. Repeat the full paired-device scenario and negative security tests.
+**R1–R11.** Release verification, including the owner-approved QR pairing and systemd changes and the [approved native Android integration](docs/android-design-language.md). Build from a clean checkout. Repeat the full paired-device scenario and negative security tests.
 
+- Verify the [Android workflows and regressions](docs/android-workflow-audit.md) and compare actual app captures with the approved reference. Check the production APK’s fonts and notices. Approval of the screens does not verify the integrated app.
 - Run Go tests with race detection, Android unit tests, lint, Compose tests, and device tests. Record versions and results.
 - Complete the [physical trial gate](docs/release-checks.md#physical-trial-gate) after all other checks.
 - Document installation, launch, pairing, recovery, removal, and known limits. Check Git history for sensitive data before publication.

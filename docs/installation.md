@@ -22,6 +22,8 @@ Do not open a public port.
 
 ## Install and pair
 
+**Before upgrading:** Run the installer only if you have confirmed that `remote-pi.service` is inactive or not installed. If the systemd user manager cannot confirm the service status, stop. The installer can overwrite the existing binary and unit when that check fails.
+
 1. Run `./install.sh` from the repository in a private terminal. It enables the user service and shows a QR code when Tailscale is online. Otherwise, connect Tailscale and run `remote-pi pair`.
 2. Open Remote Pi and select **Scan QR code**. Scan the entire code within two minutes. If it wraps, reduce the terminal font size and run `remote-pi pair` again.
 
@@ -44,9 +46,9 @@ The service cannot adopt an existing standalone process. Close it before you res
 
 ## Verify and recover
 
-- Download `remote-pi-debug.apk` and `remote-pi-debug.apk.sha256` from the same release. Run `sha256sum -c remote-pi-debug.apk.sha256` before installation. Stop if verification fails.
+- For GitHub Actions artifacts, download `remote-pi-debug.apk` and its `remote-pi-debug.apk.sha256`; for manually signed private releases, download `remote-pi-debug.apk` and `SHA256SUMS`. Verify before installation with `sha256sum -c remote-pi-debug.apk.sha256` or `sha256sum -c SHA256SUMS`, respectively, from the directory containing that release's APK and checksum file. Each checksum entry must name `remote-pi-debug.apk`; use both files from the same release and stop if verification fails.
 - Use the debug APK only for tests. Never install the loopback fixture on your phone.
-- GitHub Actions uses temporary signing keys. If Android rejects an update, revoke the old pair before you uninstall the old app. Uninstallation deletes the local pairing key.
+- Actions packages use temporary signing keys; private upgrade builds are separately signed. Never mix the two package types for installation or upgrade. If Android rejects an update, revoke the old pair before you uninstall the old app. Uninstallation deletes the local pairing key.
 - After connection loss, check Tailscale and select **Reconnect**. Check the latest reply before you resend anything.
 - After a PC restart, sign in with the same account and keep the same Tailscale address. Resume the saved session in its original project. A restart stops live Pi processes and cannot restore an unfinished tool or unsent draft.
 - If you lose the phone, run `remote-pi revoke` immediately. If offline, stop the service before reconnection. Remove the pairing file before you restart the service.

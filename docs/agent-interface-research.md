@@ -1,6 +1,6 @@
 # Reading and controlling agent work from Android
 
-**Watching, taking control and authorizing an action are separate decisions.** Opening a thread should reveal what changed and what needs attention without changing who can act. These are decision criteria for [R1–R6, R9–R10](../README.md#release-requirements), not approved screens.
+**Watching, taking control and authorizing an action are separate decisions.** This evidence informs [R1–R6, R9–R10](../README.md#release-requirements). The [approved Android design](android-design-language.md) defines the screens; the observations below do not verify the integrated app.
 
 ## What the evidence shows
 
@@ -11,7 +11,7 @@
 
 In both apps, Back dismissed the keyboard under gesture and three-button navigation. The captures show how each app responded to Stop, not whether the backend canceled generation.
 
-**Remote Pi · two separate one-off checks**, not committed regression tests:
+**Remote Pi · two separate one-off checks**, not acceptance evidence for the integration or committed regression tests:
 
 - **Ordinary reply:** `TestAndroidStream` passed against the Linux service over mutual TLS with a loopback-only test build. A synthetic provider withheld `two` until Compose displayed `one` both before disconnect and after reconnect as an observer. The final reply was `onetwo`, with one prompt. This rules out playback after completion for that run.
 - **Result-only `say`:** `ProtocolRenderTest` injected synthetic frames. Active `say` arguments stayed hidden; the completed result appeared as an assistant reply. A separate case checked ordinary delta append and recovery. Both passed in both navigation modes with a simulated cutout. Neither study verifies a real provider, live `say` or [physical network recovery](release-checks.md#physical-trial-gate).
@@ -27,9 +27,9 @@ In both apps, Back dismissed the keyboard under gesture and three-button navigat
 - **OpenCode [Android 0.9.11](https://api.github.com/repos/anomalyco/opencode-mobile/git/ref/tags/android/v0.9.11)** offers busy input options [on long press](https://github.com/anomalyco/opencode-mobile/blob/4336aa02e4174c05d1c0fdbc519bc9d23b1c8f4e/android/feature/session/src/main/kotlin/ai/opencode/feature/session/SessionViewComposerControls.kt#L512-L527) and [checks for delivery before retrying](https://github.com/anomalyco/opencode-mobile/blob/4336aa02e4174c05d1c0fdbc519bc9d23b1c8f4e/android/feature/session/src/main/kotlin/ai/opencode/feature/session/SessionFeatureDelivery.kt#L369-L408). [Late session lookups](https://github.com/anomalyco/opencode-mobile/blob/4336aa02e4174c05d1c0fdbc519bc9d23b1c8f4e/android/feature/drawer/src/main/kotlin/ai/opencode/feature/drawer/HomeFeatureSessionLinks.kt#L85-L127) can update caches, but navigation requires a matching pending link and screen.
 - In **Open WebUI 0.14.2**, a [browser-installed app](https://docs.openwebui.com/getting-started/open-webui-as-app/#chrome-android), scrolling up [stops auto-scroll](https://github.com/open-webui/open-webui/blob/v0.14.2/src/lib/components/chat/Chat.svelte#L7035-L7050) only beyond five CSS pixels from the bottom. [Sequence gaps](https://github.com/open-webui/open-webui/blob/v0.14.2/src/lib/components/chat/Chat.svelte#L1839-L1858) can trigger a refresh except in temporary chats. Its [Stop condition](https://github.com/open-webui/open-webui/blob/v0.14.2/src/lib/components/chat/MessageInput.svelte#L3108-L3118) excludes drafts and files. Its [Pi integration](https://docs.openwebui.com/getting-started/quick-start/connect-an-agent/pi/#select-pi-in-open-webui) launches RPC, not takeover of an existing laptop process.
 
-## Remote Pi defaults and acceptance checks
+## Remote Pi acceptance checks
 
-Apply [control and recovery](design.md#control-and-recovery) and [laptop parity](parity.md#core-laptop-actions) over reference-app conventions. These checks are targets, not pass claims.
+Apply the [interaction map](agent-interaction-map.md), [control and recovery](design.md#control-and-recovery) and [laptop parity](parity.md#core-laptop-actions) over reference-app conventions. These checks are targets, not pass claims.
 
 | Workflow | Default | Check the failure case |
 | --- | --- | --- |

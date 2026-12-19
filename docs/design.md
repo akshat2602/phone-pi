@@ -43,7 +43,7 @@ Test the actual child launcher. A background job or a saved transcript is not ne
 
 [Tailscale](https://tailscale.com/kb/1257/connection-types) encrypts both direct and relayed connections with WireGuard.
 Its relay fallback removes the initial need for a Fly.io service.
-The initial proposal used Tailscale Serve. M3 uses [mutual TLS directly on the Tailscale interface](pairing.md) instead.
+Remote Pi uses [mutual TLS directly on the Tailscale interface](pairing.md).
 This lets the Linux service verify the phone certificate itself. Do not use a public endpoint.
 Restrict tailnet access to the intended devices. Use a user-only Unix socket for local control.
 
@@ -56,7 +56,7 @@ Restrict tailnet access to the intended devices. Use a user-only Unix socket for
 
 ## Android and extensions
 
-Follow [Android architecture guidance](https://developer.android.com/topic/architecture/recommendations).
+Follow the [approved Android design](android-design-language.md) and [Android architecture guidance](https://developer.android.com/topic/architecture/recommendations).
 A repository owns the connection. ViewModels expose immutable screen state. Compose collects state with the screen lifecycle and sends actions back.
 After process death, restore the selected session ID and fetch fresh state. Do not persist control authority.
 

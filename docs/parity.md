@@ -1,6 +1,6 @@
 # Pi compatibility and parity
 
-Baseline: Pi 1.10.0 on Linux. The reference is the laptop interface, not the RPC command list. The tables distinguish command discovery, service evidence and Android verification.
+Baseline: Pi 1.10.0 on Linux. Parity means equivalent actions, not the terminal layout or the RPC command list. The tables distinguish discovery, service tests and Android evidence. See the [workflow checklist](android-workflow-audit.md) for integrated Android checks.
 
 ## Initial release decisions
 
@@ -20,7 +20,7 @@ Terminal hotkeys, external editor shortcuts and the Pi changelog stay on the PC.
 | Queue or clear follow-up | `follow_up`, `clear_queue` | `TestBusyInput` verified Queue. `TestStopRestoresQueueToPC` verified that Stop reply restores queued text to the PC editor. Use the PC to clear the queue without stopping the reply. |
 | Interrupt | `abort` | `TestAndroidWorkflow` canceled a reply and sent another prompt. |
 | Shell and cancel | `bash`, `abort_bash` | PC only. `TestProjectCommands` verified rejection of `!` and `!!` before model dispatch. |
-| /settings | No general settings dialog | Tap the title to read Steer, Queue, compaction and retry settings. Change them on the PC. |
+| /settings | No general settings dialog | Read Steer, Queue, compaction and retry settings in Session details. Change them on the PC. |
 | /model | `get_available_models`, `set_model` | `TestModelOptions` verified the selected model in the provider request |
 | /thinking | `set_thinking_level` | `TestModelOptions` verified high in a new observer snapshot |
 | /scoped-models | No equivalent picker | Session details show the scope. Scope changes need the PC. |
@@ -34,14 +34,14 @@ Terminal hotkeys, external editor shortcuts and the Pi changelog stay on the PC.
 | /tree | `get_tree` reads but does not navigate | `TestPhoneTree` restored another branch at a completed reply without a new session |
 | /fork | `get_fork_messages`, `fork` | `TestPhoneFork` verified a new Pi ID and the selected history |
 | /clone | `clone` | `TestCloneAndReload` verified the current branch tip and a new Pi ID. |
-| /compact | `compact` | `TestPhoneCompaction` verified cancellation and completion. Tap the session title to compact without custom instructions. |
+| /compact | `compact` | `TestPhoneCompaction` verified cancellation and completion. Compact session uses no custom instructions. |
 | /import | No equivalent import command | PC only |
-| /copy | `get_last_assistant_text` plus local clipboard | Tap the session title to copy the last reply. The app marks the clip as sensitive. |
+| /copy | `get_last_assistant_text` plus local clipboard | Copy the last completed reply from Session details. The app marks the clip as sensitive. |
 | /export | `export_html` alone does not cover JSONL | PC only. |
 | /share | No equivalent share command | PC only. |
 | /bug | No equivalent report command | PC only |
 | /trust | No equivalent trust dialog | PC only. |
-| /mcp | Listed by the extension inventory | `TestBuiltinExtensionWarnings` received the warning for `/mcp reconnect` without servers. The manager and real connections remain unverified. |
+| /mcp | Listed by the extension inventory | With no enabled server, Pi reports an informational notice for `/mcp reconnect`. `TestBuiltinExtensionWarnings` checked its text, not severity. The manager and real connections remain unverified. |
 | /reload | No built-in reload command | `TestCloneAndReload` found a new template without a session ID change. |
 | /hotkeys | No terminal keybinding screen | PC only |
 | /changelog | No equivalent screen | PC only. |
