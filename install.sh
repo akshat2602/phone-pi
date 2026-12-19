@@ -8,10 +8,26 @@ bin=$HOME/.local/bin/remote-pi
 for tool in go pi systemctl qrencode; do
     command -v "$tool" >/dev/null || { echo "Missing command: $tool" >&2; exit 1; }
 done
-if systemctl --user is-active --quiet remote-pi.service; then
-    echo 'Remote Pi is active. Stop it before an upgrade to avoid loss of live sessions.' >&2
+if ! state=$(systemctl --user show --property=LoadState --property=ActiveState remote-pi.service); then
+    echo 'Could not query remote-pi.service status from the systemd user manager. No change.' >&2
     exit 1
 fi
+newline='
+'
+case "$state" in
+    LoadState=loaded"$newline"ActiveState=inactive|\
+    LoadState=not-found"$newline"ActiveState=inactive|\
+    ActiveState=inactive"$newline"LoadState=loaded|\
+    ActiveState=inactive"$newline"LoadState=not-found) ;;
+    *)
+        case "$newline$state$newline" in
+            *"${newline}ActiveState=active$newline"*)
+                echo 'Remote Pi is active. Stop it before an upgrade to avoid loss of live sessions.' >&2 ;;
+            *)
+                echo 'The systemd user manager did not confirm remote-pi.service is inactive. No change.' >&2 ;;
+        esac
+        exit 1 ;;
+esac
 if [ -e "$unit" ] && ! grep -qx 'Description=Remote Pi user service' "$unit"; then
     echo 'Another remote-pi.service exists. No change.' >&2
     exit 1

@@ -10,8 +10,6 @@
 
 The owner-approved normal push and [owner-only private RC 7 prerelease](docs/release-checks.md#private-android-rc-7) were verified for the tested commit. RC 6 remains legacy/local only and requires separate approval to publish. M6 is still open. No physical device access, network changes, service restart or general/public release without separate approval under the [standing permissions](GOAL.md#permissions).
 
-- [ ] Regression-test owner (R8, R11): with isolated stubs, verify inactive/not-found permit install and active or failed/uncertain queries leave the existing synthetic binary and unit unchanged before `daemon-reload`.
-- [ ] Linux smoke verifier (R8, R11): after the safe-status fix, smoke-test documented install, launch, recovery and removal in an isolated environment. Real systemd and a PC service restart remain separate checks; do not restart the PC service without approval.
 - [ ] Rights reviewer (R1, R11; blocked for sharing): resolve rights for 190 brand glyphs and verify redistribution terms before any shared APK, shared repository or public distribution. The same-owner private backup/RC decision does not grant these rights.
 
 ### Approved Android integration (R1–R11)
@@ -47,8 +45,6 @@ Base `b15ab9b`. Includes the owner-requested QR pairing and systemd changes, not
 - [ ] Verify durable session identity and extension ownership before grouping saved history (R3–R5).
 
 ## Verification
-
-- [ ] Linux release verifier guard (R8, R11): isolated failed-query no-write checks for `install.sh` remain required; active/failed query must preserve the existing synthetic binary and unit before `daemon-reload`.
 
 Earlier ordinary runs recorded 40 passes and 3 failures, then 48 passes and 6 failures, with 2 opt-in Gallery assumption skips each time. The prose-fix rerun passed 57 ordinary cases. The last pre-dialog run, `android-verify-test.q3B8KM`, passed 70 ordinary cases with 2 opt-in Gallery assumption skips. The corrected ordinary run and separate opt-in Gallery comparison are recorded under [Final Android integration verification](#final-android-integration-verification-r1r11); neither verifies the release artifact. The [RC 7 evidence](docs/release-checks.md#private-android-rc-7) is separate. Repeat any checks invalidated by later changes before another candidate or the physical trial.
 
@@ -228,3 +224,11 @@ These checks apply to the captured snapshot before the cold-restore-only correct
 - [x] Candidate build and tests (R1–R11): clean `389bf98` assembled `dev.remotepi` 7 / `0.1.0`; v2 signing matched RC 5 and local RC 6. Verified 3 fonts and 19 notices; lint had 0 errors and 2 prior warnings. Passed 54/54 JVM and 72 ordinary Android 15 tests; 2 opt-in Gallery skips are not passes. Separate operator-triggered Gallery evidence is above.
 - [x] Bounded upgrade check (R8): RC 5 → 7 and local RC 6 → 7 each retained a synthetic app-private file marker. The separate Keystore probe was blocked and no real pairing retention was established.
 - [x] Push and download verification (R8, R11): verified a normal `main` push of `389bf98` and the owner-only, non-latest [private RC 7 prerelease](docs/release-checks.md#private-android-rc-7) pinned to that commit. The downloaded `remote-pi-debug.apk` and `SHA256SUMS` matched the tested files byte for byte; checksum and signer verified. No legacy RC 6 release or shared distribution. M6 remains open.
+
+### Linux installer verification (R8, R11)
+
+Go 1.26.1 in Bubblewrap with stub `systemctl`; no real systemd manager, PC service or Tailscale access.
+
+- [x] Regression-test owner (R8, R11): `sh tests/install.sh BINARY` passed all 7 unsafe and 3 successful cases, including reversed property order, and the offline CLI guards.
+- [x] Linux smoke verifier (R8, R11): a separate smoke check built the real Go CLI and passed installation, launch and locking, active-upgrade refusal, offline errors, synthetic inventory retention after relaunch, and removal that preserved history and the project.
+- [x] Linux release verifier guard (R8, R11): on `389bf98`, the failed-query case reported `query-error: original binary or unit changed` after the build and reload attempt. The corrected installer preserved both files in all unsafe cases, including an error with safe-looking output, without building, reloading or enabling the service.

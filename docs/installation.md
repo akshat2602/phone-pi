@@ -22,7 +22,7 @@ Do not open a public port.
 
 ## Install and pair
 
-**Before upgrading:** Run the installer only if you have confirmed that `remote-pi.service` is inactive or not installed. If the systemd user manager cannot confirm the service status, stop. The installer can overwrite the existing binary and unit when that check fails.
+**Before upgrading:** Finish active work before stopping `remote-pi.service`. The installer proceeds only if the systemd user manager confirms that the service is inactive or absent. If the status is unknown, resolve the systemd issue before retrying.
 
 1. Run `./install.sh` from the repository in a private terminal. It enables the user service and shows a QR code when Tailscale is online. Otherwise, connect Tailscale and run `remote-pi pair`.
 2. Open Remote Pi and select **Scan QR code**. Scan the entire code within two minutes. If it wraps, reduce the terminal font size and run `remote-pi pair` again.
