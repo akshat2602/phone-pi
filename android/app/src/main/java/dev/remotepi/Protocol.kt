@@ -88,6 +88,60 @@ private fun UiState.enter(session: Session, epoch: Long): UiState {
     )
 }
 
+internal data class SessionOpening(val request: RequestFrame, val expectedPiId: String = request.piId) {
+    fun begin(ui: UiState, restoreFrom: DraftKey? = null) = ui.copy(
+        opening = restoreFrom == null, restoring = restoreFrom != null, error = null,
+        restoreFrom = restoreFrom ?: ui.restoreFrom,
+    )
+
+    fun matches(session: Session, current: Session?): Boolean = session.live && session.id.isNotEmpty() && when (request.op) {
+        Op.watch -> session.id == request.session && (request.piId.isEmpty() || session.piId == request.piId)
+        Op.resume -> session.id != current?.id && (expectedPiId.isEmpty() || session.piId == expectedPiId)
+        Op.start -> session.id != current?.id
+        else -> false
+    }
+}
+
+private fun DraftKey.changeNotice(session: Session) = when {
+    pi.isNotEmpty() && session.piId.isNotEmpty() && pi != session.piId -> "Session changed on the PC."
+    view.isNotEmpty() && session.viewId.isNotEmpty() && view != session.viewId -> "View changed on the PC."
+    else -> null
+}
+
+internal fun UiState.applyStreamFrame(frame: Frame, transition: SessionOpening?): UiState {
+    if (transition != null && (opening || restoring) && frame.id == transition.request.id) {
+        if (frame.type == "error") {
+            val retained = if (restoring) leaveConversation() else this
+            return retained.copy(opening = false, restoring = false, error = frame.error)
+        }
+        if (frame.type == "snapshot") {
+            val session = requireNotNull(frame.session)
+            require(transition.matches(session, current))
+            val expected = restoreFrom?.takeIf { it.live == session.id }
+            val noticeFrom = expected ?: draftKey?.takeIf { current == null && it.live == session.id }
+            val snapshot = if (transition.request.op == Op.watch) frame.copy(control = false) else frame
+            val notice = noticeFrom?.changeNotice(session) ?: changeNotice.takeIf { restoring }
+            return applyFrame(snapshot).copy(
+                opening = false, restoring = false, changeNotice = notice, restoreFrom = expected.takeUnless { frame.ready },
+            )
+        }
+    }
+    if (frame.type == "sessions") return applyFrame(frame)
+    if (restoring) return this
+    val session = frame.session
+    if (session != null) {
+        val active = current ?: return this
+        if (active.id != session.id || frame.epoch < epoch || (!active.live && frame.type != "exit")) return this
+    }
+    // An unsolicited snapshot can refresh only the subscribed conversation, never finish an open.
+    if (frame.type == "snapshot") {
+        if (frame.id != 0L || session == null) return this
+        val notice = restoreFrom?.changeNotice(session) ?: changeNotice
+        return applyFrame(frame).copy(error = error, changeNotice = notice, restoreFrom = restoreFrom.takeUnless { frame.ready })
+    }
+    return applyFrame(frame)
+}
+
 // Pi's say extension returns the reply as a tool result. Never display its input.
 private fun Message.chatMessage(): Message? {
     if (role != "toolResult" || tool != "say") return this
@@ -114,10 +168,12 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         } else this
     }
     val session = frame.session ?: return this
-    if (current?.id != session.id || frame.epoch < epoch) return this
+    val active = current ?: return this
+    if (active.id != session.id || frame.epoch < epoch) return this
+    val changedView = active.piId != session.piId || active.viewId != session.viewId
     val next = enter(session, frame.epoch).copy(
-        current = session, epoch = frame.epoch, control = frame.control,
-        forkPoints = forkPoints?.takeIf { frame.control && frame.epoch == epoch && !session.busy },
+        current = session, epoch = frame.epoch, control = frame.control, ready = ready && !changedView,
+        forkPoints = forkPoints?.takeIf { frame.control && frame.epoch == epoch && !session.busy && !changedView },
     )
     return when (frame.type) {
         "forkPoints" -> if (frame.control && !session.busy) next.copy(forkPoints = frame.messages) else next
@@ -135,8 +191,8 @@ internal fun UiState.applyFrame(frame: Frame): UiState {
         }
         "dialog" -> next.copy(dialog = frame.dialog, forkPoints = null)
         "dismiss" -> next.copy(dialog = null)
-        "exit" -> next.disconnected().copy(connected = connected, panels = emptyList(), tools = emptyList(),
-            error = frame.error.ifBlank { null })
+        "exit" -> next.disconnected().copy(connected = connected, opening = opening, panels = emptyList(),
+            tools = emptyList(), readingImage = false, dialog = null, restoreFrom = null, error = frame.error.ifBlank { null })
         "control" -> next.copy(error = null)
         else -> next
     }

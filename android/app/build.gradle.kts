@@ -13,7 +13,7 @@ android {
         applicationId = "dev.remotepi"
         minSdk = 29
         targetSdk = 35
-        versionCode = 6
+        versionCode = 7
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -31,7 +31,6 @@ dependencies {
     val compose = platform("androidx.compose:compose-bom:2025.04.01")
     implementation(compose)
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
@@ -42,5 +41,6 @@ dependencies {
     androidTestImplementation(compose)
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.5.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

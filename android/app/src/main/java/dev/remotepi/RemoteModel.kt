@@ -2,7 +2,6 @@ package dev.remotepi
 
 import android.app.Application
 import android.content.ContentResolver
-import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -29,7 +28,8 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
     private var requestId = 0L
     private var retry: Job? = null
     private var backoff = 1000L
-    private var opening = 0L
+    private var opening: SessionOpening? = null
+    private var imageRead: Job? = null
 
     fun start() {
         if (foreground) return
@@ -49,7 +49,7 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
         retry?.cancel()
         socket?.cancel()
         socket = null
-        opening = 0
+        opening = null
         updates.value = state.value.disconnected()
     }
 
@@ -85,9 +85,14 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
                     }
                     socket = webSocket
                     backoff = 1000L
-                    updates.value = state.value.copy(paired = true, verifyAccess = false, connected = true, error = null)
-                    val selected = saved.get<String>("session")
-                    if (selected == null) send(Op.list) else send(Op.watch, selected)
+                    val connected = state.value.copy(paired = true, verifyAccess = false, connected = true, error = null)
+                    val selected = connected.restoreFrom ?: saved.get<String>("session")?.let {
+                        DraftKey(it, saved.get<String>("sessionPi").orEmpty(), saved.get<String>("sessionView").orEmpty(), 0)
+                    }
+                    if (selected == null) {
+                        updates.value = connected
+                        send(Op.list)
+                    } else open(Op.watch, selected.live, restoreFrom = selected, ui = connected)
                 }
             }
 
@@ -99,16 +104,23 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
                         lost()
                         return@launch
                     }
-                    if (frame.type == "snapshot") saved["session"] = frame.session?.id
-                    if (frame.id != 0L && frame.id == opening) {
-                        opening = 0
-                        if (frame.type == "error") {
-                            saved.remove<String>("session")
-                            updates.value = UiState(paired = true, connected = true)
-                            send(Op.list)
-                        }
+                    val before = state.value
+                    val next = try {
+                        before.applyStreamFrame(frame, opening)
+                    } catch (_: IllegalArgumentException) {
+                        lost()
+                        return@launch
                     }
-                    updates.value = state.value.applyFrame(frame)
+                    if (next === before) return@launch
+                    if (!next.opening && !next.restoring) opening = null
+                    // Keep the expected identity across process death until restoration is ready.
+                    if (frame.type == "snapshot" && next.restoreFrom == null) rememberSelection(next.current)
+                    if (frame.type == "exit") rememberSelection(null)
+                    updates.value = next
+                    if (before.restoring && !next.restoring && next.current == null) {
+                        rememberSelection(null)
+                        send(Op.list)
+                    }
                 }
             }
 
@@ -136,46 +148,80 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
         }
     }
 
-    private fun send(op: Op, session: String = state.value.current?.id.orEmpty(), text: String = "", cwd: String = "", dialog: String = "", piId: String = "") {
-        if (!state.value.connected) return
-        val request = RequestFrame(1, ++requestId, op, session, state.value.epoch, text, cwd,
-            image = state.value.image.takeIf { op == Op.prompt }, dialog = dialog, piId = piId)
-        if (op == Op.watch || op == Op.start || op == Op.resume) {
-            if (opening != 0L) return
-            opening = request.id
+    private fun rememberSelection(session: Session?) {
+        if (session == null) {
+            saved.remove<String>("session")
+            saved.remove<String>("sessionPi")
+            saved.remove<String>("sessionView")
+        } else {
+            saved["session"] = session.id
+            saved["sessionPi"] = session.piId
+            saved["sessionView"] = session.viewId
         }
-        if (op == Op.prompt || op == Op.steer || op == Op.queue || op == Op.child) {
-            val ui = state.value
-            if (!ui.ready || !ui.control || ui.dialogOpen || ui.pendingPrompt != null) return
-            if (text.isBlank() || ui.readingImage || ui.draft != (ui.current?.id to text)) return
-            if (op != Op.child && ui.current?.busy != (op != Op.prompt)) return
+    }
+
+    private fun open(
+        op: Op, session: String = "", cwd: String = "", piId: String = "",
+        restoreFrom: DraftKey? = null, ui: UiState = state.value,
+    ) {
+        if (restoreFrom == null && !ui.canOpen) return
+        val request = RequestFrame(1, ++requestId, op, session = session, cwd = cwd, piId = piId.takeIf { op == Op.watch }.orEmpty())
+        val transition = SessionOpening(request, expectedPiId = piId)
+        opening = transition
+        updates.value = transition.begin(ui, restoreFrom)
+        transmit(request)
+    }
+
+    private fun send(op: Op, text: String = "", dialog: String = "") {
+        val ui = state.value
+        if (!ui.connected) return
+        if (op == Op.list) {
+            transmit(RequestFrame(1, ++requestId, op))
+            return
+        }
+        val session = ui.current ?: return
+        if (!session.live || ui.opening || ui.restoring) return
+        when (op) {
+            Op.take -> if (ui.control) return
+            Op.release -> if (!ui.control) return
+            Op.details -> if (!ui.ready) return
+            else -> if (!ui.control || !ui.ready) return
+        }
+        val input = op == Op.prompt || op == Op.steer || op == Op.queue || op == Op.child
+        if (input) {
+            if (session.compacting || ui.dialogOpen || ui.pendingPrompt != null || ui.readingImage) return
+            if (text.isBlank() || ui.draft != (session.id to text)) return
+            if (op != Op.child && session.busy != (op != Op.prompt)) return
             if (ui.image != null && op != Op.prompt) return
-            updates.value = ui.copy(pendingPrompt = request.id)
         }
+        val request = RequestFrame(1, ++requestId, op, session.id, ui.epoch, text,
+            image = ui.image.takeIf { op == Op.prompt }, dialog = dialog)
+        if (input) updates.value = ui.copy(pendingPrompt = request.id)
+        if (op == Op.details) updates.value = ui.copy(details = emptyList())
+        transmit(request)
+    }
+
+    private fun transmit(request: RequestFrame) {
         // Never retry a command after a disconnect. Its effect on Pi is unknown.
         if (socket?.send(protocol.encodeToString(request) + "\n") != true) lost()
     }
 
-    private fun attach(uri: Uri) {
-        val key = state.value.current?.draftKey(state.value.epoch) ?: return
-        if (state.value.readingImage || state.value.pendingPrompt != null) return
-        updates.value = state.value.copy(readingImage = true)
-        viewModelScope.launch {
+    private fun attach(action: Action.Attach) {
+        updates.value = state.value.beginImageRead(action.draftKey) ?: return
+        imageRead?.cancel()
+        imageRead = viewModelScope.launch {
             val image = try {
                 withContext(Dispatchers.IO) {
-                    require(uri.scheme == ContentResolver.SCHEME_CONTENT)
+                    require(action.uri.scheme == ContentResolver.SCHEME_CONTENT)
                     val resolver = getApplication<Application>().contentResolver
-                    requireNotNull(resolver.openInputStream(uri)).use { readImage(it) }
+                    requireNotNull(resolver.openInputStream(action.uri)).use { readImage(it) }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 null
             }
-            val ui = state.value
-            if (!ui.readingImage || ui.draftKey != key) return@launch
-            updates.value = ui.copy(readingImage = false, image = image,
-                error = if (image == null) "Select a PNG or JPEG image up to 4 MiB." else null)
+            updates.value = state.value.finishImageRead(action.draftKey, image)
         }
     }
 
@@ -200,37 +246,47 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
             is Action.Pair -> pair(action.invitation)
             Action.Forget -> {
                 disconnect()
-                saved.remove<String>("session")
+                imageRead?.cancel()
+                rememberSelection(null)
                 connection.forget()
                 updates.value = UiState()
             }
-            Action.Retry -> connect()
+            Action.Retry -> if (!state.value.connected) connect()
             Action.Refresh -> send(Op.list)
             Action.Back -> {
                 disconnect()
-                saved.remove<String>("session")
-                updates.value = UiState(paired = true, sessions = state.value.sessions, draft = state.value.draft,
-                    uncertainSession = state.value.uncertainSession, draftKey = state.value.draftKey)
+                imageRead?.cancel()
+                rememberSelection(null)
+                updates.value = state.value.leaveConversation()
                 connect()
             }
-            is Action.Open -> if (action.session.live) {
-                send(Op.watch, action.session.id, piId = action.session.piId)
-            } else if (!action.session.resumeBlocked) send(Op.resume, action.session.id)
-            is Action.Start -> send(Op.start, cwd = action.cwd)
-            is Action.Attach -> attach(action.uri)
-            Action.RemoveImage -> if (state.value.pendingPrompt == null) updates.value = state.value.copy(image = null)
-            is Action.Edit -> {
+            is Action.Open -> {
+                val target = action.session
+                val current = state.value.current
+                if (target.live) {
+                    if (current?.live != true || current.id != target.id || target.piId.isNotEmpty() && current.piId != target.piId) {
+                        open(Op.watch, target.id, piId = target.piId)
+                    }
+                } else if (!target.resumeBlocked) open(Op.resume, target.id, piId = target.piId)
+            }
+            is Action.Start -> open(Op.start, cwd = action.cwd)
+            is Action.Attach -> attach(action)
+            Action.RemoveImage -> {
                 val ui = state.value
-                if (ui.pendingPrompt == null && ui.current != null) {
-                    updates.value = ui.copy(draft = ui.current.id to action.text,
-                        uncertainSession = ui.uncertainSession.takeIf { action.text.isNotEmpty() && ui.draft?.first == ui.current.id })
+                if (ui.current != null && !ui.opening && !ui.restoring && ui.pendingPrompt == null && !ui.readingImage) {
+                    updates.value = ui.copy(image = null)
                 }
             }
-            is Action.Answer -> {
+            is Action.Edit -> {
                 val ui = state.value
-                if (ui.control && ui.epoch == action.epoch && ui.dialog?.id == action.id) {
-                    send(if (action.text == null) Op.cancelDialog else Op.answer, text = action.text.orEmpty(), dialog = action.id)
+                val session = ui.current
+                if (session?.live == true && !session.compacting && ui.canOpen && ui.ready && ui.control && !ui.dialogOpen) {
+                    updates.value = ui.copy(draft = session.id to action.text,
+                        uncertainSession = ui.uncertainSession.takeIf { action.text.isNotEmpty() && ui.draft?.first == session.id })
                 }
+            }
+            is Action.Answer -> if (state.value.canAnswer(action)) {
+                send(if (action.text == null) Op.cancelDialog else Op.answer, text = action.text.orEmpty(), dialog = action.id)
             }
             is Action.Child -> send(Op.child, text = action.task)
             is Action.Send -> send(Op.prompt, text = action.text)
@@ -238,10 +294,7 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
             Action.Reload -> send(Op.reload)
             Action.Quit -> send(Op.stop)
             Action.Compact -> send(Op.compact)
-            Action.Details -> {
-                updates.value = state.value.copy(details = emptyList())
-                send(Op.details)
-            }
+            Action.Details -> send(Op.details)
             Action.ForkPoints -> send(Op.forkPoints)
             Action.DismissFork -> updates.value = state.value.copy(forkPoints = null)
             is Action.Navigate -> {
@@ -258,7 +311,8 @@ class RemoteModel(app: Application, private val saved: SavedStateHandle) : Andro
             }
             is Action.Press -> {
                 val ui = state.value
-                if (ui.control && ui.epoch == action.epoch && ui.current?.busy == false && !ui.dialogOpen) {
+                if (ui.epoch == action.epoch && ui.current?.busy == false && !ui.dialogOpen &&
+                    ui.commands.any { it.name == action.command && it.source == "extension" && it.button.isNotBlank() }) {
                     send(Op.button, text = action.command)
                 }
             }

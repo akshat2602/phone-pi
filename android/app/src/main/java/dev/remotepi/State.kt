@@ -70,6 +70,10 @@ data class UiState(
     val readingImage: Boolean = false,
     val draft: Pair<String, String>? = null,
     val draftKey: DraftKey? = current?.draftKey(epoch),
+    val restoring: Boolean = false,
+    val opening: Boolean = false,
+    val changeNotice: String? = null,
+    internal val restoreFrom: DraftKey? = null,
 ) {
     val dialogOpen get() = dialog != null
 }
@@ -83,15 +87,46 @@ internal fun pairingResult(status: Int?, hasRecord: Boolean): UiState = when {
 
 internal fun UiState.disconnected() = copy(
     connected = false, control = false, ready = false, pendingPrompt = null, forkPoints = null,
+    restoring = false, opening = false,
     uncertainSession = if (pendingPrompt != null && current != null) current.id to current.piId else uncertainSession,
 )
+
+internal fun UiState.leaveConversation() = UiState(
+    paired = paired, connected = connected, sessions = sessions,
+    draft = draft, image = image, uncertainSession = uncertainSession, draftKey = draftKey,
+)
+
+internal val UiState.canOpen get() = connected && !restoring && !opening && pendingPrompt == null && !readingImage
+
+private fun UiState.acceptsImage(key: DraftKey): Boolean {
+    val session = current ?: return false
+    // A returning picker can stage locally before the socket is ready again.
+    return session.live && session.draftKey(epoch) == key && draftKey == key &&
+        !opening && pendingPrompt == null && image == null
+}
+
+internal fun UiState.beginImageRead(key: DraftKey): UiState? =
+    if (!readingImage && acceptsImage(key)) copy(readingImage = true) else null
+
+internal fun UiState.finishImageRead(key: DraftKey, image: Attachment?): UiState =
+    if (readingImage && acceptsImage(key)) copy(
+        readingImage = false, image = image,
+        error = if (image == null) "Select a PNG or JPEG image up to 4 MiB." else null,
+    ) else this
+
+internal fun UiState.canAnswer(action: Action.Answer): Boolean {
+    val question = dialog ?: return false
+    // Only the PC clock can determine whether the deadline has passed.
+    return connected && !restoring && !opening && current?.live == true && ready && control &&
+        epoch == action.epoch && question.id == action.id && question.remote
+}
 
 sealed interface Action {
     data class Answer(val id: String, val epoch: Long, val text: String?) : Action
     data class Pair(val invitation: String) : Action
     data class Open(val session: Session) : Action
     data class Start(val cwd: String) : Action
-    data class Attach(val uri: Uri) : Action
+    data class Attach(val uri: Uri, val draftKey: DraftKey) : Action
     data object RemoveImage : Action
     data class Edit(val text: String) : Action
     data class Child(val task: String) : Action

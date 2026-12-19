@@ -1,0 +1,28 @@
+FiraCode Nerd Font 3.5.1 — non-Mono Regular and Bold
+Fira Code 6.2, The Fira Code Project Authors; patched by the Nerd Fonts project.
+Upstream: https://github.com/ryanoasis/nerd-fonts/releases/tag/v3.5.1
+The Fira Code and Nerd Fonts copyright and SIL OFL 1.1 notices accompany these fonts separately.
+
+Codicons 0.0.45 — Microsoft and contributors
+Source: https://github.com/microsoft/vscode-codicons/tree/dbb6555160650624bb1719d6264910b1cbe528f2
+Nerd Fonts repaired U+EA91 and U+EBF0 and adapted the glyphs for its patched fonts.
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ ; see Codicons-CC-BY-4.0.txt for the terms, disclaimers and upstream Git logo credit.
+
+Font Awesome Free — Fonticons, Inc. (https://fontawesome.com)
+Copyright (c) 2023 Fonticons, Inc. (6.5.1); Copyright (c) 2026 Fonticons, Inc. (7.3.1).
+Source: https://github.com/FortAwesome/Font-Awesome/tree/6.5.1 and https://github.com/FortAwesome/Font-Awesome/tree/7.3.1
+Nerd Fonts selected Free 6.5.1 SVG icons, added the Free 7.3.1 solid volume icon (U+EFCF), and made a custom font from them. These SVG-derived glyphs use CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ ; see Codicons-CC-BY-4.0.txt for the shared terms and disclaimers. Logos are not endorsements.
+
+Material Design Icons — Pictogrammers
+Source: https://github.com/Templarian/MaterialDesign-Font
+The Nerd Fonts project modified the desktop font and adapted its outlines into this patched font. See Material-Design-Icons-credits.txt, Material-Design-Icons-upstream-notice.txt, and Apache-2.0.txt.
+
+Weather Icons 2.0.10 — created and maintained by Erik Flowers; original icon designs by Lukas Bischoff; v1.1 onward artwork by Erik Flowers.
+Source: https://github.com/erikflowers/weather-icons/blob/a85ba96d252d6729eb9a07aa2f0544049b291163/README.md#credit
+Publisher’s font metadata (copyright field):
+Weather Icons licensed under SIL OFL 1.1 — Code licensed under MIT License — Documentation licensed under CC BY 3.0
+Nerd Fonts remapped and adapted these glyphs. The bundled Weather Icons glyphs are under SIL OFL 1.1; the full OFL 1.1 text accompanies this bundle. The code and documentation licenses in the upstream statement concern upstream code and documentation, not these glyphs.
+
+Devicon 2.17.0 and historical Devicons — Nerd Fonts selected and adapted icons, including some from Vorillaz's original Devicons. See Devicon-MIT.txt and Vorillaz-Devicons-MIT.txt.
+
+Font Logos 1.4.0 — Lukas W., https://github.com/lukas-w/font-logos/tree/2db3df547108b28bd4972e685e2b682092d78498 ; upstream Unlicense. Brands remain the trademarks of their respective owners. No endorsement is implied.
