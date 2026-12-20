@@ -1,0 +1,28 @@
+.tree .heading{display:flex;justify-content:center}
+.tree .heading small{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tree .scroll{padding:12px 14px 20px 31px;--rail:var(--accent)}
+.tree-branch,.tree-rest{--rail:var(--sub)}
+.tree-branch{--trunk:var(--accent);position:relative;padding-left:min(24px,6%)}
+:is(.tree-rest,.tree-branch) .tree-branch{--trunk:var(--sub)}
+.tree-branch:before,.tree-branch:after,.tree-row:before{content:'';position:absolute;inset:0 auto 0 0;width:2px;background:var(--rail)}
+.tree-branch:before{background:var(--trunk)}
+.tree-branch:after{background:none;bottom:auto;width:min(24px,6%);height:26px;border:solid var(--rail);border-width:0 0 2px 2px;border-bottom-left-radius:16px}
+.tree-row{display:flex;width:100%;min-height:64px;position:relative;text-align:left;padding:13px 12px 13px 23px;transform-origin:left}
+.tree-row.root:before,.tree-branch>.tree-row:first-child:before{top:25px}
+.tree-row.leaf:before{bottom:calc(100% - 25px)}
+.tree-dot{position:absolute;top:19px;left:-5px;width:12px;height:12px;border:2px solid var(--rail);background:var(--paper);border-radius:50%;box-shadow:0 0 0 3px var(--paper);z-index:1}
+.tree-role{display:flex;align-items:center;gap:6px;font-size:14px;line-height:24px;font-weight:620}
+.tree-role .pi-mark{width:16px}
+.tree-role span{font-size:12px;line-height:21px;padding:0 9px;border-radius:20px;background:var(--accent);color:var(--surface);margin-left:3px}
+.tree-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:15px;line-height:1.42;margin-top:2px}
+.tree-row>.ic{color:var(--quiet)}
+.tree-row:after{content:'';position:absolute;inset:3px 0 3px 9px;border-radius:18px;transition:background .18s}
+.tree-row[aria-current]:before{background:linear-gradient(var(--accent) 25px,var(--sub) 25px)}
+.tree-row.root[aria-current]:before{background:var(--sub)}
+.tree-row[aria-current] .tree-dot{background:var(--accent);box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--accent)}
+.tree-row[aria-current]:after{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+@media(hover:hover){.tree-row:hover:after{background:color-mix(in srgb,var(--ink) 6%,transparent)}}
+.tree-message{white-space:pre-wrap;max-height:320px;overflow:auto;overscroll-behavior:contain}
+.tree-message~.item{padding-block:12px;line-height:1.4}
+.tree-message~.item:disabled{opacity:1;color:var(--sub)}
+.tree-note{margin:18px 0 0;font-size:13px;text-align:center}

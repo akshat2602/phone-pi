@@ -7,14 +7,20 @@ const btn = (action, name, label) => `<button class="icon-btn" data-do="${action
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const mark = '<svg class="pi-mark" viewBox="0 0 16 16" aria-hidden="true"><use href="#pi-logo"/></svg>';
 const scenes = [
-  ['activity','Live session','Follow Pi as it works on your machine. Open a tool call to see what’s happening underneath.', ['file-text','Inspect a tool call','tool:0'],['sliders-horizontal','Switch model','models']],
-  ['gallery-vertical-end','Sessions','Check which tasks need you, resume a conversation, or start fresh in another project.', ['search','Find a session','find'],['square-pen','Start a session','new']],
-  ['signpost','Steer & queue','Redirect Pi after the current tools finish, or save a follow-up for the end of the run.', ['list-plus','Queue a follow-up','queueSend'],['send-horizontal','Send a steer','steerSend']],
-  ['file-diff','Review changes','Check a patch one file at a time. Pick a line to send precise feedback to Pi.', ['message-square-plus','Comment on a line','demoLine'],['files','See all files','fold']],
+  ['activity','Live session','Check the run, explore a branch, or steer Pi without leaving the conversation.', ['file-text','Inspect a tool call','tool:0'],['hand','Hold a message','demo:hold'],['sliders-horizontal','Model & thinking','models']],
+  ['gallery-vertical-end','Sessions','Swipe a session right to pin it, or left to archive it. Archiving only hides it from this list.', ['pin','Show pin gesture','demo:pin'],['search','Find a session','find'],['square-pen','Start a session','new']],
+  ['square-pen','Composer','Type @ for paths or / for commands. Pull the composer up to give a longer prompt room.', ['at-sign','Find a file','mention'],['maximize-2','Expand the draft','expand'],['list-plus','Queue a follow-up','queueSend']],
+  ['file-diff','Review changes','Swipe across the patch to switch files. Pick a line to send feedback with its location.', ['files','Show file swipe','demo:diff'],['message-square-plus','Select a line','demoLine'],['files','See all files','fold']],
   ['shield-check','Permissions','See the exact command, host, and branch before answering a Pi extension’s request.', ['check','Allow once','allow'],['x','Deny the request','deny']],
   ['wifi-off','Connection lost','Keep your draft while the host is unreachable. Reconnect to check what finished.', ['refresh-cw','Reconnect','reconnect'],['monitor','Check host details','host']],
-  ['scan-line','Pair a host','Link a second computer from its terminal. Confirm that the codes match on both screens.', ['scan-qr-code','Simulate a scan','scan'],['arrow-left','Back to sessions','sessions']]
+  ['scan-line','Pair a host','Link a second computer from its terminal. Confirm that the codes match on both screens.', ['scan-qr-code','Simulate a scan','scan'],['arrow-left','Back to sessions','sessions']],
+  ['list-tree','Session tree','Explore earlier turns, branch within this session, or fork a prompt into a separate one.', ['git-fork','Fork a prompt','demo:fork'],['arrow-left','Return to chat','chat']],
+  ['chart-pie','Context & usage','See what fits in the model’s window and what the session has cost. Compact older turns when Pi is idle.', ['arrow-left','Return to chat','chat']],
+  ['blocks','Skills & commands','Browse project skills, reuse prompts, or inspect a host extension before calling it.', ['layers','Explore templates','library:1'],['puzzle','Inspect extensions','library:2'],['slash','Try slash commands','demo:slash']],
+  ['hand','Gestures','Pick a motion to watch it on the phone. Then try it with your finger or mouse.', ['hand','Hold a message','demo:hold'],['maximize-2','Pull up the editor','demo:pull'],['pin','Swipe to pin','demo:pin']],
+  ['mic','Voice & images','Review a sample transcription before sending. Add a screenshot to give Pi visual context.', ['mic','Try dictation','media:voice'],['image','Pick a screenshot','media:images']]
 ];
+const sceneOrder=[0,2,11,9,7,8,1,3,10];
 
 function resize() {
   const stage=$('.stage');
@@ -32,13 +38,16 @@ function showScene(i) {
   const [,title,description,...tips] = i===0&&!s.main
     ? ['','Session','Continue the conversation on the same host, or switch to another task without losing your draft.',['monitor','Check host details','host'],['gallery-vertical-end','All sessions','sessions']]
     : scenes[i];
-  $('#scenes').innerHTML = scenes.map(([name,text],j)=>`<button data-do="scene:${j}" aria-current="${j===i}">${icon(name)}${text}</button>`).join('');
+  $('#scenes').innerHTML = sceneOrder.map(j=>`<button data-do="scene:${j}" aria-current="${j===i}">${icon(scenes[j][0])}${scenes[j][1]}</button>`).join('');
   $('#picker').innerHTML = `${title} ${icon('chevron-down',16)}`;
-  $('#guide').innerHTML = `<div class="counter">0${i+1} / 0${scenes.length}</div><h1>${title}</h1><p>${description}</p>
+  $('#guide').innerHTML = `<div class="counter">${sceneOrder.includes(i)?`0${sceneOrder.indexOf(i)+1} / 0${sceneOrder.length}`:'Remote host'}</div><h1>${title}</h1><p>${description}</p>
     <div class="tips">${tips.map(([name,text,action])=>`<button data-do="try:${action}">${icon(name,17)}${text}</button>`).join('')}</div>`;
   motion($('#guide'),[{opacity:0,translate:'0 7px'},{opacity:1,translate:'0 0'}]);
 }
 function controls() {
+  $('[data-do="display"]').innerHTML=icon('sliders-horizontal',19);
+  $('#focusPhone').innerHTML=icon('maximize-2',16)+' Phone view';
+  $('#restore').innerHTML=icon('minimize',15);
   $('[data-do="theme"]').innerHTML = icon(document.body.classList.contains('dark')?'sun':'moon');
   $('[data-do="reset"]').innerHTML = icon('rotate-ccw',19);
   $('#tour').innerHTML = touring?`${icon('square',13)} End tour`:`${icon('play',14)} Play tour`;
@@ -68,6 +77,7 @@ function reset() {
     {title:'Clean up build warnings',repo:'pi-remote',mode:'done',age:'1d',prompt:'Remove the new build warnings.',answer:'Removed three unused imports. The debug build completed without warnings.'}
   ].map(item=>({...item,host:'studio-mac',history:[],draft:''}));
   s=sessions[0]; host='studio-mac'; paired=false; model=0; thinking='Medium';
+  undo=null;
   timerStart=Date.now()-38000;
   jump(0);
 }
@@ -78,15 +88,26 @@ function jump(i) {
   $('#toast').textContent='';
   if (i===1) return openSessions();
   if (i===6) return pair();
+  if(i===10)return gestureGuide();
   s=sessions.find(x=>i===4?x.repo==='pi-remote'&&x.prompt?.startsWith('Push the beta'):x.main);
   host='studio-mac';
-  clearTimeout(s.timer);
-  clearTimeout(s.finish);
-  Object.assign(s,{mode:i===4?'waiting':'running',history:[],pending:null,draft:i===2?sample:i===5?'Run the full test suite.':'',queue:false,system:false});
+  if(i===4){s.mode='waiting';s.history=[];delete s.tree}
+  if(!s.draft&&!s.pending&&!s.images?.length)s.draft=i===2?sample:i===5?'Run the full test suite.':'';
+  if(!s.pending&&!s.history.length&&s.main&&!s.tree)s.mode=i===7||i===8?'done':'running';
   if(i===3) return review(0);
+  if(i===7){
+    if(!s.history.length&&!s.tree&&!s.pending){
+      s.history=[{user:sample,reply:'The default now follows the system theme. All 24 tests passed.'}];
+      s.system=true;
+    }
+    return openTree();
+  }
+  if(i===8)return openContext();
+  if(i===9)return library();
   chat();
   if(i===2) compose();
   if(i===4) permission();
+  if(i===11){showScene(11);mediaAction('media:voice')}
 }
 function closeKeyboard() {
   if (keyboard.firstChild) {
@@ -94,6 +115,7 @@ function closeKeyboard() {
     keyboard.replaceChildren();
     keyboard.onclick=keyboard.onpointerdown=null;
     screenEl.classList.remove('type');
+    suggestions();
   }
 }
 function clearSheet() {
@@ -126,10 +148,17 @@ function item(action,ic,title,subtitle='',end='') {
 }
 function pageView(key,i,html,backward=false) {
   closeKeyboard();clearSheet();
+  const previous=app.firstElementChild;
+  const before=previous?.querySelector('.heading strong')?.getBoundingClientRect();
   page=key;
   if(scene!==i||i===0) showScene(i);
   app.innerHTML=`<div class="view ${key}">${html}</div>`;
-  motion(app.firstElementChild,[{opacity:.2,translate:`${backward?-18:24}px 0`},{opacity:1,translate:'0 0'}]);
+  const title=app.querySelector('.heading strong');
+  if(before&&title){
+    const after=title.getBoundingClientRect();
+    motion(title,[{translate:`${before.x-after.x}px 0`,opacity:.5},{translate:'0 0',opacity:1}]);
+  }
+  motion(app.firstElementChild,[{opacity:.25,translate:`${backward?-18:24}px 0`,scale:.985},{opacity:1,translate:'0 0',scale:1}]);
 }
 const wave='<span class="wave"><i></i><i></i><i></i><i></i></span>';
 const pi=`<div class="agent">${mark}Pi <time>9:40 AM</time></div>`;
@@ -176,33 +205,36 @@ function elapsed(){
 }
 setInterval(()=>{if($('.elapsed'))$('.elapsed').textContent=elapsed()},1000);
 function thread() {
-  const prompt=s.main?'Add a dark mode toggle to the dashboard and remember my preference.':s.prompt;
-  const answer=s.main?'I’ll add a theme toggle to the header and save your preference in local storage.':s.answer;
+  const {prompt,answer}=treeIntro();
   if(!prompt&&!s.history.length)return `<div class="welcome">${mark}<h2>What should Pi work on?</h2><div class="meta">${host} · ${s.repo}</div><button class="secondary" data-do="suggest">${icon('plus',17)}Suggest a task</button></div>`;
-  return `${prompt?`<div class="bubble">${esc(prompt)}</div>${pi}<p>${answer}</p>`:''}
-    ${s.main?activity():''}
-    ${s.history.map(turn=>`${turn.user?`<div class="bubble">${esc(turn.user)}</div>`:''}${turn.reply?`${pi}<p class="reply">${esc(turn.reply)}</p>`:''}`).join('')}
+  return `${prompt?`${bubble(prompt,0)}${pi}<p>${answer}</p>`:''}
+    ${s.main&&prompt?activity():''}
+    ${s.history.map((turn,i)=>`${turn.user||turn.images?.length?bubble(turn.user,i+1,turn.images):''}${turn.reply?`${pi}<p class="reply">${esc(turn.reply)}</p>`:''}`).join('')}
+    ${s.widget?`<button class="tile widget" data-do="resource:6">${icon('activity',17)} Test status · ${isBusy()?'18 passed, 6 running':'24 passed'}</button>`:''}
     ${offline?`<p class="muted">Last seen ${s.main&&isBusy()?'running tests':s.mode} · 1 min ago</p>`:
-       isBusy()?`<div class="working">${wave}${s.main&&!s.history.length?'Running tests':'Working'}<span class="elapsed">${elapsed()}</span></div>`:
+       isBusy()?`<button class="working" data-do="runDetails">${wave}${s.main&&!s.history.length?'Running tests':'Working'}<span class="elapsed">${elapsed()}</span>${icon('chevron-right',15)}</button>`:
        s.mode==='waiting'?`<button class="wide secondary hot" data-do="permission">${icon('shield-check')} Review permission</button>`:
        s.mode==='stopped'?'<p class="muted">Run stopped. Changes are still on the host.</p>':''}`;
+}
+function bubble(text,i,images){
+  return `<div class="prompt-row">${btn('message:'+i,'ellipsis','Message actions')}<div class="bubble" data-message="${i}">${images?.length?sentImages(images):''}${esc(text||'')}</div></div>`;
+}
+function contextButton(){
+  const percent=contextPercent(),prefix=s.contextCompacted?'≈':'';
+  return `<button class="usage" data-do="context" aria-label="Context and usage, ${prefix}${percent}%"><i style="--pct:${percent}%"></i>${prefix}${percent}%</button>`;
 }
 function chat(backward=false) {
   const i=offline?5:s.mode==='waiting'?4:0;
   pageView('chat',i,`<div class="bar">
     <button class="icon-btn" data-do="sessions" aria-label="Sessions"><span class="menu"></span></button>
     <button class="heading grow" data-do="host"><strong>${esc(s.title)}</strong><small><i class="status ${offline?'off':''}"></i>${host} <span>·</span> ${s.repo}</small></button>
-    ${btn('more','ellipsis-vertical','Session options')}</div>
+    ${btn('tree','list-tree','Session tree')}${btn('more','ellipsis-vertical','Session options')}</div>
     ${offline?`<div class="banner">${icon('wifi-off')}<span class="grow">${syncing?'Reconnecting…':'Connection lost'}</span><button data-do="reconnect" ${syncing?'disabled':''}>${syncing?'Checking…':'Reconnect'}</button></div>`:''}
     <div class="thread scroll">${thread()}</div>
     <div class="base">
-      ${s.main?`<button class="summary" data-do="review">${icon('files',19)}<span class="grow">3 files changed</span>${stat()}${icon('chevron-right',17)}</button>`:''}
+      <div class="overview">${s.main?`<button class="summary" data-do="review">${icon('files',18)}<span>3 files changed</span>${stat()}${icon('chevron-right',15)}</button>`:'<span class="grow"></span>'}${contextButton()}</div>
       <div id="pending"></div><div id="routing"></div>
-      <div class="composer"><textarea id="draft" aria-label="Message Pi" rows="1" inputmode="none" placeholder="${offline?'Draft a message…':isBusy()?'Steer Pi or queue a follow-up…':'Message Pi…'}">${esc(s.draft)}</textarea>
-        <div class="row"><button class="icon-btn" data-do="add" aria-label="Add context"><span class="circle">${icon('plus',23)}</span></button>
-        <button class="model" data-do="models">${models[model].replace('Claude ','')} ${icon('chevron-down',16)}</button>
-        <span class="grow"></span><div id="action"></div></div>
-      </div></div>`,backward);
+      ${draftControls()}</div>`,backward);
   updateComposer();
   if(s.history.length||s.draft) bottom();
 }
@@ -214,24 +246,27 @@ function updateComposer() {
   const input=$('#draft');
   if(!input)return;
   input.style.height='auto';
-  input.style.height=Math.min(102,Math.max(33,input.scrollHeight))+'px';
-  const ready=!!s.draft.trim();
+  input.style.height=Math.min(142,Math.max(33,input.scrollHeight))+'px';
+  const ready=!!s.draft.trim()||!!s.images?.length;
+  renderAttachments();
+  suggestions();
   $('#routing').innerHTML=ready&&isBusy()&&!offline&&!s.pending?`<div class="routing">
     <div class="segment"><button data-do="steer" class="${s.queue?'':'on'}">${icon('signpost',17)}Steer</button>
     <button data-do="queue" class="${s.queue?'on':''}">${icon('list-plus',18)}Queue</button></div>
     <div class="meta">${s.queue?'Send when Pi finishes this run':'Send after the current tools finish'}</div></div>`:'';
   $('#action').innerHTML=isBusy()&&(!ready||s.pending)&&!offline?`<button class="icon-btn" data-do="stop" aria-label="Stop run"><span class="circle run">${icon('square',16)}</span></button>`:
     `<button class="icon-btn" data-do="send" aria-label="Send message" ${!ready||offline||s.mode==='waiting'?'disabled':''}><span class="circle run ${ready&&!offline?'send':''}">${icon('arrow-up',22)}</span></button>`;
-  $('#pending').innerHTML=s.pending?`<div class="pending row"><div class="grow"><div class="meta">${s.pending.queue?'Queued follow-up':'Steer pending'}</div>${esc(s.pending.text)}</div>${offline?'':btn('cancelPending','x','Remove message')}</div>`:'';
+  $('#pending').innerHTML=s.pending?`<div class="pending row"><div class="grow"><div class="meta">${s.pending.queue?'Queued follow-up':'Steer pending'}${s.pending.images?.length?' · Image attached':''}</div>${esc(s.pending.text)}</div>${offline?'':btn('cancelPending','pencil','Recall and edit message')+btn('discardPending','x','Discard message')}</div>`:'';
 }
 function compose() {
   const input=$('#draft');
-  if(!input||keyboard.firstChild)return;
+  if(!input)return;
   if(document.activeElement!==input)return input.focus({preventScroll:true});
+  if(keyboard.firstChild)return;
   input.setSelectionRange(input.value.length,input.value.length);
   mountKeyboard(keyboard,input);
   screenEl.classList.add('type');
-  if(isBusy()&&!offline)showScene(2);
+  if(!offline&&scene!==11)showScene(2);
   bottom();
 }
 function suggestion(){
@@ -251,26 +286,29 @@ function resumeUpdates() {
   }
 }
 function send() {
-  if(!s.draft.trim()||offline||s.pending||s.mode==='waiting')return;
-  const text=s.draft.trim(), current=s;
+  if((!s.draft.trim()&&!s.images?.length)||offline||s.pending||s.mode==='waiting')return;
+  const text=s.draft.trim(), current=s,images=s.images;
+  s.images=[];
+  $('.view').classList.remove('writing');
   s.draft='';$('#draft').value='';
   closeKeyboard();
   if(isBusy()) {
-    s.pending={text,queue:s.queue};
+    s.pending={text,images,queue:s.queue};
     clearTimeout(s.finish);
     s.timer=deliverLater(current,()=>{
       if(!current.pending)return;
       if(current.pending.queue)current.history.push({reply:current.main?'All 24 tests passed. The theme preference is saved.':'The first task is complete.'});
-      current.history.push({user:text,reply:current.pending.queue?'I’ll start on that follow-up now.':'Got it. I’ll adjust the current changes.'});
+      current.history.push({user:text,images,reply:current.pending.queue?'I’ll start on that follow-up now.':'Got it. I’ll adjust the current changes.'});
       current.pending=null;
       if(s===current&&page==='chat') refreshThread();
+      if(s===current&&page==='tree') refreshTree();
       finishLater(current);
-    },s.queue?4800:2500);
+    },s.queue?10000:4200);
     updateComposer();bottom();
   } else {
-    s.history.push({user:text});
+    s.history.push({user:text,images});
     s.mode='running';s.age='Now';
-    if(s.title==='New session')s.title=text.slice(0,42);
+    if(s.title==='New session')s.title=text.slice(0,42)||'Screenshot review';
     timerStart=Date.now();
     chat();finishLater(s);
   }
@@ -283,13 +321,30 @@ function finishLater(current) {
     if(current.main&&current.history.at(-1)?.user?.includes(sample))current.system=true;
     current.history.push({reply:current.main?`${current.system?'The default now follows the system theme. ':''}All 24 tests passed.`:'Done. The sample run finished on the host.'});
     if(s===current&&page==='chat')refreshThread();
+    else if(s===current&&page==='tree')refreshTree();
     else if(page==='sessions')filterSessions();
   },4800);
 }
 function refreshThread() {
   $('.thread').innerHTML=thread();
   if($('.summary .diffstat'))$('.summary .diffstat').outerHTML=stat();
-  motion($('.thread .reply:last-of-type')||$('.thread'),[{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}]);
+  const reply=$('.thread .reply:last-of-type');
+  if(reply&&!reduced.matches){
+    const text=reply.textContent,words=text.split(' ');
+    reply.textContent='';
+    reply.setAttribute('aria-label',text);
+    function stream(){
+      if(!reply.isConnected)return;
+      const el=$('.thread'),stick=el.scrollHeight-el.scrollTop-el.clientHeight<30;
+      const word=document.createElement('span');
+      word.textContent=words.shift()+' ';
+      reply.append(word);
+      motion(word,[{opacity:0},{opacity:1}],140);
+      if(stick)bottom();
+      if(words.length)setTimeout(stream,72);
+    }
+    stream();
+  }
   updateComposer(); bottom();
   if(!isBusy()&&scene===2)showScene(0);
 }
@@ -303,12 +358,12 @@ function openSessions() {
 function filterSessions() {
   const term=$('#search').value.trim().toLowerCase();
   let html='';
-  for(const [group,match] of [['Needs you',x=>x.mode==='waiting'],['Active',x=>x.mode==='running'],['Recent',x=>!['running','waiting'].includes(x.mode)]]){
-    const rows=sessions.filter(x=>match(x)&&`${x.title} ${x.repo} ${x.host}`.toLowerCase().includes(term));
+  for(const [group,match] of [['Pinned',x=>x.pinned],['Needs you',x=>x.mode==='waiting'],['Active',x=>x.mode==='running'],['Recent',x=>!['running','waiting'].includes(x.mode)],['Archived',x=>x.archived]]){
+    const rows=sessions.filter(x=>match(x)&&(x.archived?group==='Archived':x.pinned?group==='Pinned':true)&&`${x.title} ${x.repo} ${x.host}`.toLowerCase().includes(term));
     if(!rows.length)continue;
-    html+=`<div class="label">${group}</div>`+rows.map(x=>`<button class="item list-row" data-do="session:${sessions.indexOf(x)}">
+    html+=`<div class="label">${group}</div>`+rows.map(x=>`<div class="session-row" data-session="${sessions.indexOf(x)}"><div class="behind">${icon('pin')}${icon('archive')}</div><div class="swipe-row"><button class="item list-row" data-do="session:${sessions.indexOf(x)}">
       <i class="status ${x.mode==='waiting'?'waiting':x.mode==='running'?'':'off'}"></i>
-      <span class="grow"><strong>${esc(x.title)}</strong><small>${x.repo} · ${paired?x.host+' · ':''}${x.mode==='waiting'?'Permission required':x.mode}</small></span><span class="meta">${x.age}</span></button>`).join('');
+      <span class="grow"><strong>${esc(x.title)}</strong><small>${x.repo} · ${paired?x.host+' · ':''}${x.mode==='waiting'?'Permission required':x.mode}</small></span><span class="meta">${x.age}</span></button>${btn('rowMenu:'+sessions.indexOf(x),'ellipsis-vertical','Session actions')}</div></div>`).join('');
   }
   $('#list').innerHTML=html||'<p class="label">No matching sessions</p>';
 }
@@ -316,11 +371,16 @@ function filterSessions() {
 function review(first) {
   selected=null; expanded=new Set(first===undefined?[]:[first]);
   pageView('review',3,`<div class="bar">${btn('chat','arrow-left','Back to conversation')}<h2 class="grow">Changes</h2>${stat()}<span></span></div>
-    <div class="scroll"><div class="meta filetop">${icon('git-branch',16)} orbit-web / feat/dark-mode</div><div id="diff"></div></div>
+    <div class="filetop meta">${icon('git-branch',16)} feat/dark-mode<span class="grow"></span><span id="fileNumber"></span>${btn('filePrev','chevron-left','Previous file')}${btn('fileNext','chevron-right','Next file')}</div>
+    <div class="scroll"><div id="diff"></div></div>
     <div class="foot" id="reviewAction"></div>`);
   renderFiles();
 }
 function renderFiles() {
+  const single=expanded.size===1?[...expanded][0]:-1;
+  $('#fileNumber').textContent=single<0?'3 files':`${single+1} / 3`;
+  $('[data-do=filePrev]').disabled=single===0;
+  $('[data-do=fileNext]').disabled=single===2;
   $('#diff').innerHTML=patchFiles().map((f,i)=>{
     let line=f.start-1,old=line;
     return `<button class="file" data-do="file:${i}" aria-expanded="${expanded.has(i)}">${icon('file-code-2',19)}
@@ -381,22 +441,42 @@ function modelSheet() {
 }
 function back() {
   if(panel)return dismiss();
+  if(trigger&&$('#predictions')?.firstChild)return composeAction('closePred');
   if(keyboard.firstChild)return closeKeyboard();
+  if($('.writing'))return toggleEditor(false);
   if(page==='pair'||page==='chat')return openSessions();
   chat(true);
 }
 function doAction(action) {
   const [op,a,b,c]=action.split(':'), n=Number(a);
   switch(op) {
-    case 'theme': document.body.classList.toggle('dark');controls();break;
+    case 'v1':case 'v2':switchVersion(op);break;
+    case 'display':displayOptions();break;
+    case 'appearance':appearance(a);displayOptions();break;
+    case 'haptics':haptics=!haptics;feedback();displayOptions();break;
+    case 'focus':clearSheet();document.body.classList.toggle('focused');resize();break;
+    case 'theme':appearance(document.body.classList.contains('dark')?'light':'dark');break;
+    case 'media':mediaAction(action);break;
+    case 'tree':if(a)treeAction(action);else openTree();break;
+    case 'context':openContext();break;
+    case 'ctx':contextAction(action);break;
+    case 'message':messageMenu(n);break;
+    case 'forkMsg':forkMessage(n);break;
+    case 'quote':case 'copy':case 'reuse':useMessage(op,n);break;
+    case 'rowMenu':rowMenu(n);break;
+    case 'pin':case 'archive':changeRow(op,n);break;
+    case 'undoRow':undoRow();break;
+    case 'demo':demoGesture(a);break;
+    case 'filePrev':case 'fileNext':stepFile(op==='filePrev'?-1:1);break;
+    case 'runDetails':runDetails();break;
+    case 'expandTools':clearSheet();toggleTools();break;
     case 'reset': reset();toast('Prototype reset');break;
     case 'notes': $('#notes').showModal();break;
     case 'closeNotes': $('#notes').close();break;
     case 'tour': touring?endTour():tour();break;
     case 'scene': jump(n);break;
-    case 'next': jump((scene+1)%scenes.length);break;
-    case 'prev': jump((scene+scenes.length-1)%scenes.length);break;
-    case 'pick': sheet('pick','Scenes',scenes.map(([ic,title],i)=>item('scene:'+i,ic,title,'',i===scene?icon('check'):'')).join(''));break;
+    case 'next':case 'prev':jump(sceneOrder[(sceneOrder.indexOf(scene)+(op==='next'?1:-1)+sceneOrder.length)%sceneOrder.length]);break;
+    case 'pick': sheet('pick','Explore V2',sceneOrder.map(i=>item('scene:'+i,scenes[i][0],scenes[i][1],'',i===scene?icon('check'):'')).join(''));break;
     case 'dismiss': dismiss();break;
     case 'chat': chat(true);break;
     case 'host': hostInfo();break;
@@ -413,29 +493,25 @@ function doAction(action) {
       s={repo:repos[n],host,title:'New session',mode:'idle',age:'Now',history:[],draft:''};
       sessions.unshift(s);chat();compose();break;
     case 'models': modelSheet();break;
-    case 'model': model=n;clearSheet();$('.model').innerHTML=`${models[n].replace('Claude ','')} ${icon('chevron-down',16)}`;toast(`${models[n]} selected`);break;
+    case 'model': model=n;clearSheet();$('.model').innerHTML=modelLabel();toast(`${models[n]} selected`);break;
     case 'think':
       thinking=a;
       document.querySelectorAll('.sheet .segment button').forEach(button=>button.classList.toggle('on',button.textContent===thinking));break;
     case 'more': sheet('more','Session options',`${item('host','monitor','Remote host',host)}${item('models','sliders-horizontal','Model and thinking',models[model]+' · '+thinking)}
+      ${item('tree','list-tree','Session tree')}${item('context','chart-pie','Context & usage')}${item('library','blocks','Skills & commands')}
       ${s.main?item('review','file-diff','Review changes','3 files changed'):''}
       ${item('new','square-pen','New session')}${isBusy()&&!offline?item('stop','circle-stop','Stop run'):''}`);break;
-    case 'add':
-      sheet('add','Add context',(s.repo==='orbit-web'?changes.map((f,i)=>item('attach:'+i,'file-code-2',baseName(f),f.path)).join(''):'')+
-        item('suggest','message-square-plus','Use a suggested prompt',suggestion()));break;
-    case 'suggest':case 'attach':
-      s.draft+=(s.draft?' ':'')+(op==='attach'?'@'+changes[n].path+' ':suggestion());
-      clearSheet();$('#draft').value=s.draft;updateComposer();compose();break;
     case 'tool': expandTool(n);break;
-    case 'steer':case 'queue': s.queue=op==='queue';updateComposer();motion($('.segment .on'),[{opacity:.2},{opacity:1}]);break;
+    case 'steer':case 'queue': s.queue=op==='queue';updateComposer();if(keyboard.firstChild)compose();motion($('.segment .on'),[{opacity:.2},{opacity:1}]);break;
     case 'stop':
       clearTimeout(s.timer);clearTimeout(s.finish);
-      if(s.pending){s.draft=[s.pending.text,s.draft].filter(Boolean).join('\n');s.pending=null}
+      if(s.pending){restorePending()}
       s.mode='stopped';chat();bottom();toast('Run stopped');break;
     case 'send': send();break;
-    case 'cancelPending':
-      clearTimeout(s.timer);s.draft=[s.pending.text,s.draft].filter(Boolean).join('\n');s.pending=null;
-      finishLater(s);$('#draft').value=s.draft;updateComposer();compose();break;
+    case 'cancelPending':case 'discardPending':
+      clearTimeout(s.timer);
+      if(op==='cancelPending')restorePending();else s.pending=null;
+      finishLater(s);$('#draft').value=s.draft;updateComposer();if(op==='cancelPending')compose();break;
     case 'review': review(a===undefined?undefined:n);break;
     case 'file':
       if(expanded.has(n)){expanded.delete(n);if(selected?.file===changes[n])selected=null}
@@ -466,6 +542,7 @@ function doAction(action) {
     case 'confirm':
       if(!paired)sessions.unshift({title:'Update API docs',repo:'atlas-api',host:'devbox',mode:'done',age:'8m',prompt:'Update the API docs.',answer:'I added examples for each endpoint.',history:[],draft:''});
       paired=true;openSessions();toast('devbox paired');break;
+    default:composeAction(action,n);
   }
 }
 
@@ -485,7 +562,9 @@ async function tap(action,id=tourId) {
   button.click();return true;
 }
 async function tryAction(action) {
+  if(action.startsWith('demo:'))return demoGesture(action.split(':')[1]);
   if(panel&&panel!=='permission')clearSheet();
+  if(['library:1','library:2','media:voice','media:images','chat','expand','mention'].includes(action))return doAction(action);
   if(action==='find'||action==='fold')return doAction(action);
   if(action==='demoLine') {
     doAction(action);
@@ -493,7 +572,9 @@ async function tryAction(action) {
     return;
   }
   if(action==='steerSend'||action==='queueSend') {
-    if(!s.draft||!isBusy()||s.pending)jump(2);
+    if(s.pending)return toast('Recall the pending message to edit it');
+    if(!s.draft)insertText(suggestion());
+    if(!isBusy())return tap('send');
     await tap(action==='steerSend'?'steer':'queue');
     return tap('send');
   }
@@ -511,19 +592,17 @@ async function tour() {
   touring=true;controls();reset();
   const id=++tourId;
   const steps=[
-    'tool:0','tool:0','review','file:0','line:0:4:5','comment',
-    async ()=>{
-      for(const word of sample.split(' ')){
-        if(tourId!==id)return;
-        s.draft+=word+' ';$('#draft').value=s.draft;updateComposer();
-        await delay(125);
-      }
-    },
-    'queue','steer','send',3200,'sessions','session:1','allow','sessions',
-    'session:0','host','offline','reconnect',1900,'sessions','pair','scan','confirm'
+    ()=>demoGesture('hold'),'dismiss',
+    'media:voice',3900,'media:finish','media:images','media:toggle:0','media:attach',
+    ()=>demoGesture('pull'),'mention','choose:0','collapse','queue','send','cancelPending',
+    'steer','send',5200,'tree','tree:preview:2','tree:fork:2',
+    'add','library','resource:0','use:0',
+    ()=>jump(8),'ctx:details','dismiss','ctx:compact','ctx:confirm',2600,'chat',
+    'review','file:0',()=>demoGesture('diff'),'chat','sessions',()=>demoGesture('pin'),
+    ()=>jump(0)
   ];
   for(const step of steps) {
-    await delay(typeof step==='number'?step:1450);
+    await delay(typeof step==='number'?step:1150);
     if(tourId!==id)return;
     if(typeof step==='function')await step();
     else if(typeof step==='string')await tap(step,id);
@@ -545,18 +624,29 @@ document.addEventListener('click',event=>{
   const action=event.target.closest('[data-do]')?.dataset.do;
   if(event.isTrusted&&touring&&action!=='tour')endTour();
   if(action?.startsWith('try:'))return tryAction(action.slice(4));
+  if(action==='runDetails'&&event.isTrusted&&s.main){
+    const el=event.target.closest('button');
+    if(el.single){clearTimeout(el.single);el.single=null;return toggleTools()}
+    el.single=setTimeout(()=>{el.single=null;if(el.isConnected&&!panel)runDetails()},280);
+    return;
+  }
   if(action)return doAction(action);
   if(event.target===overlay)return dismiss();
   if(event.target.closest('.thread,#list'))closeKeyboard();
 });
 document.addEventListener('keydown',event=>{
+  if(!$('#original').hidden)return;
   if($('#notes').open)return;
   if(touring)endTour();
   if(event.key==='Escape'){event.preventDefault();return back()}
   if(event.target.matches('textarea,input')) {
-    if(event.key==='Enter'&&!event.shiftKey&&event.target.id==='draft'){event.preventDefault();send()}
+    if(event.target.id==='draft'&&!event.isComposing){
+      if(matches.length&&(event.key==='Tab'||event.key==='Enter'&&!event.shiftKey)){event.preventDefault();choose(0)}
+      else if(event.key==='Enter'&&!event.shiftKey&&(!$('.writing')||event.ctrlKey||event.metaKey)){event.preventDefault();send()}
+    }
     return;
   }
+  if(event.target.closest('#screen')||keyboard.firstChild)return;
   if(event.key==='ArrowRight')doAction('next');
   if(event.key==='ArrowLeft')doAction('prev');
 });

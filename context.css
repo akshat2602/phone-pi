@@ -1,0 +1,23 @@
+.context .bar{padding-right:20px}
+.context .heading small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.context h3{font-size:16px;font-weight:600;letter-spacing:-.03em}
+.context .pad{padding:26px 22px 12px}
+.ctx-total{margin:16px 0;text-align:right;font-size:15px;font-weight:520}
+.ctx-total strong{text-align:left;font-size:52px;line-height:1.1;letter-spacing:-.07em;font-weight:620}
+.ctx-total p{font-weight:400;margin-top:3px}
+.ctx-meter{display:flex;gap:3px;height:22px;border-radius:7px;overflow:hidden;margin-bottom:12px}
+.ctx-meter i:last-child{background:repeating-linear-gradient(-55deg,var(--line) 0 2px,var(--soft) 2px 5px)}
+.context .tool{text-align:left}
+.context .tool .status{border-radius:3px;width:10px;height:10px}
+.context .tool+p{margin:0 25px 12px 21px}
+.ctx-session{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+.ctx-session button{min-height:48px;font-weight:540;font-size:14px;gap:4px}
+.ctx-stats{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:4px 0 0;padding:18px 20px}
+.ctx-stats dt{font-size:13px;color:var(--sub)}
+.ctx-stats dd{font-size:20px;letter-spacing:-.04em;font-weight:580;margin:4px 0 0}
+.ctx-breakdown{display:grid;gap:14px}
+.ctx-breakdown .row:last-child{border-top:1px solid var(--dot);padding-top:12px}
+.ctx-breakdown+p{margin-bottom:20px}
+.context .foot{text-align:center;border-top:1px solid var(--line)}
+.context .foot .row{justify-content:center;font-size:15px;font-weight:550;margin-bottom:6px}
+.context .foot p{margin-bottom:14px}

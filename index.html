@@ -3,16 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-  <title>Pi Remote · Android prototype</title>
+  <title>Pi Remote V2 · Android prototype</title>
   <link rel="icon" href="assets/pi.svg">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="keyboard.css">
+  <link rel="stylesheet" href="tree.css">
+  <link rel="stylesheet" href="context.css">
+  <link rel="stylesheet" href="media.css">
+  <link rel="stylesheet" href="v2.css">
 </head>
 <body>
   <svg id="icons" width="0" height="0" aria-hidden="true"></svg>
   <header class="mast">
-    <div class="brand"><svg class="pi-mark" viewBox="0 0 16 16" aria-hidden="true"><path id="pi-logo" d="M0 0h12v8H8V4H4v4h4v4H4v4H0zm12 8h4v8h-4z"/></svg>Pi Remote<span>Android prototype</span></div>
+    <div class="brand"><svg class="pi-mark" viewBox="0 0 16 16" aria-hidden="true"><path id="pi-logo" d="M0 0h12v8H8V4H4v4h4v4H4v4H0zm12 8h4v8h-4z"/></svg>Pi Remote
+      <div class="versions" role="group" aria-label="Compare prototypes"><button data-do="v1" aria-pressed="false" title="Original prototype">V1</button><button data-do="v2" aria-pressed="true" title="Latest prototype">V2</button></div>
+    </div>
     <div class="controls">
+      <button data-do="display" aria-label="Display and feedback" title="Display and feedback"></button>
       <button data-do="theme" aria-label="Switch theme" title="Switch theme"></button>
       <button data-do="reset" aria-label="Reset prototype" title="Reset prototype"></button>
       <button data-do="tour" class="solid" id="tour"></button>
@@ -20,7 +27,7 @@
   </header>
   <main class="stage">
     <nav aria-label="Prototype scenes">
-      <div class="eyebrow">Scenes</div>
+      <div class="eyebrow">Explore V2</div>
       <div id="scenes"></div>
     </nav>
     <div id="device">
@@ -28,6 +35,7 @@
         <div id="screen">
           <div class="system">
             <span>9:41</span>
+            <button data-do="focus" id="restore" aria-label="Exit phone view"></button>
             <svg width="65" height="20" viewBox="0 0 65 20" fill="currentColor">
               <path d="M1 6Q10 -1 19 6L10 17Z M19 16L33 3V16Z"/>
               <rect x="39" y="4" width="24" height="13" rx="4"/>
@@ -49,7 +57,7 @@
   </main>
   <footer>
     <div class="shortcuts"><kbd>←</kbd><kbd>→</kbd> Switch scene <kbd>Esc</kbd> Back</div>
-    <button data-do="notes">Design notes</button>
+    <div class="row"><button data-do="focus" id="focusPhone">Phone view</button><button data-do="notes">Design notes</button></div>
   </footer>
   <div class="compact">
     <button data-do="prev" aria-label="Previous scene"></button>
@@ -57,11 +65,21 @@
     <button data-do="next" aria-label="Next scene"></button>
     <button data-do="notes" aria-label="Design notes"></button>
   </div>
+  <iframe title="Pi Remote V1" id="original" hidden></iframe>
   <dialog id="notes">
     <button class="icon-btn close" data-do="closeNotes" aria-label="Close design notes">✕</button>
     <div class="eyebrow">Pi Remote / Android</div>
     <h2>Design notes</h2>
     <p>This is a simulation. The machine, code, pairing, and responses are examples. Nothing leaves this page when you type, pair, or approve.</p>
+    <h3>V2 · The composer is a workspace</h3>
+    <p>Pull up the composer for a longer prompt. Type @ to insert a host path, or / for commands, templates, and installed skills. Image thumbnails represent attachments. Simulated dictation returns an editable draft. A pending message can be recalled for editing before delivery.</p>
+    <p><a href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/usage.md" target="_blank" rel="noopener">Pi editor</a> · <a href="https://help.openai.com/en/articles/12168547-voice-dictation-faq" target="_blank" rel="noopener">ChatGPT dictation</a> · <a href="https://ampcode.com/docs/apps/android" target="_blank" rel="noopener">Amp Android</a></p>
+    <h3>V2 · Branch without losing your place</h3>
+    <p>Inspect previous messages and alternate approaches in the session tree. Returning to an earlier point keeps a branch in the same session. Forking opens a separate session. Neither operation rolls back files. Full tree navigation assumes a host using Pi’s SDK.</p>
+    <p><a href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/sessions.md" target="_blank" rel="noopener">Pi sessions</a> · <a href="https://code.claude.com/docs/en/commands" target="_blank" rel="noopener">Claude context and branches</a> · <a href="https://opencode.ai/docs/cli/tui/" target="_blank" rel="noopener">OpenCode commands</a></p>
+    <h3>V2 · Gestures have visible alternatives</h3>
+    <p>Try the gesture guide to see each motion. Horizontal actions begin inside the screen, leaving both edges for Back. You can undo archiving. Feedback uses short vibration on supported browsers when enabled.</p>
+    <p><a href="https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav" target="_blank" rel="noopener">Gesture navigation</a> · <a href="https://developer.android.com/develop/ui/compose/touch-input/pointer-input/tap-and-press" target="_blank" rel="noopener">Tap and long press</a></p>
     <h3>Start where the work is</h3>
     <p>Open a live conversation with the host and repository in view. Search across tasks in Sessions. Tap any tool row for the evidence behind a progress update.</p>
     <p><a href="https://help.openai.com/en/articles/8142208" target="_blank" rel="noopener">ChatGPT Android</a> · <a href="https://ampcode.com/docs/apps" target="_blank" rel="noopener">Amp on Android and Mac</a> · <a href="https://opencode.ai/changelog" target="_blank" rel="noopener">OpenCode</a></p>
@@ -78,6 +96,11 @@
   <script src="assets/icons.js"></script>
   <script src="keyboard.js"></script>
   <script src="changes.js"></script>
+  <script src="tree.js"></script>
+  <script src="context.js"></script>
+  <script src="media.js"></script>
+  <script src="composer.js"></script>
+  <script src="gestures.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

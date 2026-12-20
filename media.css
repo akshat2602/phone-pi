@@ -1,0 +1,31 @@
+.media-voice{text-align:center}
+.media-status,.media-wave,.media-voice .meta{display:flex;align-items:center;justify-content:center;gap:9px}
+.media-status{font-size:15px;font-weight:550;color:var(--accent);margin-top:14px}
+.media-status:before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+.media-status time{font:14px var(--mono);color:var(--sub)}
+.media-wave{gap:3px;height:104px;color:var(--accent)}
+.media-wave i{width:3px;border-radius:8px;background:currentColor}
+.media-transcript{font-size:20px;line-height:1.42;letter-spacing:-.03em;min-height:4.26em;text-wrap:pretty;margin:4px 12px 18px}
+.media-voice:not(.media-ready) .media-transcript:after{content:'';display:inline-block;margin-left:3px;width:2px;height:1em;vertical-align:-.14em;background:var(--accent)}
+.media-voice .row{margin-top:22px}
+@media(prefers-reduced-motion:no-preference){
+  .media-voice:not(.media-ready) .media-wave i{animation:pulse .57s ease-in-out infinite alternate}
+}
+.media-shot{display:block;width:100%;height:auto;background:#151927;color:#f5f7ff;--card:#252b3e;--chart:#71e7be;border-radius:15px;box-shadow:var(--lift);letter-spacing:0}
+.media-light{background:#f0f1f9;color:#21263b;--card:#fff;--chart:#138065}
+.media-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}
+.media-grid button{flex-direction:column;border-radius:18px;gap:0;border:2px solid var(--line);padding:3px;font-size:14px;font-weight:540}
+.media-grid button[aria-pressed=true]{border-color:var(--accent);background:var(--positive)}
+.media-grid button span{display:flex;align-items:center;width:100%;padding:12px 8px 8px;justify-content:space-between}
+.media-grid .ic{border-radius:50%;border:1px solid var(--field)}
+.media-grid [aria-pressed=false] .ic{stroke:none}
+.media-grid [aria-pressed=true] .ic{background:var(--accent);border-color:var(--accent);stroke:var(--paper);stroke-width:3;padding:2px}
+.media-chips,.media-sent{display:flex;gap:10px}
+.media-preview,.media-preview .media-shot{border-radius:11px}
+.media-preview{display:block;width:100%;min-width:0}
+.media-chips{padding:0 8px 10px;gap:16px}
+.media-chips>div{position:relative;width:68px}
+.media-remove{position:absolute;top:-14px;right:-14px;width:40px;height:40px;border-radius:50%}
+.media-remove .ic{padding:3px;stroke-width:2.6;background:var(--ink);color:var(--surface);border-radius:50%;box-shadow:0 0 0 2px var(--surface)}
+.media-sent{justify-content:flex-end;margin-bottom:5px}
+.media-sent .media-preview{width:128px}
