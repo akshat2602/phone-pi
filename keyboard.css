@@ -1,0 +1,70 @@
+.android-keys {
+  --key-face: var(--paper);
+  --key-fn: var(--selected);
+  --key-accent: var(--green);
+  --key-on-accent: var(--paper);
+  display: grid;
+  grid-template-rows: .82fr repeat(4, 1fr);
+  gap: 6px;
+  box-sizing: border-box;
+  height: 248px;
+  padding: 4px 5px 7px;
+  color: var(--ink);
+  background: var(--soft);
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.android-keys > div {
+  display: flex;
+  gap: 5px;
+}
+
+.android-keys > div:nth-child(3):has(:nth-child(9):last-child) {
+  margin-inline: 5%;
+}
+
+.android-keys button {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  border-radius: 7px;
+  padding: 0;
+  background: var(--key-face);
+  color: inherit;
+  font: inherit;
+  font-size: 21px;
+  cursor: pointer;
+}
+
+.android-keys > div:first-child button {
+  font-size: 17px;
+  background: transparent;
+}
+
+.android-keys [data-key="Shift"],
+.android-keys [data-key="Backspace"],
+.android-keys > div:last-child button:first-child {
+  flex: 1.55;
+  background: var(--key-fn);
+  font-size: 15px;
+}
+
+.android-keys [data-key="Space"] {
+  flex: 5;
+  font-size: 13px;
+  color: color-mix(in srgb, currentColor 65%, transparent);
+}
+
+.android-keys [data-key="Enter"],
+.android-keys [aria-pressed="true"] {
+  flex: 1.55;
+  background: var(--key-accent);
+  color: var(--key-on-accent);
+}
+
+.android-keys [data-key="Enter"] { border-radius: 30px; }
+.android-keys button:active { box-shadow: inset 0 0 0 50px color-mix(in srgb, var(--selected) 45%, transparent); }

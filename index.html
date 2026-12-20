@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <title>Pi Remote · Android prototype</title>
+  <link rel="icon" href="assets/pi.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="keyboard.css">
+</head>
+<body>
+  <svg id="icons" width="0" height="0" aria-hidden="true"></svg>
+  <header class="mast">
+    <div class="brand"><svg class="pi-mark" viewBox="0 0 16 16" aria-hidden="true"><path id="pi-logo" d="M0 0h12v8H8V4H4v4h4v4H4v4H0zm12 8h4v8h-4z"/></svg>Pi Remote<span>Android prototype</span></div>
+    <div class="controls">
+      <button data-do="theme" aria-label="Switch theme" title="Switch theme"></button>
+      <button data-do="reset" aria-label="Reset prototype" title="Reset prototype"></button>
+      <button data-do="tour" class="solid" id="tour"></button>
+    </div>
+  </header>
+  <main class="stage">
+    <nav aria-label="Prototype scenes">
+      <div class="eyebrow">Scenes</div>
+      <div id="scenes"></div>
+    </nav>
+    <div id="device">
+      <div class="bezel">
+        <div id="screen">
+          <div class="system">
+            <span>9:41</span>
+            <svg width="65" height="20" viewBox="0 0 65 20" fill="currentColor">
+              <path d="M1 6Q10 -1 19 6L10 17Z M19 16L33 3V16Z"/>
+              <rect x="39" y="4" width="24" height="13" rx="4"/>
+              <path d="M64 8v5" stroke="currentColor" stroke-width="2"/>
+              <text x="51" y="14" fill="var(--surface)" font-size="10" font-weight="750" text-anchor="middle">86</text>
+            </svg>
+          </div>
+          <div id="app"></div>
+          <div id="keyboard"></div>
+          <div class="gesture"></div>
+          <div id="overlay"></div>
+          <div class="camera"></div>
+          <div id="toast" role="status"></div>
+          <div id="pointer"></div>
+        </div>
+      </div>
+    </div>
+    <aside id="guide"></aside>
+  </main>
+  <footer>
+    <div class="shortcuts"><kbd>←</kbd><kbd>→</kbd> Switch scene <kbd>Esc</kbd> Back</div>
+    <button data-do="notes">Design notes</button>
+  </footer>
+  <div class="compact">
+    <button data-do="prev" aria-label="Previous scene"></button>
+    <button data-do="pick" id="picker"></button>
+    <button data-do="next" aria-label="Next scene"></button>
+    <button data-do="notes" aria-label="Design notes"></button>
+  </div>
+  <dialog id="notes">
+    <button class="icon-btn close" data-do="closeNotes" aria-label="Close design notes">✕</button>
+    <div class="eyebrow">Pi Remote / Android</div>
+    <h2>Design notes</h2>
+    <p>This is a simulation. The machine, code, pairing, and responses are examples. Nothing leaves this page when you type, pair, or approve.</p>
+    <h3>Start where the work is</h3>
+    <p>Open a live conversation with the host and repository in view. Search across tasks in Sessions. Tap any tool row for the evidence behind a progress update.</p>
+    <p><a href="https://help.openai.com/en/articles/8142208" target="_blank" rel="noopener">ChatGPT Android</a> · <a href="https://ampcode.com/docs/apps" target="_blank" rel="noopener">Amp on Android and Mac</a> · <a href="https://opencode.ai/changelog" target="_blank" rel="noopener">OpenCode</a></p>
+    <h3>Give feedback in context</h3>
+    <p>Keep the diff one tap from chat. Pick a line and send feedback with the file and line attached. Steer after the current tools finish, or queue a follow-up for the end of the run.</p>
+    <p><a href="https://developers.openai.com/blog/mastering-codex-remote-for-engineering" target="_blank" rel="noopener">Codex Remote</a> · <a href="https://developers.openai.com/codex/app/review" target="_blank" rel="noopener">Desktop review</a> · <a href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/rpc-commands.md" target="_blank" rel="noopener">Pi RPC commands</a></p>
+    <h3>Make remote actions explicit</h3>
+    <p>Pairing, reconnection, and Git changes assume a companion on the host. The permission example assumes a Pi extension. When the connection drops, keep the draft and require an explicit send after reconnecting.</p>
+    <p><a href="https://code.claude.com/docs/en/remote-control" target="_blank" rel="noopener">Claude Code Remote Control</a> · <a href="https://opencode.ai/docs/web/" target="_blank" rel="noopener">OpenCode pairing</a> · <a href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/rpc-extension-ui.md" target="_blank" rel="noopener">Pi extension UI</a></p>
+    <h3>Leave the edges to Android</h3>
+    <p>The mock phone reserves space for the camera and gesture bar. Swipe inward from either edge for Back, drag a sheet down to dismiss it, or use the visible controls. Motion follows your reduced-motion preference.</p>
+    <p><a href="https://developer.android.com/design/ui/mobile/guides/layout-and-content/edge-to-edge" target="_blank" rel="noopener">Edge-to-edge</a> · <a href="https://developer.android.com/design/ui/mobile/guides/patterns/predictive-back" target="_blank" rel="noopener">Predictive Back</a> · <a href="https://developer.android.com/guide/topics/ui/accessibility/apps" target="_blank" rel="noopener">Touch targets</a></p>
+  </dialog>
+  <script src="assets/icons.js"></script>
+  <script src="keyboard.js"></script>
+  <script src="changes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
