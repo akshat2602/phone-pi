@@ -1,271 +1,337 @@
 package dev.piremote
 
+import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 import java.io.File
+import org.json.JSONArray
+import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
+    private val ui by viewModels<RemoteUi>()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val palette = if (isSystemInDarkTheme()) darkColorScheme(
-                primary = Color(0xFF89E5BF), onPrimary = Color(0xFF171E2A),
-                surface = Color(0xFF171E2A), onSurface = Color(0xFFEEF4FF), surfaceVariant = Color(0xFF354155)
-            ) else lightColorScheme(
-                primary = Color(0xFF14674B), onPrimary = Color(0xFFFAF4E8),
-                surface = Color(0xFFFAF4E8), onSurface = Color(0xFF18202B), surfaceVariant = Color(0xFFEEE6D7)
-            )
-            MaterialTheme(colorScheme = palette) {
-                Surface(Modifier.fillMaxSize()) {
-                    Remote(File(noBackupFilesDir, "host"))
+            LifecycleStartEffect(ui) {
+                ui.repo.visible(true)
+                onStopOrDispose { ui.repo.visible(false) }
+            }
+            val state by ui.repo.state.collectAsStateWithLifecycle()
+            PiTheme(ui.mode) {
+                val view = LocalView.current
+                val light = pi.paper.red > .5f
+                SideEffect {
+                    WindowCompat.getInsetsController(window, view).apply {
+                        isAppearanceLightStatusBars = light
+                        isAppearanceLightNavigationBars = light
+                    }
                 }
+                GestureGuideHost { Remote(ui, state) }
             }
         }
     }
 }
 
+fun JSONArray?.objects(): List<JSONObject> =
+    if (this == null) emptyList() else List(length()) { getJSONObject(it) }
+
+class RemoteUi(app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
+    internal val repo = RemoteRepository(app)
+    private val prefs = app.getSharedPreferences("appearance", 0)
+    var mode by mutableStateOf(prefs.getString("mode", "system") ?: "system")
+        private set
+    var state by mutableStateOf(repo.state.value)
+        private set
+    var id by mutableStateOf(saved.get<String>("id").orEmpty())
+        private set
+    var page by mutableStateOf(if (id.isEmpty()) "workspace" else "chat")
+        private set
+    var backward by mutableStateOf(false)
+        private set
+    var sheet by mutableStateOf("")
+        private set
+    var notice by mutableStateOf("")
+        private set
+    var noticeId by mutableIntStateOf(0)
+        private set
+    var expanded by mutableStateOf(false)
+        private set
+    var focusDraft by mutableStateOf(false)
+    private val widgets = mutableStateMapOf<String, Boolean>()
+    var showTests: Boolean
+        get() = widgets[id] == true
+        set(value) { widgets[id] = value }
+    var reviewPath by mutableStateOf<String?>(null)
+        private set
+    var lastChat by mutableStateOf("")
+        private set
+    var branch by mutableStateOf("")
+    var lastOnline = 0L
+        private set
+    var changes by mutableStateOf<JSONObject?>(null)
+        private set
+    var usage by mutableStateOf<JSONObject?>(null)
+        private set
+    private var navigation = 0
+    val draft get() = repo.draftFor(id).text
+    val attachments get() = repo.draftFor(id).images
+    val online get() = state.phase == "online"
+    val host get() = state.host
+    val project get() = state.snapshot?.optString("project").orEmpty()
+    val sessions get() = state.snapshot?.optJSONArray("sessions").objects()
+    val chat get() = state.snapshot?.optJSONObject("chat")?.takeIf { it.optString("id") == id }
+        ?: sessions.find { it.optString("id") == id } ?: JSONObject()
+
+    init {
+        repo.onRecovered = ::recovered
+        if (id.isNotEmpty()) repo.select(id)
+    }
+
+    private fun recovered(action: String, body: JSONObject, result: JSONObject) {
+        val source = body.optString("id")
+        val target = if (action == "fork" || action == "new") result.optString("id") else source
+        if (target.isEmpty()) return
+        val origin = if (action == "open") "" else source
+        val navigate = navigation == 0 && (!saved.contains("id") || id == origin)
+        when (action) {
+            "stop", "cancelPending" -> if (action == "stop" || body.optBoolean("recall")) {
+                result.optJSONObject("pending")?.let { prependDraft(target, it.optString("text"), chatImages(it)) }
+            }
+            "branch", "fork" -> {
+                prependDraft(target, result.optString("draft"), chatImages(result))
+                if (action == "fork" && navigate) select(target)
+            }
+            "new", "open" -> if (navigate) select(target)
+            "release" -> if (navigate && id == target) select(null)
+        }
+        toast("Action confirmed by the host")
+    }
+
+    internal fun update(next: RemoteState) {
+        // An ack may already have selected a new session after this frame was composed.
+        if (next !== repo.state.value) return
+        if (state.phase == "pairing" && next.host.isNotBlank()) toast("${next.host} paired")
+        val reconnected = !online && state.error.isNotBlank() && state.snapshot != null && next.phase == "online"
+        if (online && next.phase != "online") lastOnline = System.currentTimeMillis()
+        state = next
+        if (next.phase == "revoked") {
+            lastChat = ""
+            if (id.isNotEmpty()) select(null)
+        }
+        if (next.error.isNotBlank() && next.phase == "online") {
+            toast(next.error)
+            repo.clearError()
+        } else if (reconnected && notice.isEmpty()) toast("Reconnected to $host")
+        if (!online || state.discoveryError.isNotEmpty()) return
+        if (sessions.none { it.optString("id") == lastChat && it.optString("status") != "released" }) lastChat = ""
+        if (id.isEmpty()) return
+        val row = sessions.find { it.optString("id") == id }
+        if (row == null || row.optString("status") == "released") {
+            if (next.error.isBlank()) row?.optString("error")?.takeIf { it.isNotBlank() }?.let(::toast)
+            select(null)
+        }
+    }
+    fun theme(mode: String) {
+        this.mode = mode
+        prefs.edit().putString("mode", mode).apply()
+    }
+    fun editFor(id: String, text: String, images: List<String>) = repo.editFor(id, text, images)
+    fun edit(text: String, replacedFrom: Int = Int.MAX_VALUE) = repo.editFor(id, text, attachments, replacedFrom)
+    fun attach(ids: List<String>) = editFor(id, draft, ids)
+    fun prependDraft(id: String, text: String, images: List<String>) {
+        val (previous, files) = repo.draftFor(id)
+        editFor(id, listOf(text, previous).filter { it.isNotEmpty() }.joinToString("\n"), (images + files).distinct())
+    }
+    fun select(id: String?) {
+        navigation++
+        branch = ""
+        changes = null
+        usage = null
+        if (id != null) lastChat = id
+        this.id = id.orEmpty()
+        saved["id"] = this.id
+        backward = id == null
+        page = if (id == null) "workspace" else "chat"
+        sheet = ""
+        expanded = false
+        repo.select(id)
+    }
+    fun route(name: String, file: String? = null) {
+        navigation++
+        reviewPath = file
+        if (name == "workspace") return select(null)
+        if (id.isEmpty() && name != "gestures") {
+            if (lastChat.isEmpty()) {
+                if (name != "chat") toast("Open a session first")
+                return select(null)
+            }
+            select(lastChat)
+        }
+        focusDraft = name == "chat" && page in setOf("tree", "library", "review") && draft.isNotEmpty()
+        sheet = ""
+        expanded = false
+        backward = name == "chat" && page != "chat"
+        page = name
+    }
+    fun panel(name: String) { sheet = name }
+    fun expand(value: Boolean) { expanded = value }
+    fun toast(text: String) {
+        notice = text
+        noticeId++
+    }
+    fun retry() = repo.retry()
+    fun pair(raw: String) = repo.pair(raw)
+    fun forget() {
+        saved.keys().forEach { saved.remove<Any>(it) }
+        select(null)
+        lastChat = ""
+        lastOnline = 0L
+        widgets.clear()
+        repo.forget()
+        viewModelScope.launch(Dispatchers.IO) {
+            File(getApplication<Application>().noBackupFilesDir, "media").deleteRecursively()
+        }
+    }
+    fun command(action: String, body: JSONObject = JSONObject(), done: (JSONObject) -> Unit = {}) {
+        if (!online) return toast("Reconnect to continue")
+        if (!body.has("id") && id.isNotEmpty()) body.put("id", id)
+        val origin = navigation
+        val panel = sheet
+        repo.command(action, body) {
+            if (origin == navigation && (panel.isEmpty() || panel == sheet)) {
+                if (action == "new") focusDraft = true
+                if (action == "changes") changes = it
+                if (action == "usage" || (action == "compact" && !it.optBoolean("cancelled"))) usage = it
+                done(it)
+            } else if (action in setOf("fork", "stop", "cancelPending", "branch")) {
+                recovered(action, body, it)
+            }
+        }
+    }
+    fun fork(entryId: String) {
+        command("fork", JSONObject().put("entryId", entryId)) { result ->
+            val target = result.getString("id")
+            prependDraft(target, result.optString("draft"), chatImages(result))
+            select(target)
+            focusDraft = true
+            toast("New session · Draft not sent")
+        }
+    }
+    suspend fun upload(bytes: ByteArray, mime: String) = repo.upload(bytes, mime)
+    override fun onCleared() = repo.close()
+}
+
+internal fun Modifier.pageMotion(entry: Animatable<Float, *>, backward: Boolean = false,
+                                backProgress: () -> Float = { 0f }) = graphicsLayer {
+    val back = backProgress()
+    translationX = (1 - entry.value) * (if (backward) -18 else 24).dp.toPx() + back * size.width * .25f
+    alpha = .25f + entry.value * .75f
+    scaleX = .985f + .015f * entry.value - .06f * back
+    scaleY = scaleX
+}
+
 @Composable
-private fun Remote(file: File) {
-    var host by remember { mutableStateOf(Companion.load(file)) }
-    var snapshot by remember { mutableStateOf<JSONObject?>(null) }
-    var sessions by remember { mutableStateOf(emptyList<JSONObject>()) }
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    fun selectedSession() = sessions.find { it.getString("id") == selected && it.getString("status") != "released" }
-    var offline by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var working by remember { mutableStateOf(false) }
-    var forget by remember { mutableStateOf(false) }
+private fun Remote(ui: RemoteUi, state: RemoteState) {
+    LaunchedEffect(state) { ui.update(state) }
+    val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    val owner = LocalLifecycleOwner.current
-    LaunchedEffect(host, owner) {
-        val pc = host ?: return@LaunchedEffect
-        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            var revision = ""
-            while (true) {
-                try {
-                    val selectionAtPoll = selected
-                    val state = pc.request("/state?since=$revision")
-                    revision = state.getString("revision")
-                    val rows = state.getJSONArray("sessions")
-                    sessions = List(rows.length()) { rows.getJSONObject(it) }
-                    // A poll started before /open or /new can still show the old workspace.
-                    if (selectionAtPoll != null && selectionAtPoll == selected && selectedSession() == null) selected = null
-                    snapshot = state
-                    offline = null
-                    delay(60)
-                } catch (e: CancellationException) { throw e }
-                catch (e: Exception) {
-                    offline = if (e.message?.startsWith("Pairing") == true) e.message else "Reconnecting… Check Tailscale and the PC."
-                    delay(2500)
-                }
+    val pairing = ui.state.phase in setOf("unpaired", "pairing")
+    val page = if (pairing) "pair" else ui.page
+    PredictiveBackHandler(enabled = !pairing && page != "workspace" && ui.sheet.isEmpty()) { events ->
+        try {
+            events.collect { progress.snapTo(it.progress) }
+            when {
+                ui.expanded -> ui.expand(false)
+                page == "chat" || ui.id.isEmpty() -> ui.select(null)
+                else -> ui.route("chat")
+            }
+            progress.snapTo(0f)
+        } catch (cancelled: CancellationException) {
+            scope.launch { progress.animateTo(0f, tween(185)) }
+            throw cancelled
+        }
+    }
+    val entry = remember(page, ui.id) { Animatable(0f) }
+    var lastPage by remember { mutableStateOf(page) }
+    val from = remember(entry) { lastPage }
+    SideEffect { lastPage = page }
+    val titleMotion: GraphicsLayerScope.() -> Unit = {
+        if (from == "chat" || from == "tree") {
+            alpha = .5f + entry.value * .5f
+            // The chat bar has a 1 dp gap between its menu button and title.
+            if (from != page) translationX = (if (page == "tree") 1 else -1).dp.toPx() * (1 - entry.value)
+        }
+    }
+    LaunchedEffect(entry) { entry.animateTo(1f, tween(260, easing = ease)) }
+    val insets = WindowInsets.safeDrawing.union(WindowInsets(top = 44.dp, bottom = 28.dp))
+    Box(Modifier.fillMaxSize().background(pi.paper).windowInsetsPadding(insets)) {
+        Box(Modifier.fillMaxSize().pageMotion(entry, ui.backward) { progress.value }) {
+            when (page) {
+                "pair" -> PairPage(ui)
+                "workspace" -> key(ui.state.phase == "revoked") { Workspace(ui) }
+                "review" -> Review(ui, firstPath = ui.reviewPath)
+                "library" -> Library(ui)
+                "tree" -> Tree(ui, titleMotion)
+                "gestures" -> Gestures(ui)
+                "context" -> ContextPage(ui)
+                else -> Chat(ui, titleMotion)
             }
         }
-    }
-    fun submit(block: suspend () -> Unit) {
-        if (working) return
-        working = true
-        error = null
-        scope.launch {
-            try { block() }
-            catch (e: CancellationException) { throw e }
-            catch (e: Exception) { error = e.message ?: "Connection failed. Check the PC." }
-            finally { working = false }
+        val dismiss = { ui.panel("") }
+        when (val name = ui.sheet) {
+            "" -> Unit
+            "host" -> HostSheet(ui, dismiss)
+            else -> ChatSheet(ui, name, dismiss)
         }
-    }
-    val state = snapshot
-    val list = sessions
-    val session = selectedSession()
-    BackHandler(session != null) { selected = null }
-    Column(Modifier.safeDrawingPadding().imePadding().padding(horizontal = 20.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("π", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-            Text("  Pi Remote", fontWeight = FontWeight.Bold, fontSize = 19.sp, modifier = Modifier.weight(1f))
-            if (host != null) TextButton(onClick = { forget = true }, enabled = !working) {
-                Text(if (state?.optBoolean("demo") == true) "Test model · PC" else "Paired PC")
+        val text = ui.notice
+        if (text.isNotEmpty()) key(ui.noticeId) {
+            val appear = remember { Animatable(0f) }
+            LaunchedEffect(Unit) {
+                launch { appear.animateTo(1f, tween(260, easing = ease)) }
+                delay(2100)
+                ui.toast("")
             }
-        }
-        (error ?: offline)?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp)) }
-        val pc = host
-        when {
-            pc == null -> Pairing(working) { qr -> submit { host = Companion.pair(file, qr.trim()) } }
-            state == null -> Text("Connecting to your workspace…")
-            session == null -> {
-                Spacer(Modifier.height(24.dp))
-                Text("Workspace", fontSize = 32.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1).sp)
-                val name = if (pc.address.startsWith("http:")) "USB" else pc.address.substringAfter("://").substringBefore(".")
-                Text(state.getString("project") + " · " + name,
-                    color = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.height(24.dp))
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (list.isEmpty()) item { Text("Tap New session to start Pi on your PC.") }
-                    items(list.size, key = { list[it].getString("id") }) { i ->
-                        val row = list[i]
-                        val id = row.getString("id")
-                        Surface(onClick = {
-                            if (row.getString("status") == "released") submit {
-                                pc.request("/open", JSONObject().put("id", id))
-                                selected = id
-                            } else selected = id
-                        }, enabled = !working && offline == null, color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(20.dp)) {
-                            Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                                Text(row.getString("title"), fontWeight = FontWeight.SemiBold, maxLines = 2)
-                                Text(row.optString("error").ifEmpty { row.getString("status").replaceFirstChar { it.uppercase() } },
-                                    fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                    }
-                }
-                Button(onClick = { submit { selected = pc.request("/new", JSONObject()).getString("id") } },
-                    enabled = !working && offline == null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text("New session")
-                }
-            }
-            else -> key(selected) {
-                Chat(session, !working && offline == null, state.getBoolean("demo"), { selected = null }) { path, body, done ->
-                    submit {
-                        val result = pc.request(path, body.put("id", session.getString("id")))
-                        done()
-                        if (path == "/release") selected = null
-                        if (path == "/launch") selected = result.getString("id")
-                    }
-                }
-            }
-        }
-        if (forget && pc != null) AlertDialog(
-            onDismissRequest = { forget = false }, title = { Text("Paired PC") },
-            text = { Text("${pc.address}\n\nTo pair again, also run --unpair on the PC. Forgetting this PC won’t stop running sessions.") },
-            confirmButton = { TextButton(onClick = { forget = false }) { Text("Done") } },
-            dismissButton = { TextButton(onClick = {
-                file.delete(); host = null; snapshot = null; sessions = emptyList(); selected = null
-                forget = false; offline = null; error = null
-            }) { Text("Forget PC") } }
-        )
-    }
-}
-
-@Composable
-private fun Pairing(working: Boolean, pair: (String) -> Unit) {
-    val scan = rememberLauncherForActivityResult(ScanContract()) { it.contents?.let(pair) }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-        Text("Connect your PC", fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(12.dp))
-        Text("Sign in to the same Tailscale network on your phone and PC. Start the companion and scan its one-time QR code.")
-        Spacer(Modifier.height(22.dp))
-        Button(onClick = {
-            scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false)
-                .setPrompt("Scan the QR on your own PC"))
-        }, enabled = !working, modifier = Modifier.fillMaxWidth()) { Text("Scan pairing QR") }
-        if (BuildConfig.DEBUG) {
-            var code by remember { mutableStateOf("") }
-            OutlinedTextField(code, { code = it }, label = { Text("Debug pairing code") }, singleLine = true,
-                modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = { pair(code) }, enabled = code.isNotBlank() && !working) { Text("Pair with code") }
+            val placement = if (WindowInsets.ime.getBottom(LocalDensity.current) > 0)
+                Modifier.align(Alignment.TopCenter).padding(top = 9.dp)
+            else Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp)
+            Label(text, placement.fillMaxWidth(.88f).wrapContentWidth().graphicsLayer {
+                alpha = appear.value
+                translationY = 9.dp.toPx() * (1 - alpha)
+            }.shadow(2.dp, CircleShape).background(pi.ink)
+                .padding(horizontal = 18.dp, vertical = 13.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                size = 14.0, color = pi.paper)
         }
     }
-}
-
-@Composable
-private fun ColumnScope.Chat(s: JSONObject, enabled: Boolean, demo: Boolean, back: () -> Unit,
-                             send: (String, JSONObject, () -> Unit) -> Unit) {
-    var draft by rememberSaveable { mutableStateOf("") }
-    val messages = s.getJSONArray("messages")
-    val proposal = s.optJSONObject("proposal")
-    val proposalId = proposal?.getString("id")
-    var confirm by remember(proposalId) { mutableStateOf(false) }
-    val status = s.getString("status")
-    val idle = status == "idle" && enabled
-    val partial = s.optString("partial")
-    val scroll = rememberLazyListState()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = back) { Text("‹ Workspace") }
-        Spacer(Modifier.weight(1f))
-        if (status == "running") TextButton(onClick = { send("/stop", JSONObject()) {} }, enabled = enabled) { Text("Stop") }
-        else TextButton(onClick = { send("/release", JSONObject()) {} }, enabled = idle) { Text("Release") }
-    }
-    Text(s.getString("title"), fontSize = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
-    Text(s.optString("error").ifEmpty { status.replaceFirstChar { it.uppercase() } },
-        fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
-    LazyColumn(state = scroll, modifier = Modifier.fillMaxWidth().weight(1f),
-        contentPadding = PaddingValues(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        items(messages.length()) { i ->
-            val msg = messages.getJSONObject(i)
-            val mine = msg.getString("role") == "user"
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
-                if (mine) Text(msg.getString("text"), Modifier.fillMaxWidth(.9f)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp)).padding(14.dp))
-                else Text(msg.getString("text"))
-            }
-        }
-        if (partial.isNotEmpty()) item { Text(partial) }
-        if (proposal != null) item {
-            val card = proposal.getJSONArray("card").toString()
-            Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("Suggested by Pi", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-                    AgentCard(card) { action ->
-                        if (action == "preview" && idle) {
-                            if (proposal.getString("kind") == "session") confirm = true
-                            else draft = listOf(draft, proposal.getString("prompt")).filter { it.isNotBlank() }.joinToString("\n")
-                        }
-                    }
-                }
-            }
-        }
-    }
-    LaunchedEffect(messages.length(), partial, proposalId) {
-        scroll.scrollToItem(messages.length() + if (partial.isNotEmpty()) 1 else 0)
-    }
-    if (demo && messages.length() == 0 && idle) {
-        Text("Try the local model", fontWeight = FontWeight.SemiBold)
-        TextButton(onClick = { draft = "Add a review button" }) { Text("Add a review button") }
-        TextButton(onClick = { draft = "Start another session" }) { Text("Start another session") }
-    }
-    OutlinedTextField(draft, { draft = it.take(4000) }, modifier = Modifier.fillMaxWidth(), maxLines = 5,
-        shape = RoundedCornerShape(22.dp), placeholder = { Text("Message Pi") },
-        trailingIcon = {
-            TextButton(enabled = idle && draft.isNotBlank(), onClick = {
-                val text = draft
-                send("/prompt", JSONObject().put("text", text)) { if (draft == text) draft = "" }
-            }) { Text("Send") }
-        })
-    if (confirm && proposal != null) AlertDialog(onDismissRequest = { confirm = false },
-        title = { Text("Start a separate session?") },
-        text = { Text("Pi Remote will send this prompt to a new session on this PC:\n\n${proposal.getString("prompt")}",
-            Modifier.verticalScroll(rememberScrollState())) },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
-        confirmButton = { Button(enabled = idle, onClick = {
-            send("/launch", JSONObject().put("request", proposalId)) { confirm = false }
-        }) { Text("Start session") } })
 }

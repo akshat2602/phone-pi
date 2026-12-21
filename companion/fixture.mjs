@@ -8,11 +8,17 @@ export async function fixture(dir) {
   const server=createServer(async(req,res)=>{
     let body='';
     for await(const chunk of req)body+=chunk;
-    let last;
-    try {last=JSON.parse(body).messages.at(-1)} catch {res.writeHead(400).end();return}
+    let last,tools;
+    try {
+      const request=JSON.parse(body);
+      last=request.messages.at(-1);
+      tools=request.tools;
+    } catch {res.writeHead(400).end();return}
     const text=typeof last?.content==='string'?last.content:last?.content?.[0]?.text||'';
     const session=/session|another chat/i.test(text);
-    const proposal=last?.role==='user'&&(session||/button|shortcut|card/i.test(text));
+    // Pi serializes history into one user message for compaction, without tools.
+    const proposal=tools?.some(t=>t.function?.name==='phone_control')&&last?.role==='user'&&
+      (session||/button|shortcut|card/i.test(text));
     res.writeHead(200,{'Content-Type':'text/event-stream'});
     const send=(delta,finish_reason=null)=>res.write(`data: ${JSON.stringify({
       id:'local',object:'chat.completion.chunk',model:'fixture',created:1,choices:[{index:0,delta,finish_reason}]

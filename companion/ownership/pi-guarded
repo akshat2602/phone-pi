@@ -1,0 +1,24 @@
+#!/bin/bash
+set -eu
+
+die() { printf '%s\n' "$1" >&2; exit 64; }
+[[ -z ${NODE_OPTIONS:-} ]] || die "Review and unset NODE_OPTIONS before running guarded Pi."
+session=
+args=("$@")
+while (($#)); do
+  case "$1" in
+    --session)
+      [[ -z $session && ${2:-} = /* ]] || die "Use one --session /absolute/path.jsonl."
+      session=$2
+      shift ;;
+    --continue|-c|--resume|-r|--fork|--session-id|--no-session|--export)
+      die "Use --session /absolute/path.jsonl to resume, or omit it to start fresh." ;;
+  esac
+  shift
+done
+
+ext="$(dirname "$(realpath "$0")")/index.mjs"
+url=$(node -p 'require("node:url").pathToFileURL(process.argv[1]).href' "$ext")
+unset PI_REMOTE_EXPECT_ID PI_REMOTE_EXPECT_CWD
+export NODE_OPTIONS="--import=$url" PI_REMOTE_OWNER=terminal
+exec pi -e "$ext" "${args[@]}"

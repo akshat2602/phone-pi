@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.piremote.qa.speech">
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <application android:label="Pi Remote QA Speech" android:testOnly="true" android:allowBackup="false">
+        <service android:name=".V2RecognitionService" android:exported="true"
+            android:permission="android.permission.MANAGE_SPEECH_RECOGNITION">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+            </intent-filter>
+            <meta-data android:name="android.speech" android:resource="@xml/recognition_service" />
+        </service>
+    </application>
+</manifest>
