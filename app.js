@@ -18,9 +18,11 @@ const scenes = [
   ['chart-pie','Context & usage','See what fits in the model’s window and what the session has cost. Compact older turns when Pi is idle.', ['arrow-left','Return to chat','chat']],
   ['blocks','Skills & commands','Browse project skills, reuse prompts, or inspect a host extension before calling it.', ['layers','Explore templates','library:1'],['puzzle','Inspect extensions','library:2'],['slash','Try slash commands','demo:slash']],
   ['hand','Gestures','Pick a motion to watch it on the phone. Then try it with your finger or mouse.', ['hand','Hold a message','demo:hold'],['maximize-2','Pull up the editor','demo:pull'],['pin','Swipe to pin','demo:pin']],
-  ['mic','Voice & images','Review a sample transcription before sending. Add a screenshot to give Pi visual context.', ['mic','Try dictation','media:voice'],['image','Pick a screenshot','media:images']]
+  ['mic','Voice & images','Review a sample transcription before sending. Add a screenshot to give Pi visual context.', ['mic','Try dictation','media:voice'],['image','Pick a screenshot','media:images']],
+  ...studioScenes
 ];
-const sceneOrder=[0,2,11,9,7,8,1,3,10];
+const v2Order=[0,2,11,9,7,8,1,3,10],v3Order=[12,18,13,14,15,16,17];
+let sceneOrder=v3Order;
 
 function resize() {
   const stage=$('.stage');
@@ -79,13 +81,15 @@ function reset() {
   s=sessions[0]; host='studio-mac'; paired=false; model=0; thinking='Medium';
   undo=null;
   timerStart=Date.now()-38000;
-  jump(0);
+  if(sceneOrder===v3Order)resetStudio();
+  jump(sceneOrder[0]);
 }
 function jump(i) {
   clearTimeout(reconnectTimer);
   if(offline)resumeUpdates();
   offline=i===5; syncing=false;
   $('#toast').textContent='';
+  if(i>=12)return studioScene(i);
   if (i===1) return openSessions();
   if (i===6) return pair();
   if(i===10)return gestureGuide();
@@ -443,6 +447,12 @@ function back() {
   if(panel)return dismiss();
   if(trigger&&$('#predictions')?.firstChild)return composeAction('closePred');
   if(keyboard.firstChild)return closeKeyboard();
+  if(sceneOrder===v3Order){
+    if(page==='links')return linkAction('back');
+    if(page!=='studio')return studioChat();
+    if(studio.preview)return studioAction('discard');
+    return studioAction('chats');
+  }
   if($('.writing'))return toggleEditor(false);
   if(page==='pair'||page==='chat')return openSessions();
   chat(true);
@@ -450,7 +460,10 @@ function back() {
 function doAction(action) {
   const [op,a,b,c]=action.split(':'), n=Number(a);
   switch(op) {
-    case 'v1':case 'v2':switchVersion(op);break;
+    case 'v1':case 'v2':case 'v3':switchVersion(op);break;
+    case 'ui':studioAction(a,b);break;
+    case 'link':linkAction(a,b);break;
+    case 'dash':dashAction(action);break;
     case 'display':displayOptions();break;
     case 'appearance':appearance(a);displayOptions();break;
     case 'haptics':haptics=!haptics;feedback();displayOptions();break;
@@ -476,9 +489,9 @@ function doAction(action) {
     case 'tour': touring?endTour():tour();break;
     case 'scene': jump(n);break;
     case 'next':case 'prev':jump(sceneOrder[(sceneOrder.indexOf(scene)+(op==='next'?1:-1)+sceneOrder.length)%sceneOrder.length]);break;
-    case 'pick': sheet('pick','Explore V2',sceneOrder.map(i=>item('scene:'+i,scenes[i][0],scenes[i][1],'',i===scene?icon('check'):'')).join(''));break;
+    case 'pick': sheet('pick',$('nav .eyebrow').textContent,sceneOrder.map(i=>item('scene:'+i,scenes[i][0],scenes[i][1],'',i===scene?icon('check'):'')).join(''));break;
     case 'dismiss': dismiss();break;
-    case 'chat': chat(true);break;
+    case 'chat': if(sceneOrder===v3Order)studioChat();else chat(true);break;
     case 'host': hostInfo();break;
     case 'sessions': openSessions();break;
     case 'find': $('#search').focus({preventScroll:true});break;
@@ -562,6 +575,7 @@ async function tap(action,id=tourId) {
   button.click();return true;
 }
 async function tryAction(action) {
+  if(action.startsWith('ui:')||action.startsWith('link:'))return doAction(action);
   if(action.startsWith('demo:'))return demoGesture(action.split(':')[1]);
   if(panel&&panel!=='permission')clearSheet();
   if(['library:1','library:2','media:voice','media:images','chat','expand','mention'].includes(action))return doAction(action);
@@ -591,7 +605,7 @@ function endTour() {
 async function tour() {
   touring=true;controls();reset();
   const id=++tourId;
-  const steps=[
+  const steps=sceneOrder===v3Order?studioTour:[
     ()=>demoGesture('hold'),'dismiss',
     'media:voice',3900,'media:finish','media:images','media:toggle:0','media:attach',
     ()=>demoGesture('pull'),'mention','choose:0','collapse','queue','send','cancelPending',
@@ -610,6 +624,11 @@ async function tour() {
   if(id===tourId){endTour();toast('Tour complete')}
 }
 document.addEventListener('focusin',event=>{
+  if(event.target.matches('#ask,#linkDraft')&&!keyboard.firstChild){
+    mountKeyboard(keyboard,event.target);
+    screenEl.classList.add('type');
+    bottom();
+  }
   if(event.target.id==='draft')compose();
   if(event.target.id==='search'&&!keyboard.firstChild) {
     mountKeyboard(keyboard,event.target);
@@ -617,6 +636,8 @@ document.addEventListener('focusin',event=>{
   }
 });
 document.addEventListener('input',event=>{
+  if(event.target.id==='ask')studioDraft(event.target);
+  if(event.target.id==='linkDraft')linkDraft(event.target);
   if(event.target.id==='draft'){s.draft=event.target.value;updateComposer()}
   if(event.target.id==='search')filterSessions();
 });
@@ -640,6 +661,12 @@ document.addEventListener('keydown',event=>{
   if(touring)endTour();
   if(event.key==='Escape'){event.preventDefault();return back()}
   if(event.target.matches('textarea,input')) {
+    if(event.target.id==='linkDraft'&&event.key==='Enter'&&!event.shiftKey&&!event.isComposing){
+      event.preventDefault();$('#linkSend')?.click();
+    }
+    if(event.target.id==='ask'&&event.key==='Enter'&&!event.shiftKey&&!event.isComposing){
+      event.preventDefault();studioAction('send');
+    }
     if(event.target.id==='draft'&&!event.isComposing){
       if(matches.length&&(event.key==='Tab'||event.key==='Enter'&&!event.shiftKey)){event.preventDefault();choose(0)}
       else if(event.key==='Enter'&&!event.shiftKey&&(!$('.writing')||event.ctrlKey||event.metaKey)){event.preventDefault();send()}
@@ -689,3 +716,4 @@ screenEl.addEventListener('pointerup',release);
 screenEl.addEventListener('pointercancel',release);
 controls();
 reset();
+if(location.hash==='#sessions')jump(18);

@@ -1,0 +1,31 @@
+.dashboard .bar{padding-right:20px}
+.dashboard .pi-mark{width:16px}
+.dashboard .page-title{margin:4px 0 20px}
+.dashboard h3{font-size:17px;font-weight:610;letter-spacing:-.035em}
+.dashboard .segment button{padding:0 13px;white-space:nowrap}
+.dashboard .segment button.on{background:var(--paper)}
+#dashMetrics{margin:16px 0;font-size:28px;font-weight:590;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+#dashMetrics .meta{font-weight:480;letter-spacing:-.015em;margin-bottom:4px}
+#dashMetrics>div:nth-child(2) .status{background:var(--ink)}
+#dashMetrics>div:last-child{text-align:right;line-height:1}
+#dashMetrics .mono{font-size:16px}
+#dashMetrics>div:last-child .meta{margin:6px 0 0}
+#dashPlot{position:relative}
+#dashPlot svg{display:block;width:100%;fill:var(--sub);font:12px var(--mono)}
+#dashPlot button{position:absolute;top:0;bottom:0;translate:-50%;border-radius:8px}
+#dashPlot button:focus-visible{outline-offset:-1px}
+.dash-line{stroke-dasharray:1;animation:dash-trace .8s var(--ease)}
+@keyframes dash-trace{from{stroke-dashoffset:1}}
+.dash-point{opacity:0;transition:opacity .16s}
+.dash-point.on{opacity:1}
+.dash-point circle{stroke:var(--paper);stroke-width:2.5}
+.dash-latest{margin:20px 0 5px;padding-top:16px;border-top:1px solid var(--line)}
+.dash-latest .secondary{min-height:44px;font-size:14px;padding:0 14px;gap:6px}
+.dash-latest .secondary:hover{background:var(--soft)}
+.dash-latest .mono{margin-left:3px}
+#dashChecks .row{height:44px;font-size:15px;font-weight:520}
+#dashChecks .hot{display:flex}
+#dashChecks .muted{text-align:right;font-weight:410}
+#dashChecks .mono{text-align:right;width:66px}
+.dashboard .foot{border-top:1px solid var(--line)}
+.dashboard .foot .meta{justify-content:center;margin:12px 0 4px}

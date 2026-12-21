@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-  <title>Pi Remote V2 · Android prototype</title>
+  <title>Pi Remote V3 · A programmable controller</title>
   <link rel="icon" href="assets/pi.svg">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="keyboard.css">
@@ -11,12 +11,14 @@
   <link rel="stylesheet" href="context.css">
   <link rel="stylesheet" href="media.css">
   <link rel="stylesheet" href="v2.css">
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
   <svg id="icons" width="0" height="0" aria-hidden="true"></svg>
   <header class="mast">
     <div class="brand"><svg class="pi-mark" viewBox="0 0 16 16" aria-hidden="true"><path id="pi-logo" d="M0 0h12v8H8V4H4v4h4v4H4v4H0zm12 8h4v8h-4z"/></svg>Pi Remote
-      <div class="versions" role="group" aria-label="Compare prototypes"><button data-do="v1" aria-pressed="false" title="Original prototype">V1</button><button data-do="v2" aria-pressed="true" title="Latest prototype">V2</button></div>
+      <div class="versions" role="group" aria-label="Compare prototypes"><button data-do="v1" aria-pressed="false">V1</button><button data-do="v2" aria-pressed="false">V2</button><button data-do="v3" aria-pressed="true">V3</button></div>
     </div>
     <div class="controls">
       <button data-do="display" aria-label="Display and feedback" title="Display and feedback"></button>
@@ -27,7 +29,7 @@
   </header>
   <main class="stage">
     <nav aria-label="Prototype scenes">
-      <div class="eyebrow">Explore V2</div>
+      <div class="eyebrow">Explore V3</div>
       <div id="scenes"></div>
     </nav>
     <div id="device">
@@ -71,6 +73,15 @@
     <div class="eyebrow">Pi Remote / Android</div>
     <h2>Design notes</h2>
     <p>This is a simulation. The machine, code, pairing, and responses are examples. Nothing leaves this page when you type, pair, or approve.</p>
+    <h3>V3 · Let Pi use the controller</h3>
+    <p>Try Linked sessions. Pi proposes a starting prompt. Your phone asks the host to launch a separate Pi session. Allow one automatic follow-up or ask questions manually. Direct replies are only forwarded when you share them. Both sessions use the same workspace. Disconnecting the link leaves the session available.</p>
+    <p><a href="https://docs.pi.dev/latest/rpc-commands" target="_blank" rel="noopener">Pi RPC commands</a> · <a href="https://docs.pi.dev/latest/extensions" target="_blank" rel="noopener">Extension tools</a></p>
+    <h3>V3 · From one answer to a lasting control</h3>
+    <p>Try the wand for example requests, or type a request about context, review, tests, swipe or releases. The mock matches keywords locally. Pin a reply, refine the preview, then save for one chat or both example chats in orbit-web. Changes last until reset or reload. Switch to V2 for the full session and editor flows.</p>
+    <p><a href="https://openai.com/index/how-we-built-intelligent-ui/" target="_blank" rel="noopener">OpenAI Intelligent UI</a> · <a href="https://developer.android.com/develop/ui/compose/agentic" target="_blank" rel="noopener">A2UI for Compose</a> · <a href="https://github.com/thesysdev/openui/tree/main/packages/kotlin-lang" target="_blank" rel="noopener">OpenUI Kotlin</a></p>
+    <h3>V3 · Who controls what?</h3>
+    <p>Pi can propose a layout, bind a gesture, or update a widget as tests run. Inspect the proposed controls in the app. The host would validate action IDs and handle events. The client owns approvals and recovery. Saving a dashboard never grants permission to deploy.</p>
+    <p><a href="https://docs.pi.dev/latest/extensions" target="_blank" rel="noopener">Pi extensions</a> · <a href="https://docs.pi.dev/latest/rpc-extension-ui" target="_blank" rel="noopener">RPC limitations</a></p>
     <h3>V2 · The composer is a workspace</h3>
     <p>Pull up the composer for a longer prompt. Type @ to insert a host path, or / for commands, templates, and installed skills. Image thumbnails represent attachments. Simulated dictation returns an editable draft. A pending message can be recalled for editing before delivery.</p>
     <p><a href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/usage.md" target="_blank" rel="noopener">Pi editor</a> · <a href="https://help.openai.com/en/articles/12168547-voice-dictation-faq" target="_blank" rel="noopener">ChatGPT dictation</a> · <a href="https://ampcode.com/docs/apps/android" target="_blank" rel="noopener">Amp Android</a></p>
@@ -101,6 +112,9 @@
   <script src="media.js"></script>
   <script src="composer.js"></script>
   <script src="gestures.js"></script>
+  <script src="studio.js"></script>
+  <script src="links.js"></script>
+  <script src="dashboard.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

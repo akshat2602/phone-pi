@@ -9,6 +9,13 @@ function switchVersion(version){
   document.body.classList.toggle('legacy',first);
   document.querySelectorAll('.versions button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.do===version));
   for(const selector of ['main','footer','.compact','.controls'])$(selector).inert=first;
+  if(first)return;
+  const order=version==='v3'?v3Order:v2Order;
+  if(order===sceneOrder)return;
+  sceneOrder=order;
+  $('nav .eyebrow').textContent='Explore '+version.toUpperCase();
+  if(order===v3Order)studioChat();
+  else chat();
 }
 function appearance(theme){
   document.body.classList.toggle('dark',theme!=='light');
@@ -21,7 +28,7 @@ function displayOptions(){
     <div class="segment">${['light','dark','oled'].map(t=>`<button class="${t===mode?'on':''}" data-do="appearance:${t}">${t==='oled'?'OLED':t==='dark'?'Dark':'Light'}</button>`).join('')}</div>
     ${item('focus','maximize-2','Phone view','Hide the prototype controls')}
     ${item('haptics','smartphone','Touch feedback',navigator.vibrate?'Short vibrations on supported devices':'Vibration unavailable in this browser',haptics?'On':'Off')}
-    ${item('scene:10','hand','Gesture guide')}
+    ${sceneOrder===v3Order?item('scene:17','history','Interface history'):item('scene:10','hand','Gesture guide')}
     ${item('notes','book-open','Design notes')}`);
 }
 function restorePending(){
@@ -155,7 +162,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('pointerdown',e=>{
   suppressTap=false;
   if(!e.isPrimary||e.button!==0||panel||drag)return;
-  const node=e.target.closest('.bubble,.swipe-row,#diff,.grip');
+  const node=e.target.closest('.prompt-row .bubble,.swipe-row,#diff,.grip,.quotable');
   if(!node)return;
   touch={node,x:e.clientX,y:e.clientY,scale:screenEl.getBoundingClientRect().width/screenEl.offsetWidth};
   if(node.matches('.bubble')){
@@ -190,6 +197,7 @@ function endTouch(e){
   if(e.type==='pointercancel'||Math.abs(d)<58){
     if(start)motion(el,[{translate:start},{translate:'0 0'}],160);
   }else if(vertical)toggleEditor(d<0);
+  else if(node.matches('.quotable')){if(d>0)studioAction('quote')}
   else if(node.id==='diff')stepFile(d<0?1:-1);
   else changeRow(d>0?'pin':'archive',+node.parentElement.dataset.session);
 }
